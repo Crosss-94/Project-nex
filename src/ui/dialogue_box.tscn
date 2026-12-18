@@ -23,7 +23,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.02, 0.05, 0.24)
+color = Color(0.02, 0.025, 0.055, 0.30)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -35,7 +35,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="BoxRoot" type="Control" parent="CenterContainer"]
-custom_minimum_size = Vector2(440, 110)
+custom_minimum_size = Vector2(1180, 290)
 layout_mode = 2
 mouse_filter = 2
 
@@ -46,14 +46,14 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -88.0
+offset_top = -236.0
 grow_horizontal = 2
 grow_vertical = 0
 texture = ExtResource("2")
-patch_margin_left = 10
-patch_margin_top = 10
-patch_margin_right = 10
-patch_margin_bottom = 10
+patch_margin_left = 18
+patch_margin_top = 18
+patch_margin_right = 18
+patch_margin_bottom = 18
 
 [node name="MarginContainer" type="MarginContainer" parent="CenterContainer/BoxRoot/BodyFrame"]
 layout_mode = 1
@@ -62,15 +62,15 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 38
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 36
 
 [node name="TextLabel" type="RichTextLabel" parent="CenterContainer/BoxRoot/BodyFrame/MarginContainer"]
 layout_mode = 2
-theme_override_colors/default_color = Color(0.94, 0.96, 1, 1)
-theme_override_font_sizes/normal_font_size = 13
+theme_override_colors/default_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/normal_font_size = 32
 bbcode_enabled = false
 scroll_active = false
 autowrap_mode = 3
@@ -83,10 +83,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -17.0
-offset_right = -8.0
-offset_bottom = -7.0
+offset_left = -52.0
+offset_top = -44.0
+offset_right = -24.0
+offset_bottom = -22.0
 grow_horizontal = 0
 grow_vertical = 0
 texture = ExtResource("4")
@@ -95,26 +95,26 @@ stretch_mode = 3
 [node name="SpeakerBadge" type="NinePatchRect" parent="CenterContainer/BoxRoot"]
 texture_filter = 1
 layout_mode = 0
-offset_left = 10.0
-offset_top = 4.0
-offset_right = 176.0
-offset_bottom = 26.0
+offset_left = 28.0
+offset_top = 12.0
+offset_right = 420.0
+offset_bottom = 68.0
 texture = ExtResource("3")
-patch_margin_left = 6
-patch_margin_top = 6
-patch_margin_right = 6
-patch_margin_bottom = 6
+patch_margin_left = 14
+patch_margin_top = 14
+patch_margin_right = 14
+patch_margin_bottom = 14
 
 [node name="SpeakerLabel" type="Label" parent="CenterContainer/BoxRoot/SpeakerBadge"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_right = -8.0
+offset_left = 22.0
+offset_right = -22.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.55, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 26
 text = "Nombre"
 vertical_alignment = 1

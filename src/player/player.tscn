@@ -4,10 +4,10 @@
 [ext_resource type="Script" path="res://src/core/sprite_composer.gd" id="2"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
-radius = 7.0
+radius = 15.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
-radius = 22.0
+radius = 48.0
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -19,7 +19,7 @@ script = ExtResource("1")
 script = ExtResource("2")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -3)
+position = Vector2(0, -6)
 shape = SubResource("CircleShape2D_feet")
 
 [node name="InteractArea" type="Area2D" parent="."]
@@ -27,5 +27,5 @@ collision_layer = 0
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
-position = Vector2(0, -8)
+position = Vector2(0, -16)
 shape = SubResource("CircleShape2D_interact")

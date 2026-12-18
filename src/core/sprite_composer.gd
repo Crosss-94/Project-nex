@@ -1,29 +1,38 @@
 class_name SpriteComposer
 extends Node2D
 
-const DUNK_SHADER: Shader = preload("res://shaders/dunk_recolor.gdshader")
+const TINT_SHADER: Shader = preload("res://shaders/clothing_tint.gdshader")
+const CONTACT_SHADOW_TEX: Texture2D = preload("res://assets/sprites/props/contact_shadow.png")
 
 @export var preview_mode: bool = false
 @export var preview_show_backpack: bool = true
+@export var preview_outfit_state: String = "casual" # "casual", "pajamas", "no_shoes"
 
+var _shadow: Sprite2D = null
 var _layers: Dictionary = {}
-var _dunk_material: ShaderMaterial = null
+var _materials: Dictionary = {}
 var _dir_row: int = 0 # 0=down, 1=up, 2=left, 3=right
 var _frame_col: int = 0
-var _tex_cache: Dictionary = {}
 
 
 func _ready() -> void:
 	_ensure_layers()
-	_dunk_material = ShaderMaterial.new()
-	_dunk_material.shader = DUNK_SHADER
 	apply_appearance(GameState.appearance)
 
 
 func _ensure_layers() -> void:
 	if not _layers.is_empty():
 		return
+
+	_shadow = Sprite2D.new()
+	_shadow.name = "ContactShadow"
+	_shadow.texture = CONTACT_SHADOW_TEX
+	_shadow.position = Vector2(0.0, -2.0)
+	_shadow.z_index = -1
+	add_child(_shadow)
+
 	var order: Array[String] = ["body", "bottoms", "shoes", "tops", "face", "eyes", "hair", "backpack"]
+	var shader_layers: Array[String] = ["body", "bottoms", "shoes", "tops", "eyes", "hair", "backpack"]
 	for i in range(order.size()):
 		var layer_name: String = order[i]
 		var spr: Sprite2D = Sprite2D.new()
@@ -31,21 +40,46 @@ func _ensure_layers() -> void:
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.hframes = 4
 		spr.vframes = 4
-		spr.offset = Vector2(0.0, -22.0)
+		spr.offset = Vector2(0.0, -44.0)
 		spr.z_index = i
+		if layer_name in shader_layers:
+			var mat: ShaderMaterial = ShaderMaterial.new()
+			mat.shader = TINT_SHADER
+			spr.material = mat
+			_materials[layer_name] = mat
 		add_child(spr)
 		_layers[layer_name] = spr
 
 
 func _load_tex(path: String) -> Texture2D:
-	if _tex_cache.has(path):
-		return _tex_cache[path]
 	if ResourceLoader.exists(path):
-		var tex: Texture2D = load(path) as Texture2D
-		_tex_cache[path] = tex
-		return tex
+		return ResourceLoader.load(path) as Texture2D
 	push_warning("[SpriteComposer] Missing texture: " + path)
 	return null
+
+
+func _apply_layer(
+	layer_name: String,
+	tex_path: String,
+	mask_path: String,
+	primary: Color,
+	secondary: Color = Color(0.95, 0.96, 0.98, 1.0),
+	accent: Color = Color(0.30, 0.85, 1.0, 1.0),
+	sole: Color = Color(0.92, 0.92, 0.95, 1.0)
+) -> void:
+	var spr: Sprite2D = _layers[layer_name]
+	spr.texture = _load_tex(tex_path)
+	spr.modulate = Color.WHITE
+	if _materials.has(layer_name):
+		var mat: ShaderMaterial = _materials[layer_name]
+		var has_mask: bool = (not mask_path.is_empty()) and ResourceLoader.exists(mask_path)
+		mat.set_shader_parameter("use_mask", has_mask)
+		if has_mask:
+			mat.set_shader_parameter("mask_texture", _load_tex(mask_path))
+		mat.set_shader_parameter("color_primary", primary)
+		mat.set_shader_parameter("color_secondary", secondary)
+		mat.set_shader_parameter("color_accent", accent)
+		mat.set_shader_parameter("color_sole", sole)
 
 
 func apply_appearance(app: CharacterAppearance) -> void:
@@ -53,74 +87,136 @@ func apply_appearance(app: CharacterAppearance) -> void:
 	if app == null:
 		return
 
-	var dressed: bool = preview_mode or GameState.is_dressed
-	var wearing_shoes: bool = preview_mode or GameState.has_shoes
-	var wearing_backpack: bool = preview_show_backpack if preview_mode else GameState.has_backpack
+	var dressed: bool = GameState.is_dressed
+	var wearing_shoes: bool = GameState.has_shoes
+	var wearing_backpack: bool = GameState.has_backpack
 
-	# Body
-	var body_spr: Sprite2D = _layers["body"]
-	body_spr.texture = _load_tex("res://assets/sprites/character_layers/body/body_%s.png" % app.gender)
-	body_spr.modulate = app.skin_color
+	if preview_mode:
+		wearing_backpack = preview_show_backpack
+		match preview_outfit_state:
+			"pajamas":
+				dressed = false
+				wearing_shoes = false
+			"no_shoes":
+				dressed = true
+				wearing_shoes = false
+			_:
+				dressed = true
+				wearing_shoes = true
 
-	# Face
+	# 1. Body (unmasked high-value skin tone)
+	_apply_layer(
+		"body",
+		"res://assets/sprites/character_layers/body/body_%s.png" % app.gender,
+		"",
+		app.skin_color
+	)
+
+	# 2. Face (untinted sclera, eyebrows, expression)
 	var face_spr: Sprite2D = _layers["face"]
 	face_spr.texture = _load_tex("res://assets/sprites/character_layers/face/face_%s.png" % app.face_style)
 	face_spr.modulate = Color.WHITE
 
-	# Eyes
-	var eyes_spr: Sprite2D = _layers["eyes"]
-	eyes_spr.texture = _load_tex("res://assets/sprites/character_layers/eyes/eyes_%s.png" % app.eye_style)
-	eyes_spr.modulate = app.eye_color
+	# 3. Eyes (exact iris color)
+	_apply_layer(
+		"eyes",
+		"res://assets/sprites/character_layers/eyes/eyes_%s.png" % app.eye_style,
+		"",
+		app.eye_color
+	)
 
-	# Hair
-	var hair_spr: Sprite2D = _layers["hair"]
-	hair_spr.texture = _load_tex("res://assets/sprites/character_layers/hair/hair_%s.png" % app.hair_style)
-	hair_spr.modulate = app.hair_color
+	# 4. Hair (exact hair color, specular sheen preserved)
+	_apply_layer(
+		"hair",
+		"res://assets/sprites/character_layers/hair/hair_%s.png" % app.hair_style,
+		"",
+		app.hair_color
+	)
 
-	# Tops
-	var top_spr: Sprite2D = _layers["tops"]
+	# 5. Tops (paired Shade + ID-Mask: Zone R = top_color, Zone G = pure crisp white trim/inner tee, Zone B = NEX cyan)
 	if dressed:
-		top_spr.texture = _load_tex("res://assets/sprites/character_layers/tops/top_%s.png" % app.top_style)
-		top_spr.modulate = app.top_color
+		_apply_layer(
+			"tops",
+			"res://assets/sprites/character_layers/tops/top_%s.png" % app.top_style,
+			"res://assets/sprites/character_layers/tops/top_%s_mask.png" % app.top_style,
+			app.top_color,
+			Color(0.95, 0.96, 0.98, 1.0),
+			Color(0.28, 0.88, 1.0, 1.0)
+		)
 	else:
-		top_spr.texture = _load_tex("res://assets/sprites/character_layers/tops/top_pajama.png")
-		top_spr.modulate = Color("#7EA4D8")
+		_apply_layer(
+			"tops",
+			"res://assets/sprites/character_layers/tops/top_pajama.png",
+			"res://assets/sprites/character_layers/tops/top_pajama_mask.png",
+			Color("#5E86C2"),
+			Color("#EEF4FF")
+		)
 
-	# Bottoms
-	var bot_spr: Sprite2D = _layers["bottoms"]
+	# 6. Bottoms (paired Shade + ID-Mask: Zone R = bottom_color, Zone G = white stripes/cuffs)
 	if dressed:
-		bot_spr.texture = _load_tex("res://assets/sprites/character_layers/bottoms/bottom_%s.png" % app.bottom_style)
-		bot_spr.modulate = app.bottom_color
+		_apply_layer(
+			"bottoms",
+			"res://assets/sprites/character_layers/bottoms/bottom_%s.png" % app.bottom_style,
+			"res://assets/sprites/character_layers/bottoms/bottom_%s_mask.png" % app.bottom_style,
+			app.bottom_color,
+			Color(0.93, 0.95, 0.98, 1.0)
+		)
 	else:
-		bot_spr.texture = _load_tex("res://assets/sprites/character_layers/bottoms/bottom_pajama.png")
-		bot_spr.modulate = Color("#587CB0")
+		_apply_layer(
+			"bottoms",
+			"res://assets/sprites/character_layers/bottoms/bottom_pajama.png",
+			"res://assets/sprites/character_layers/bottoms/bottom_pajama_mask.png",
+			Color("#4A6EA6"),
+			Color("#DCE8FA")
+		)
 
-	# Shoes
-	var shoe_spr: Sprite2D = _layers["shoes"]
+	# 7. Shoes (100% exact swatch colors via Shade + ID-Mask for ALL models!)
 	if not wearing_shoes:
-		shoe_spr.material = null
-		shoe_spr.texture = _load_tex("res://assets/sprites/character_layers/shoes/shoes_socks.png")
-		shoe_spr.modulate = Color("#ECEFF6")
+		_apply_layer(
+			"shoes",
+			"res://assets/sprites/character_layers/shoes/shoes_socks.png",
+			"res://assets/sprites/character_layers/shoes/shoes_socks_mask.png",
+			Color("#F0F2F8")
+		)
 	elif app.shoe_style == "nike_dunk":
-		shoe_spr.texture = _load_tex("res://assets/sprites/character_layers/shoes/shoes_nike_dunk.png")
-		shoe_spr.modulate = Color.WHITE
-		shoe_spr.material = _dunk_material
-		_dunk_material.set_shader_parameter("base_color", app.dunk_base_color)
-		_dunk_material.set_shader_parameter("overlay_color", app.dunk_overlay_color)
-		_dunk_material.set_shader_parameter("swoosh_color", app.dunk_swoosh_color)
-		_dunk_material.set_shader_parameter("sole_color", app.dunk_sole_color)
+		_apply_layer(
+			"shoes",
+			"res://assets/sprites/character_layers/shoes/shoes_nike_dunk.png",
+			"res://assets/sprites/character_layers/shoes/shoes_nike_dunk_mask.png",
+			app.dunk_base_color,
+			app.dunk_overlay_color,
+			app.dunk_swoosh_color,
+			app.dunk_sole_color
+		)
 	else:
-		shoe_spr.material = null
-		shoe_spr.texture = _load_tex("res://assets/sprites/character_layers/shoes/shoes_%s.png" % app.shoe_style)
-		shoe_spr.modulate = app.shoe_color
+		# Standard sneakers: primary = chosen shoe_color, secondary = clean white rubber sole/cap, accent = subtle contrast
+		var accent_col: Color = Color("#F5F7FA") if app.shoe_color.get_luminance() < 0.55 else Color("#242834")
+		_apply_layer(
+			"shoes",
+			"res://assets/sprites/character_layers/shoes/shoes_%s.png" % app.shoe_style,
+			"res://assets/sprites/character_layers/shoes/shoes_%s_mask.png" % app.shoe_style,
+			app.shoe_color,
+			Color("#F4F6FA"),
+			accent_col
+		)
 
-	# Backpack
+	# 8. Backpack
 	var bp_spr: Sprite2D = _layers["backpack"]
-	bp_spr.texture = _load_tex("res://assets/sprites/character_layers/accessories/backpack.png")
-	bp_spr.modulate = app.backpack_color
+	_apply_layer(
+		"backpack",
+		"res://assets/sprites/character_layers/accessories/backpack.png",
+		"res://assets/sprites/character_layers/accessories/backpack_mask.png",
+		app.backpack_color,
+		Color("#DCE3EE")
+	)
 	bp_spr.visible = wearing_backpack
 
 	_apply_frame()
+
+
+func set_shadow_alpha(alpha_val: float) -> void:
+	if _shadow != null:
+		_shadow.modulate.a = clampf(alpha_val, 0.0, 1.0)
 
 
 func set_direction_from_name(dir_name: String) -> void:
@@ -168,10 +264,15 @@ func _apply_frame() -> void:
 	for layer_name in _layers.keys():
 		var spr: Sprite2D = _layers[layer_name]
 		spr.frame = frame_idx
-	# Adjust backpack depth order: behind head when facing up? No, backpack sits on back over torso/below hair!
+
+	# Subtle contact shadow stretch during walk stride
+	if _shadow != null:
+		if _frame_col == 1 or _frame_col == 3:
+			_shadow.scale = Vector2(0.92, 0.90)
+		else:
+			_shadow.scale = Vector2(1.0, 1.0)
+
+	# Keep backpack naturally layered over back when facing up, straps over torso when facing down
 	if _layers.has("backpack"):
 		var bp: Sprite2D = _layers["backpack"]
-		if _dir_row == 1:
-			bp.z_index = 7
-		else:
-			bp.z_index = 4
+		bp.z_index = 7 if _dir_row == 1 else 4

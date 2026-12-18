@@ -184,11 +184,18 @@
       "text": "El armario empotrado del recibidor. No hace falta abrigo grueso hoy."
     }
   ],
-  "entryway_left_door": [
+  "entryway_study": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La cocina. Ya desayuné rápido antes, ahora toca salir antes de perder el ritmo."
+      "text": "El estudio. Aquí están los libros, la impresora y los apuntes de reserva. Hoy ya llevo todo en la mochila."
+    }
+  ],
+  "entryway_kitchen": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La cocina. Ya desayuné rápido antes, ahora toca ponerse las zapatillas y salir antes de perder el ritmo."
     }
   ],
   "corridor_neighbor": [

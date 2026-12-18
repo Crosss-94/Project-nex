@@ -1,21 +1,22 @@
 class_name Player
 extends CharacterBody2D
 
-@export var walk_speed: float = 82.0
-@export var sprint_multiplier: float = 1.42
+@export var walk_speed: float = 240.0
+@export var sprint_multiplier: float = 1.45
 @export var footstep_surface: String = "wood"
-@export var base_scale: float = 1.0
+@export var base_scale: float = 1.8
 @export var enable_perspective_scale: bool = false
-@export var perspective_y_min: float = 120.0
-@export var perspective_y_max: float = 480.0
-@export var perspective_scale_min: float = 0.72
-@export var perspective_scale_max: float = 1.25
+@export var perspective_y_min: float = 480.0
+@export var perspective_y_max: float = 2240.0
+@export var perspective_scale_min: float = 1.55
+@export var perspective_scale_max: float = 3.05
 
 @onready var composer: SpriteComposer = $SpriteComposer
 @onready var interact_area: Area2D = $InteractArea
 
 var controls_locked: bool = false
 var _walk_timer: float = 0.0
+var _idle_timer: float = 0.0
 var _walk_step_index: int = 0
 var _facing: Vector2 = Vector2.DOWN
 var _nearby_interactables: Array[Interactable] = []
@@ -58,25 +59,28 @@ func is_input_blocked() -> bool:
 func _physics_process(delta: float) -> void:
 	if is_input_blocked():
 		velocity = Vector2.ZERO
-		composer.set_frame_column(0)
+		_idle_timer += delta
+		composer.set_frame_column(2 if int(floor(_idle_timer * 1.2)) % 2 == 1 else 0)
 		_walk_timer = 0.0
 		_clear_active_prompt()
 		return
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var speed: float = walk_speed
-	if Input.is_action_pressed("sprint"):
-		speed *= sprint_multiplier
+	var is_sprinting: bool = Input.is_action_pressed("sprint")
+	var speed: float = walk_speed * (sprint_multiplier if is_sprinting else 1.0)
 
-	# Scale movement slightly with room visual scale so stride feels consistent
-	var move_scale: float = clampf(scale.x, 0.72, 1.8)
-	velocity = input_vec * speed * move_scale
+	# Perspective-aware movement speed (scales smoothly with room depth scale!)
+	var depth_factor: float = clampf(scale.x / 1.9, 0.52, 1.65)
+	velocity = input_vec * speed * depth_factor
+	if enable_perspective_scale:
+		velocity.y *= 0.92
 	move_and_slide()
 
 	if input_vec.length_squared() > 0.01:
+		_idle_timer = 0.0
 		_facing = input_vec.normalized()
 		composer.set_direction_vector(_facing)
-		var anim_rate: float = 7.6 if Input.is_action_pressed("sprint") else 5.6
+		var anim_rate: float = 8.4 if is_sprinting else 6.0
 		_walk_timer += delta * anim_rate
 		var next_step: int = int(floor(_walk_timer)) % 4
 		if next_step != _walk_step_index:
@@ -87,7 +91,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		_walk_timer = 0.0
 		_walk_step_index = 0
-		composer.set_frame_column(0)
+		# Subtle natural idle breathing cycle (alternates col 0 & col 2)
+		_idle_timer += delta
+		var breath_col: int = 2 if int(floor(_idle_timer * 1.15)) % 2 == 1 else 0
+		composer.set_frame_column(breath_col)
 
 	_update_perspective_scale()
 	_update_active_interactable()
@@ -112,7 +119,6 @@ func _update_perspective_scale() -> void:
 
 
 func _update_active_interactable() -> void:
-	# Clean freed or disabled entries
 	var best: Interactable = null
 	var best_score: float = INF
 	for i in range(_nearby_interactables.size() - 1, -1, -1):
@@ -125,9 +131,9 @@ func _update_active_interactable() -> void:
 		var delta_pos: Vector2 = item.global_position - global_position
 		var dist: float = delta_pos.length()
 		var align_bonus: float = 0.0
-		if dist > 1.0:
+		if dist > 2.0:
 			var dot_v: float = _facing.dot(delta_pos.normalized())
-			align_bonus = (1.0 - dot_v) * 14.0
+			align_bonus = (1.0 - dot_v) * 42.0
 		var score: float = dist + align_bonus
 		if score < best_score:
 			best_score = score

@@ -1,225 +1,138 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scenes/title/title_screen.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/nex_logo.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/props/fox_core_emblem.png" id="3"]
-[ext_resource type="Shader" path="res://shaders/atmosphere_vignette.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/environments/title_core_bg.png" id="2"]
+[ext_resource type="Shader" path="res://shaders/title_core.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/nex_logo.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="5"]
+[ext_resource type="Shader" path="res://shaders/atmosphere_vignette.gdshader" id="6"]
 
-[sub_resource type="Gradient" id="Gradient_sky"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(0.031, 0.039, 0.094, 1, 0.062, 0.075, 0.165, 1, 0.095, 0.070, 0.195, 1)
+[sub_resource type="Environment" id="Env_title"]
+background_mode = 3
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.85
+glow_bloom = 0.14
+glow_hdr_threshold = 0.92
+glow_blend_mode = 1
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
-gradient = SubResource("Gradient_sky")
-width = 64
-height = 360
-fill_from = Vector2(0.5, 0)
-fill_to = Vector2(0.5, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMat_core"]
+shader = ExtResource("3")
+shader_parameter/core_center = Vector2(0.5, 0.5)
+shader_parameter/pulse_speed = 1.35
+shader_parameter/wave_strength = 0.0045
+shader_parameter/cyan_glow = Color(0.32, 0.88, 1, 1)
+shader_parameter/violet_glow = Color(0.62, 0.36, 1, 1)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_vig"]
-shader = ExtResource("4")
-shader_parameter/vignette_color = Color(0.02, 0.02, 0.06, 1)
-shader_parameter/vignette_intensity = 0.48
-shader_parameter/vignette_softness = 0.52
-shader_parameter/grade_tint = Color(0.35, 0.65, 1, 0.05)
-shader_parameter/top_darkness = 0.12
+[sub_resource type="ParticleProcessMaterial" id="PPM_sparks"]
+emission_shape = 3
+emission_box_extents = Vector3(960, 540, 1)
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 24.0
+initial_velocity_max = 75.0
+gravity = Vector3(0, -14, 0)
+scale_min = 2.0
+scale_max = 5.0
+color = Color(0.45, 0.92, 1, 0.72)
 
-[node name="TitleScreen" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[sub_resource type="ParticleProcessMaterial" id="PPM_orbit"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 0, 1)
+emission_ring_height = 1.0
+emission_ring_radius = 340.0
+emission_ring_inner_radius = 160.0
+orbit_velocity_min = 0.08
+orbit_velocity_max = 0.18
+gravity = Vector3(0, 0, 0)
+scale_min = 2.5
+scale_max = 6.0
+color = Color(0.76, 0.56, 1, 0.62)
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_pulse"]
+emission_shape = 1
+emission_sphere_radius = 42.0
+spread = 180.0
+initial_velocity_min = 45.0
+initial_velocity_max = 125.0
+gravity = Vector3(0, 0, 0)
+scale_min = 2.0
+scale_max = 4.5
+color = Color(0.88, 0.98, 1, 0.65)
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_vig"]
+shader = ExtResource("6")
+shader_parameter/vignette_color = Color(0.015, 0.02, 0.055, 1)
+shader_parameter/vignette_intensity = 0.42
+shader_parameter/vignette_softness = 0.55
+shader_parameter/grade_tint = Color(0.25, 0.55, 1, 0.03)
+shader_parameter/top_darkness = 0.06
+
+[node name="TitleScreen" type="Node2D"]
 script = ExtResource("1")
 
-[node name="SkyGradient" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = SubResource("GradientTexture2D_sky")
-expand_mode = 1
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_title")
 
-[node name="CoreAura" type="TextureRect" parent="."]
-modulate = Color(0.32, 0.78, 1, 0.24)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -210.0
-offset_top = -170.0
-offset_right = 210.0
-offset_bottom = 170.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("5")
-expand_mode = 1
+[node name="ParallaxLayer" type="Node2D" parent="."]
 
-[node name="FoxEmblem" type="TextureRect" parent="."]
-texture_filter = 1
-modulate = Color(0.76, 0.94, 1, 0.26)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -192.0
-offset_top = -104.0
-offset_right = 192.0
-offset_bottom = 88.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("3")
-stretch_mode = 5
-
-[node name="ParallaxStars" type="Node2D" parent="."]
-
-[node name="CenterOverlay" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBox" type="VBoxContainer" parent="CenterOverlay"]
-layout_mode = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="LogoContainer" type="Control" parent="CenterOverlay/VBox"]
-custom_minimum_size = Vector2(260, 82)
-layout_mode = 2
-
-[node name="LogoRect" type="TextureRect" parent="CenterOverlay/VBox/LogoContainer"]
-texture_filter = 1
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -126.0
-offset_top = -38.0
-offset_right = 126.0
-offset_bottom = 40.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="CoreBackground" type="Sprite2D" parent="ParallaxLayer"]
+material = SubResource("ShaderMat_core")
+position = Vector2(960, 540)
+scale = Vector2(1.04, 1.04)
 texture = ExtResource("2")
-stretch_mode = 5
 
-[node name="Subtitle" type="Label" parent="CenterOverlay/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.86, 1, 0.92)
-theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.1, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
-text = "PRÓLOGO · MÓSTOLES · EL LATIDO DEL NÚCLEO"
-horizontal_alignment = 1
+[node name="CoreLight" type="PointLight2D" parent="ParallaxLayer"]
+position = Vector2(960, 540)
+color = Color(0.42, 0.88, 1, 1)
+energy = 1.25
+texture = ExtResource("5")
+texture_scale = 4.2
 
-[node name="MenuPanel" type="PanelContainer" parent="CenterOverlay/VBox"]
-custom_minimum_size = Vector2(188, 0)
-layout_mode = 2
-size_flags_horizontal = 4
+[node name="RisingSparks" type="GPUParticles2D" parent="."]
+position = Vector2(960, 540)
+amount = 72
+process_material = SubResource("PPM_sparks")
+lifetime = 4.8
 
-[node name="MenuVBox" type="VBoxContainer" parent="CenterOverlay/VBox/MenuPanel"]
-layout_mode = 2
-theme_override_constants/separation = 6
+[node name="OrbitalMotes" type="GPUParticles2D" parent="."]
+position = Vector2(960, 540)
+amount = 54
+process_material = SubResource("PPM_orbit")
+lifetime = 6.0
 
-[node name="BtnNewGame" type="Button" parent="CenterOverlay/VBox/MenuPanel/MenuVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Nueva Partida"
+[node name="CorePulses" type="GPUParticles2D" parent="."]
+position = Vector2(960, 540)
+amount = 28
+process_material = SubResource("PPM_pulse")
+lifetime = 2.6
 
-[node name="BtnContinue" type="Button" parent="CenterOverlay/VBox/MenuPanel/MenuVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Continuar"
+[node name="LogoAnchor" type="Node2D" parent="."]
+position = Vector2(960, 500)
 
-[node name="BtnControls" type="Button" parent="CenterOverlay/VBox/MenuPanel/MenuVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Controles"
+[node name="LogoBackGlow" type="Sprite2D" parent="LogoAnchor"]
+modulate = Color(0.16, 0.58, 0.96, 0.34)
+scale = Vector2(3.6, 1.45)
+texture = ExtResource("5")
 
-[node name="BtnQuit" type="Button" parent="CenterOverlay/VBox/MenuPanel/MenuVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Salir"
+[node name="NexLogo" type="Sprite2D" parent="LogoAnchor"]
+texture_filter = 1
+scale = Vector2(1.55, 1.55)
+texture = ExtResource("4")
 
-[node name="FooterHint" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -22.0
-offset_bottom = -6.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.56, 0.68, 0.85, 0.72)
-theme_override_font_sizes/font_size = 9
-text = "WASD / Flechas: Moverse   ·   E / Espacio: Interactuar   ·   Shift: Correr"
-horizontal_alignment = 1
+[node name="PulseDiamond" type="Polygon2D" parent="LogoAnchor"]
+position = Vector2(0, 210)
+color = Color(0.65, 0.95, 1, 0.88)
+polygon = PackedVector2Array(0, -14, 14, 0, 0, 14, -14, 0)
 
-[node name="ControlsModal" type="PanelContainer" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -165.0
-offset_top = -86.0
-offset_right = 165.0
-offset_bottom = 86.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="VignetteLayer" type="CanvasLayer" parent="."]
+layer = 10
 
-[node name="Margin" type="MarginContainer" parent="ControlsModal"]
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
-
-[node name="VBox" type="VBoxContainer" parent="ControlsModal/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="ControlsModal/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "Controles de NEX"
-horizontal_alignment = 1
-
-[node name="Body" type="Label" parent="ControlsModal/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "• WASD / Flechas: Caminar
-• Shift: Correr
-• E / Espacio / Intro: Interactuar y avanzar diálogo
-• Esc: Cerrar ventana / Cancelar"
-
-[node name="BtnCloseControls" type="Button" parent="ControlsModal/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 11
-text = "Entendido"
-
-[node name="Vignette" type="ColorRect" parent="."]
-layout_mode = 1
+[node name="Vignette" type="ColorRect" parent="VignetteLayer"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-material = SubResource("ShaderMaterial_vig")
+material = SubResource("ShaderMat_vig")

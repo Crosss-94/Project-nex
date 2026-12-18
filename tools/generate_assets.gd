@@ -1,40 +1,49 @@
 extends SceneTree
 
-# Procedural high-craft pixel-art asset generator for NEX vertical slice.
-# Run via: godot --headless --script res://tools/generate_assets.gd
+# High-resolution 1080p & 64x96 pixel-art asset generator for NEX.
+# Run via: HOME=/tmp godot --headless --script res://tools/generate_assets.gd
 
-const CELL_W: int = 32
-const CELL_H: int = 48
+const CELL_W: int = 64
+const CELL_H: int = 96
 const COLS: int = 4
 const ROWS: int = 4
 
-# Zone mask colors used by shoes_recolor.gdshader (pure channel keys):
-# R = base leather, G = overlay panels, B = swoosh/accent, Yellow(R+G) = midsole/sole
-const MASK_BASE: Color = Color(1.0, 0.0, 0.0, 1.0)
-const MASK_OVERLAY: Color = Color(0.0, 1.0, 0.0, 1.0)
-const MASK_SWOOSH: Color = Color(0.0, 0.0, 1.0, 1.0)
-const MASK_SOLE: Color = Color(1.0, 1.0, 0.0, 1.0)
-const MASK_OUTLINE: Color = Color(0.08, 0.07, 0.12, 1.0)
+# Pure ID-Mask colors for clothing_tint.gdshader:
+const M_PRIMARY: Color = Color(1.0, 0.0, 0.0, 1.0)    # Red   -> Main cloth / Dunk Base
+const M_SECONDARY: Color = Color(0.0, 1.0, 0.0, 1.0)  # Green -> Secondary trim / Dunk Overlay
+const M_ACCENT: Color = Color(0.0, 0.0, 1.0, 1.0)     # Blue  -> Accent / Dunk Swoosh & Laces
+const M_SOLE: Color = Color(1.0, 1.0, 0.0, 1.0)       # Yellow-> Dunk Outsole
+const M_FIXED: Color = Color(0.0, 0.0, 0.0, 1.0)      # Black -> Untinted outline/detail
+
+# High-value neutral shading ramp (lum=0.88 maps to exact 1.0x swatch color!)
+const S_SPEC: Color = Color(0.99, 0.99, 1.0, 1.0)
+const S_HI: Color = Color(0.94, 0.94, 0.96, 1.0)
+const S_MID: Color = Color(0.87, 0.87, 0.89, 1.0)
+const S_SHAD: Color = Color(0.68, 0.68, 0.72, 1.0)
+const S_DEEP: Color = Color(0.52, 0.52, 0.58, 1.0)
+const S_OUT: Color = Color(0.11, 0.10, 0.16, 1.0)
+
 
 func _init() -> void:
-	print("[NEX AssetGen] Starting pixel-art asset generation...")
+	print("[NEX AssetGen 1080p] Generating high-resolution 64x96 sprites, UI, and 1080p overlays...")
 	_generate_lights()
 	_generate_ui_assets()
-	_generate_title_and_entity_assets()
+	_generate_nex_logo()
 	_generate_props()
 	_generate_character_layers()
-	_extract_environment_overlays()
-	print("[NEX AssetGen] All assets generated successfully!")
+	_extract_1080p_environment_overlays()
+	print("[NEX AssetGen 1080p] Complete!")
 	quit(0)
 
 
 # ==============================================================================
-# PIXEL DRAWING HELPERS
+# DRAWING PRIMITIVES
 # ==============================================================================
 func _new_img(w: int, h: int) -> Image:
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	return img
+
 
 func _px(img: Image, x: int, y: int, col: Color) -> void:
 	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
@@ -44,15 +53,24 @@ func _px(img: Image, x: int, y: int, col: Color) -> void:
 			var dst: Color = img.get_pixel(x, y)
 			var out_a: float = col.a + dst.a * (1.0 - col.a)
 			if out_a > 0.0:
-				var out_r: float = (col.r * col.a + dst.r * dst.a * (1.0 - col.a)) / out_a
-				var out_g: float = (col.g * col.a + dst.g * dst.a * (1.0 - col.a)) / out_a
-				var out_b: float = (col.b * col.a + dst.b * dst.a * (1.0 - col.a)) / out_a
-				img.set_pixel(x, y, Color(out_r, out_g, out_b, out_a))
+				img.set_pixel(x, y, Color(
+					(col.r * col.a + dst.r * dst.a * (1.0 - col.a)) / out_a,
+					(col.g * col.a + dst.g * dst.a * (1.0 - col.a)) / out_a,
+					(col.b * col.a + dst.b * dst.a * (1.0 - col.a)) / out_a,
+					out_a
+				))
+
 
 func _rect(img: Image, x: int, y: int, w: int, h: int, col: Color) -> void:
 	for py in range(y, y + h):
 		for px_i in range(x, x + w):
 			_px(img, px_i, py, col)
+
+
+func _drect(s_img: Image, m_img: Image, x: int, y: int, w: int, h: int, s_col: Color, m_col: Color) -> void:
+	_rect(s_img, x, y, w, h, s_col)
+	_rect(m_img, x, y, w, h, m_col)
+
 
 func _outline_rect(img: Image, x: int, y: int, w: int, h: int, col: Color) -> void:
 	for px_i in range(x, x + w):
@@ -62,6 +80,7 @@ func _outline_rect(img: Image, x: int, y: int, w: int, h: int, col: Color) -> vo
 		_px(img, x, py, col)
 		_px(img, x + w - 1, py, col)
 
+
 func _ellipse(img: Image, cx: float, cy: float, rx: float, ry: float, col: Color) -> void:
 	for py in range(int(floor(cy - ry - 1)), int(ceil(cy + ry + 1))):
 		for px_i in range(int(floor(cx - rx - 1)), int(ceil(cx + rx + 1))):
@@ -70,7 +89,13 @@ func _ellipse(img: Image, cx: float, cy: float, rx: float, ry: float, col: Color
 			if dx * dx + dy * dy <= 1.0:
 				_px(img, px_i, py, col)
 
-func _add_pixel_outline(img: Image, outline_col: Color) -> void:
+
+func _dellipse(s_img: Image, m_img: Image, cx: float, cy: float, rx: float, ry: float, s_col: Color, m_col: Color) -> void:
+	_ellipse(s_img, cx, cy, rx, ry, s_col)
+	_ellipse(m_img, cx, cy, rx, ry, m_col)
+
+
+func _add_outline(img: Image, outline_col: Color, mask_img: Image = null) -> void:
 	var w: int = img.get_width()
 	var h: int = img.get_height()
 	var copy: Image = img.duplicate()
@@ -78,40 +103,44 @@ func _add_pixel_outline(img: Image, outline_col: Color) -> void:
 	for y in range(h):
 		for x in range(w):
 			if copy.get_pixel(x, y).a < 0.1:
-				var neighbor: bool = false
 				for d in dirs:
 					var nx: int = x + d.x
 					var ny: int = y + d.y
 					if nx >= 0 and ny >= 0 and nx < w and ny < h:
 						if copy.get_pixel(nx, ny).a > 0.5:
-							neighbor = true
+							img.set_pixel(x, y, outline_col)
+							if mask_img != null:
+								mask_img.set_pixel(x, y, M_FIXED)
 							break
-				if neighbor:
-					img.set_pixel(x, y, outline_col)
+
 
 func _save(img: Image, path: String) -> void:
 	var err: Error = img.save_png(path)
 	if err != OK:
-		push_error("Failed to save PNG: " + path + " err=" + str(err))
+		push_error("Failed saving PNG: " + path + " err=" + str(err))
+
+
+func _point_in_quad(p: Vector2, a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+	return _tri_sign(p, a, b) >= 0.0 and _tri_sign(p, b, c) >= 0.0 and _tri_sign(p, c, d) >= 0.0 and _tri_sign(p, d, a) >= 0.0
+
+
+func _tri_sign(p: Vector2, v1: Vector2, v2: Vector2) -> float:
+	return (p.x - v2.x) * (v1.y - v2.y) - (v1.x - v2.x) * (p.y - v2.y)
 
 
 # ==============================================================================
-# 1. LIGHT TEXTURES
+# 1. LIGHTS & CONTACT SHADOW
 # ==============================================================================
 func _generate_lights() -> void:
-	# Radial soft light
 	var rad: Image = _new_img(256, 256)
 	for y in range(256):
 		for x in range(256):
 			var dx: float = (float(x) - 127.5) / 127.5
 			var dy: float = (float(y) - 127.5) / 127.5
-			var dist: float = sqrt(dx * dx + dy * dy)
-			var v: float = clampf(1.0 - dist, 0.0, 1.0)
-			v = pow(v, 1.9)
+			var v: float = pow(clampf(1.0 - sqrt(dx * dx + dy * dy), 0.0, 1.0), 1.9)
 			rad.set_pixel(x, y, Color(1.0, 1.0, 1.0, v))
 	_save(rad, "res://assets/lights/radial_light.png")
 
-	# Directional cone sunbeam light
 	var cone: Image = _new_img(256, 256)
 	for y in range(256):
 		var ty: float = float(y) / 255.0
@@ -120,884 +149,1008 @@ func _generate_lights() -> void:
 			var tx: float = absf((float(x) / 255.0) - 0.5)
 			var horiz: float = clampf(1.0 - tx / maxf(half_w, 0.01), 0.0, 1.0)
 			var vert: float = clampf(1.0 - ty, 0.0, 1.0) * smoothstep(0.0, 0.12, ty)
-			var v: float = pow(horiz, 1.6) * pow(vert, 0.85)
-			cone.set_pixel(x, y, Color(1.0, 1.0, 1.0, v))
+			cone.set_pixel(x, y, Color(1.0, 1.0, 1.0, pow(horiz, 1.6) * pow(vert, 0.85)))
 	_save(cone, "res://assets/lights/cone_light.png")
 
-	# Horizontal LED strip cove light
 	var led: Image = _new_img(256, 64)
 	for y in range(64):
-		var ty: float = absf((float(y) / 63.0) - 0.5) * 2.0
-		var vy: float = pow(clampf(1.0 - ty, 0.0, 1.0), 2.2)
+		var vy: float = pow(clampf(1.0 - absf((float(y) / 63.0) - 0.5) * 2.0, 0.0, 1.0), 2.2)
 		for x in range(256):
-			var tx: float = absf((float(x) / 255.0) - 0.5) * 2.0
-			var vx: float = smoothstep(1.0, 0.82, tx)
+			var vx: float = smoothstep(1.0, 0.82, absf((float(x) / 255.0) - 0.5) * 2.0)
 			led.set_pixel(x, y, Color(1.0, 1.0, 1.0, vy * vx))
 	_save(led, "res://assets/lights/led_strip_light.png")
 
+	# Soft elliptical ground contact shadow (64x24) anchored directly beneath character feet
+	var sh: Image = _new_img(64, 24)
+	for y in range(24):
+		for x in range(64):
+			var dx: float = (float(x) - 31.5) / 26.0
+			var dy: float = (float(y) - 11.5) / 9.5
+			var d: float = sqrt(dx * dx + dy * dy)
+			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 1.65) * 0.48
+			sh.set_pixel(x, y, Color(0.04, 0.04, 0.09, a))
+	_save(sh, "res://assets/sprites/props/contact_shadow.png")
+
 
 # ==============================================================================
-# 2. UI PIXEL ART ASSETS
+# 2. HIGH-RES 1080p UI FRAMES & BADGES
 # ==============================================================================
 func _generate_ui_assets() -> void:
-	# 48x48 9-patch dialogue box (JRPG Radiant Historia / Pokemon inspired)
-	var dlg: Image = _new_img(48, 48)
-	var bg_dark: Color = Color(0.06, 0.07, 0.13, 0.94)
-	var bg_inner: Color = Color(0.09, 0.11, 0.19, 0.94)
-	var border_out: Color = Color(0.03, 0.03, 0.06, 1.0)
-	var border_gold: Color = Color(0.76, 0.84, 0.96, 1.0)
-	var border_cyan: Color = Color(0.36, 0.72, 0.94, 1.0)
-	var border_mid: Color = Color(0.20, 0.27, 0.42, 1.0)
+	# 96x96 crisp JRPG dialogue frame (cyan-gold fine double border on deep translucent navy)
+	var dlg: Image = _new_img(96, 96)
+	var bg_dark: Color = Color(0.045, 0.055, 0.105, 0.94)
+	var bg_inner: Color = Color(0.070, 0.085, 0.155, 0.95)
+	var b_out: Color = Color(0.02, 0.025, 0.05, 1.0)
+	var b_gold: Color = Color(0.84, 0.78, 0.62, 0.96)
+	var b_cyan: Color = Color(0.36, 0.82, 0.98, 0.88)
+	var b_mid: Color = Color(0.16, 0.22, 0.36, 1.0)
 
-	_rect(dlg, 1, 1, 46, 46, bg_dark)
-	_rect(dlg, 4, 4, 40, 40, bg_inner)
-	_outline_rect(dlg, 0, 0, 48, 48, border_out)
-	_outline_rect(dlg, 1, 1, 46, 46, border_gold)
-	_outline_rect(dlg, 2, 2, 44, 44, border_mid)
-	_outline_rect(dlg, 3, 3, 42, 42, border_cyan * Color(1, 1, 1, 0.45))
-	# Clean rounded pixel corners
-	for c in [Vector2i(0, 0), Vector2i(47, 0), Vector2i(0, 47), Vector2i(47, 47)]:
-		dlg.set_pixel(c.x, c.y, Color(0, 0, 0, 0))
-	for c in [Vector2i(1, 1), Vector2i(46, 1), Vector2i(1, 46), Vector2i(46, 46)]:
-		dlg.set_pixel(c.x, c.y, border_out)
-	# Corner diamond accents
-	for c in [Vector2i(4, 4), Vector2i(43, 4), Vector2i(4, 43), Vector2i(43, 43)]:
-		dlg.set_pixel(c.x, c.y, border_cyan)
+	_rect(dlg, 2, 2, 92, 92, bg_dark)
+	_rect(dlg, 7, 7, 82, 82, bg_inner)
+	_outline_rect(dlg, 0, 0, 96, 96, b_out)
+	_outline_rect(dlg, 1, 1, 94, 94, b_out)
+	_outline_rect(dlg, 2, 2, 92, 92, b_gold)
+	_outline_rect(dlg, 3, 3, 90, 90, b_gold * Color(0.85, 0.85, 0.9, 1.0))
+	_outline_rect(dlg, 4, 4, 88, 88, b_mid)
+	_outline_rect(dlg, 5, 5, 86, 86, b_mid)
+	_outline_rect(dlg, 6, 6, 84, 84, b_cyan * Color(1, 1, 1, 0.48))
+	for c in [Vector2i(7, 7), Vector2i(87, 7), Vector2i(7, 87), Vector2i(87, 87)]:
+		_rect(dlg, c.x, c.y, 2, 2, b_cyan)
 	_save(dlg, "res://assets/sprites/ui/dialogue_frame.png")
 
-	# 32x32 compact UI panel frame
-	var pnl: Image = _new_img(32, 32)
-	_rect(pnl, 1, 1, 30, 30, Color(0.06, 0.08, 0.14, 0.90))
-	_outline_rect(pnl, 0, 0, 32, 32, Color(0.03, 0.04, 0.08, 1.0))
-	_outline_rect(pnl, 1, 1, 30, 30, Color(0.45, 0.68, 0.90, 0.85))
-	_outline_rect(pnl, 2, 2, 28, 28, Color(0.16, 0.22, 0.34, 0.85))
-	for c in [Vector2i(0, 0), Vector2i(31, 0), Vector2i(0, 31), Vector2i(31, 31)]:
-		pnl.set_pixel(c.x, c.y, Color(0, 0, 0, 0))
+	# 64x64 panel frame
+	var pnl: Image = _new_img(64, 64)
+	_rect(pnl, 2, 2, 60, 60, Color(0.05, 0.065, 0.12, 0.92))
+	_outline_rect(pnl, 0, 0, 64, 64, b_out)
+	_outline_rect(pnl, 1, 1, 62, 62, Color(0.42, 0.76, 0.94, 0.82))
+	_outline_rect(pnl, 2, 2, 60, 60, Color(0.76, 0.70, 0.54, 0.42))
+	_outline_rect(pnl, 3, 3, 58, 58, b_mid)
 	_save(pnl, "res://assets/sprites/ui/panel_frame.png")
 
-	# 20x20 [E] keycap badge
-	var key: Image = _new_img(20, 20)
-	_rect(key, 2, 2, 16, 16, Color(0.11, 0.14, 0.23, 0.96))
-	_rect(key, 2, 15, 16, 3, Color(0.05, 0.07, 0.12, 1.0))
-	_outline_rect(key, 1, 1, 18, 18, Color(0.95, 0.96, 1.0, 1.0))
-	_outline_rect(key, 0, 0, 20, 20, Color(0.04, 0.05, 0.09, 1.0))
-	for c in [Vector2i(0, 0), Vector2i(19, 0), Vector2i(0, 19), Vector2i(19, 19)]:
-		key.set_pixel(c.x, c.y, Color(0, 0, 0, 0))
-	# Crisp letter E (7x9)
-	var e_col: Color = Color(0.55, 0.92, 1.0, 1.0)
-	_rect(key, 7, 5, 2, 9, e_col)
-	_rect(key, 7, 5, 6, 2, e_col)
-	_rect(key, 7, 9, 5, 2, e_col)
-	_rect(key, 7, 12, 6, 2, e_col)
+	# 48x48 crisp [E] keycap badge for 1080p
+	var key: Image = _new_img(48, 48)
+	_rect(key, 4, 4, 40, 40, Color(0.09, 0.12, 0.21, 0.96))
+	_rect(key, 4, 37, 40, 7, Color(0.04, 0.055, 0.10, 1.0))
+	_outline_rect(key, 2, 2, 44, 44, Color(0.92, 0.95, 1.0, 1.0))
+	_outline_rect(key, 3, 3, 42, 42, Color(0.45, 0.85, 1.0, 0.75))
+	_outline_rect(key, 0, 0, 48, 48, b_out)
+	_outline_rect(key, 1, 1, 46, 46, b_out)
+	var ec: Color = Color(0.55, 0.94, 1.0, 1.0)
+	_rect(key, 16, 12, 5, 22, ec)
+	_rect(key, 16, 12, 16, 4, ec)
+	_rect(key, 16, 21, 13, 4, ec)
+	_rect(key, 16, 30, 16, 4, ec)
 	_save(key, "res://assets/sprites/ui/prompt_e.png")
 
-	# Continue arrow 12x10
-	var arr: Image = _new_img(12, 10)
-	for row in range(6):
-		var span: int = 10 - row * 2
-		var sx: int = 1 + row
+	# 28x22 continue arrow
+	var arr: Image = _new_img(28, 22)
+	for row in range(12):
+		var span: int = 24 - row * 2
+		var sx: int = 2 + row
 		for i in range(span):
-			var col: Color = Color(0.52, 0.92, 1.0, 1.0) if row < 3 else Color(0.88, 0.96, 1.0, 1.0)
-			_px(arr, sx + i, 2 + row, col)
-	_add_pixel_outline(arr, Color(0.04, 0.05, 0.10, 1.0))
+			var col: Color = Color(0.48, 0.92, 1.0, 1.0) if row < 6 else Color(0.92, 0.97, 1.0, 1.0)
+			_px(arr, sx + i, 4 + row, col)
+	_add_outline(arr, b_out)
 	_save(arr, "res://assets/sprites/ui/continue_arrow.png")
 
-	# Objective icon 12x12 diamond star
-	var ico: Image = _new_img(12, 12)
-	for y in range(12):
-		for x in range(12):
-			var d: int = abs(x - 5) + abs(y - 5)
-			if d <= 3:
-				_px(ico, x, y, Color(0.45, 0.90, 1.0, 1.0) if d > 1 else Color(0.95, 0.98, 1.0, 1.0))
-	_add_pixel_outline(ico, Color(0.05, 0.07, 0.14, 1.0))
+	# 28x28 diamond objective icon
+	var ico: Image = _new_img(28, 28)
+	for y in range(28):
+		for x in range(28):
+			var d: int = abs(x - 13) + abs(y - 13)
+			if d <= 8:
+				var c: Color = Color(0.96, 0.99, 1.0, 1.0) if d <= 3 else Color(0.42, 0.88, 1.0, 1.0)
+				_px(ico, x, y, c)
+	_add_outline(ico, b_out)
 	_save(ico, "res://assets/sprites/ui/icon_objective.png")
 
 
 # ==============================================================================
-# 3. TITLE LOGO, FOX CORE EMBLEM & SPECTRAL ENTITY
+# 3. FULL HD LUMINOUS METALLIC "NEX" TITLE LOGO (540x168)
 # ==============================================================================
-func _generate_title_and_entity_assets() -> void:
-	# Stylized NEX pixel-art logo (180x56)
-	var logo: Image = _new_img(180, 56)
-	# Bitmap patterns for N, E, X in bold geometric arcane JRPG lettering (scale 4px blocks + bevel)
+func _generate_nex_logo() -> void:
+	var logo: Image = _new_img(540, 168)
 	var letters: Dictionary = {
 		"N": [
-			"110000011",
-			"111000011",
-			"111100011",
-			"110110011",
-			"110011011",
-			"110001111",
-			"110000111",
-			"110000011",
-			"110000011",
+			"111000000111",
+			"111100000111",
+			"111110000111",
+			"111011000111",
+			"111001100111",
+			"111000110111",
+			"111000011111",
+			"111000001111",
+			"111000000111",
+			"111000000111",
+			"111000000111",
 		],
 		"E": [
-			"111111111",
-			"111111111",
-			"110000000",
-			"110000000",
-			"111111100",
-			"111111100",
-			"110000000",
-			"111111111",
-			"111111111",
+			"111111111111",
+			"111111111111",
+			"111000000000",
+			"111000000000",
+			"111111111000",
+			"111111111000",
+			"111000000000",
+			"111000000000",
+			"111000000000",
+			"111111111111",
+			"111111111111",
 		],
 		"X": [
-			"110000011",
-			"111000111",
-			"011101110",
-			"001111100",
-			"000111000",
-			"001111100",
-			"011101110",
-			"111000111",
-			"110000011",
+			"111000000111",
+			"111100001111",
+			"011110011110",
+			"001111111100",
+			"000111111000",
+			"000011110000",
+			"000111111000",
+			"001111111100",
+			"011110011110",
+			"111100001111",
+			"111000000111",
 		]
 	}
 	var order: Array[String] = ["N", "E", "X"]
-	var start_x: int = 18
-	var start_y: int = 8
-	var blk: int = 4
+	var blk: int = 10
+	var start_x: int = 44
+	var start_y: int = 24
 	for li in range(3):
 		var pat: Array = letters[order[li]]
-		var ox: int = start_x + li * 52
+		var ox: int = start_x + li * 166
 		for r in range(pat.size()):
 			var line: String = pat[r]
 			for c in range(line.length()):
 				if line[c] == "1":
 					var t: float = float(r) / float(pat.size() - 1)
-					var col: Color = Color(0.92, 0.97, 1.0).lerp(Color(0.36, 0.78, 0.98), t * 0.8)
-					if li == 2 and r >= 3 and r <= 5:
-						col = col.lerp(Color(0.75, 0.56, 1.0), 0.35)
-					# Drop shadow
-					_rect(logo, ox + c * blk + 2, start_y + r * blk + 3, blk, blk, Color(0.06, 0.04, 0.16, 0.85))
+					# Metallic silver-white top -> crisp cyan mid -> electric sapphire-violet base
+					var col: Color = Color(0.96, 0.99, 1.0).lerp(Color(0.46, 0.86, 1.0), clampf(t * 1.15, 0.0, 1.0))
+					if t > 0.65:
+						col = col.lerp(Color(0.54, 0.52, 0.98), (t - 0.65) * 1.4)
+					if li == 2 and r >= 4 and r <= 6:
+						col = col.lerp(Color(0.88, 0.98, 1.0), 0.45)
+					# Deep shadow extrusion
+					_rect(logo, ox + c * blk + 5, start_y + r * blk + 6, blk, blk, Color(0.03, 0.04, 0.12, 0.88))
 					_rect(logo, ox + c * blk, start_y + r * blk, blk, blk, col)
-					# Top specular bevel
+					# Crisp chrome top specular edge
 					if r == 0 or (r > 0 and pat[r - 1][c] == "0"):
-						_rect(logo, ox + c * blk, start_y + r * blk, blk, 1, Color(1.0, 1.0, 1.0, 0.95))
-	# Arcane diamond accent bar below NEX
-	_rect(logo, 26, 49, 128, 2, Color(0.38, 0.82, 1.0, 0.85))
-	_rect(logo, 86, 47, 8, 6, Color(0.90, 0.97, 1.0, 1.0))
-	_add_pixel_outline(logo, Color(0.05, 0.05, 0.14, 1.0))
+						_rect(logo, ox + c * blk, start_y + r * blk, blk, 3, Color(1.0, 1.0, 1.0, 0.98))
+	# Sleek luminous horizon bar with central Radiomatic diamond
+	_rect(logo, 76, 148, 388, 4, Color(0.38, 0.86, 1.0, 0.92))
+	for dy in range(-8, 9):
+		for dx in range(-8, 9):
+			if abs(dx) + abs(dy) <= 8:
+				var dc: Color = Color(1.0, 1.0, 1.0, 1.0) if abs(dx) + abs(dy) <= 4 else Color(0.48, 0.92, 1.0, 1.0)
+				_px(logo, 270 + dx, 150 + dy, dc)
+	_add_outline(logo, Color(0.03, 0.04, 0.10, 1.0))
 	_save(logo, "res://assets/sprites/props/nex_logo.png")
 
-	# Fox Core Emblem (Isla A1 sleeping white fox + 4 horizon anchors) 128x64
-	var fox: Image = _new_img(128, 64)
-	# Subtle arcane ring (25x25km perimeter hint)
-	for a in range(360):
-		var rad_a: float = deg_to_rad(float(a))
-		var rx: int = int(round(64.0 + cos(rad_a) * 48.0))
-		var ry: int = int(round(34.0 + sin(rad_a) * 18.0))
-		_px(fox, rx, ry, Color(0.35, 0.78, 1.0, 0.45))
-	# 4 Anchor towers (S1, A2, S3, S4) at the cardinal/diagonal diamond points
-	var anchors: Array[Vector2i] = [Vector2i(16, 34), Vector2i(112, 34), Vector2i(64, 16), Vector2i(64, 52)]
-	for p in anchors:
-		_rect(fox, p.x - 1, p.y - 4, 3, 7, Color(0.70, 0.92, 1.0, 0.9))
-		_px(fox, p.x, p.y - 5, Color(1.0, 1.0, 1.0, 1.0))
-	# Curled white fox island silhouette in center
-	_ellipse(fox, 64.0, 35.0, 18.0, 9.0, Color(0.86, 0.94, 1.0, 0.92))
-	_ellipse(fox, 53.0, 31.0, 7.0, 6.0, Color(0.95, 0.98, 1.0, 0.96)) # head
-	# Fox ears
-	_rect(fox, 48, 22, 3, 5, Color(0.95, 0.98, 1.0, 1.0))
-	_rect(fox, 55, 22, 3, 5, Color(0.95, 0.98, 1.0, 1.0))
-	_px(fox, 49, 24, Color(0.55, 0.85, 1.0, 1.0))
-	_px(fox, 56, 24, Color(0.55, 0.85, 1.0, 1.0))
-	# Curled fluffy tail wrapping front
-	_ellipse(fox, 76.0, 38.0, 10.0, 5.0, Color(0.96, 0.99, 1.0, 0.96))
-	_ellipse(fox, 65.0, 41.0, 9.0, 3.5, Color(0.82, 0.94, 1.0, 0.90))
-	# Glowing Radiomatic Core heart
-	_ellipse(fox, 64.0, 34.0, 3.0, 3.0, Color(0.45, 0.95, 1.0, 1.0))
-	_px(fox, 64, 34, Color(1.0, 1.0, 1.0, 1.0))
-	_save(fox, "res://assets/sprites/props/fox_core_emblem.png")
-
-	# Spectral Entity (64x96) - Ethereal cloaked arcane guardian
-	var ent: Image = _new_img(64, 96)
-	var cloak_deep: Color = Color(0.16, 0.20, 0.44, 0.92)
-	var cloak_mid: Color = Color(0.28, 0.44, 0.78, 0.94)
-	var cloak_light: Color = Color(0.58, 0.86, 1.0, 0.96)
-	var core_white: Color = Color(0.92, 0.98, 1.0, 1.0)
-	var void_face: Color = Color(0.05, 0.06, 0.14, 0.98)
-
-	# Ethereal flowing lower wisps
-	for y in range(42, 90):
-		var t: float = float(y - 42) / 48.0
-		var half_w: float = lerpf(16.0, 6.0, t) + sin(t * 9.0) * 2.5
-		for x in range(int(32.0 - half_w), int(32.0 + half_w)):
-			var edge: float = absf(float(x) - 32.0) / maxf(half_w, 1.0)
-			var alpha: float = (1.0 - t * 0.78) * (1.0 - pow(edge, 2.2) * 0.5)
-			if y > 76 and ((x + y) % 5 == 0):
-				alpha *= 0.25
-			var col: Color = cloak_mid.lerp(cloak_light, clampf(edge * 0.75, 0.0, 1.0))
-			if edge < 0.35:
-				col = cloak_deep.lerp(cloak_mid, t)
-			col.a = clampf(alpha, 0.0, 0.96)
-			_px(ent, x, y, col)
-
-	# Shoulders & upper cloak mantle
-	_ellipse(ent, 32.0, 42.0, 18.0, 12.0, cloak_mid)
-	_ellipse(ent, 32.0, 40.0, 15.0, 9.0, cloak_deep)
-	# Hood
-	_ellipse(ent, 32.0, 24.0, 13.0, 14.0, cloak_mid)
-	_ellipse(ent, 32.0, 22.0, 11.0, 12.0, cloak_light * Color(0.85, 0.9, 1.0, 0.85))
-	# Deep shadow inside hood
-	_ellipse(ent, 32.0, 26.0, 8.0, 9.0, void_face)
-	# Glowing arcane eyes
-	_rect(ent, 27, 25, 3, 2, core_white)
-	_rect(ent, 34, 25, 3, 2, core_white)
-	_px(ent, 26, 25, cloak_light)
-	_px(ent, 37, 25, cloak_light)
-	# Floating chest sigil (radiomatic diamond)
-	for dy in range(-5, 6):
-		for dx in range(-5, 6):
-			if abs(dx) + abs(dy) <= 4:
-				var c: Color = core_white if abs(dx) + abs(dy) <= 2 else cloak_light
-				_px(ent, 32 + dx, 46 + dy, c)
-	# Ethereal hands raised subtly
-	_ellipse(ent, 15.0, 47.0, 4.0, 5.0, cloak_light * Color(1, 1, 1, 0.75))
-	_ellipse(ent, 49.0, 47.0, 4.0, 5.0, cloak_light * Color(1, 1, 1, 0.75))
-	# Floating halo crown / four micro shards around head
-	for p in [Vector2i(14, 18), Vector2i(50, 18), Vector2i(20, 8), Vector2i(44, 8)]:
-		_rect(ent, p.x, p.y, 2, 3, core_white)
-		_px(ent, p.x, p.y - 1, cloak_light)
-	_save(ent, "res://assets/sprites/entities/spectral_entity.png")
-
 
 # ==============================================================================
-# 4. INTERACTIVE PROPS (ALARM, BACKPACK, NIKE DUNK SHOWCASE & FLOOR PAIR, ELEVATOR)
+# 4. HIGH-RES PROPS (ALARM, BACKPACK, NIKE DUNK SHOWCASE & ENTRYWAY PAIR, CABIN)
 # ==============================================================================
 func _generate_props() -> void:
-	# Alarm clock (20x16)
-	var clk: Image = _new_img(20, 16)
-	_rect(clk, 2, 4, 16, 10, Color(0.18, 0.20, 0.26, 1.0))
-	_rect(clk, 3, 3, 14, 2, Color(0.32, 0.35, 0.42, 1.0)) # top snooze button
-	_rect(clk, 6, 2, 8, 2, Color(0.88, 0.26, 0.24, 1.0)) # red alarm stop button
-	_rect(clk, 4, 6, 12, 6, Color(0.06, 0.04, 0.08, 1.0)) # LED screen
-	# Glowing red digits "7:45"
-	var led_r: Color = Color(1.0, 0.26, 0.20, 1.0)
-	_rect(clk, 5, 7, 2, 1, led_r); _px(clk, 6, 8, led_r); _px(clk, 6, 9, led_r); _px(clk, 6, 10, led_r)
-	_px(clk, 8, 8, led_r); _px(clk, 8, 10, led_r)
-	_px(clk, 10, 7, led_r); _px(clk, 10, 8, led_r); _rect(clk, 10, 9, 2, 1, led_r); _rect(clk, 11, 7, 1, 4, led_r)
-	_rect(clk, 13, 7, 2, 1, led_r); _px(clk, 13, 8, led_r); _rect(clk, 13, 9, 2, 1, led_r); _px(clk, 14, 10, led_r); _rect(clk, 13, 10, 2, 1, led_r)
-	_add_pixel_outline(clk, Color(0.06, 0.06, 0.10, 1.0))
+	# Alarm clock (64x52)
+	var clk: Image = _new_img(64, 52)
+	_rect(clk, 6, 14, 52, 32, Color(0.16, 0.18, 0.24, 1.0))
+	_rect(clk, 8, 12, 48, 4, Color(0.32, 0.36, 0.44, 1.0))
+	_rect(clk, 20, 6, 24, 6, Color(0.92, 0.26, 0.22, 1.0))
+	_rect(clk, 12, 20, 40, 20, Color(0.05, 0.03, 0.06, 1.0))
+	var led_r: Color = Color(1.0, 0.28, 0.20, 1.0)
+	# Crisp "7:45" digits
+	_rect(clk, 15, 24, 7, 2, led_r); _rect(clk, 20, 24, 2, 12, led_r)
+	_rect(clk, 25, 27, 2, 2, led_r); _rect(clk, 25, 32, 2, 2, led_r)
+	_rect(clk, 30, 24, 2, 7, led_r); _rect(clk, 30, 29, 7, 2, led_r); _rect(clk, 35, 24, 2, 12, led_r)
+	_rect(clk, 40, 24, 7, 2, led_r); _rect(clk, 40, 24, 2, 6, led_r); _rect(clk, 40, 29, 7, 2, led_r)
+	_rect(clk, 45, 29, 2, 7, led_r); _rect(clk, 40, 34, 7, 2, led_r)
+	_add_outline(clk, S_OUT)
 	_save(clk, "res://assets/sprites/props/alarm_clock.png")
 
-	# Resting school backpack prop (22x26)
-	var bp: Image = _new_img(22, 26)
-	var bp_main: Color = Color(0.20, 0.34, 0.56, 1.0)
-	var bp_dark: Color = Color(0.12, 0.20, 0.36, 1.0)
-	var bp_hi: Color = Color(0.36, 0.54, 0.78, 1.0)
-	var bp_zip: Color = Color(0.85, 0.88, 0.92, 1.0)
-	_rect(bp, 8, 3, 6, 3, bp_dark) # top carry loop
-	_rect(bp, 4, 6, 14, 17, bp_main)
-	_rect(bp, 5, 5, 12, 2, bp_hi)
-	_rect(bp, 4, 19, 14, 4, bp_dark) # base leather
-	_rect(bp, 6, 12, 10, 8, bp_hi * Color(0.88, 0.90, 0.95, 1.0)) # front pocket
-	_rect(bp, 6, 12, 10, 1, bp_zip) # zipper line
-	_rect(bp, 10, 13, 2, 2, Color(0.95, 0.72, 0.28, 1.0)) # NEX keychain tag!
-	_add_pixel_outline(bp, Color(0.06, 0.07, 0.12, 1.0))
+	# School backpack prop (76x88)
+	var bp: Image = _new_img(76, 88)
+	var b_main: Color = Color(0.22, 0.36, 0.60, 1.0)
+	var b_hi: Color = Color(0.38, 0.56, 0.80, 1.0)
+	var b_dark: Color = Color(0.13, 0.22, 0.38, 1.0)
+	_rect(bp, 28, 8, 20, 10, b_dark)
+	_rect(bp, 32, 11, 12, 6, Color(0, 0, 0, 0))
+	_rect(bp, 14, 18, 48, 58, b_main)
+	_rect(bp, 18, 14, 40, 8, b_hi)
+	_rect(bp, 14, 62, 48, 14, b_dark)
+	_rect(bp, 20, 40, 36, 26, b_hi * Color(0.9, 0.92, 0.96, 1.0))
+	_rect(bp, 20, 40, 36, 3, Color(0.88, 0.92, 0.96, 1.0))
+	_rect(bp, 35, 43, 6, 8, Color(0.98, 0.78, 0.28, 1.0))
+	_add_outline(bp, S_OUT)
 	_save(bp, "res://assets/sprites/props/backpack_prop.png")
 
-	# Top-down Nike Dunk pair for entryway floor (28x20, 4-zone color-masked!)
-	var pair: Image = _new_img(28, 20)
+	# Detailed Nike Dunk Low side showcase (192x108) - Dual Shade + Mask!
+	var ds: Image = _new_img(192, 108)
+	var dm: Image = _new_img(192, 108)
+	# Rubber outsole (SOLE)
+	_drect(ds, dm, 16, 86, 160, 11, S_MID, M_SOLE)
+	_drect(ds, dm, 18, 93, 156, 4, S_SHAD, M_SOLE)
+	# Crisp stitched midsole (BASE)
+	_drect(ds, dm, 20, 74, 154, 12, S_HI, M_PRIMARY)
+	_drect(ds, dm, 22, 74, 150, 2, S_SPEC, M_PRIMARY)
+	# Quarter panel + toe box (BASE)
+	_drect(ds, dm, 26, 40, 130, 34, S_MID, M_PRIMARY)
+	_drect(ds, dm, 140, 52, 32, 22, S_HI, M_PRIMARY)
+	_drect(ds, dm, 26, 24, 52, 20, S_HI, M_PRIMARY) # collar
+	_drect(ds, dm, 74, 16, 28, 26, S_SPEC, M_PRIMARY) # tongue
+	# Classic Dunk Low OVERLAY panels (Mudguard, Eyestay, Heel Counter, Collar Wrap)
+	_drect(ds, dm, 134, 58, 40, 16, S_MID, M_SECONDARY) # front mudguard
+	_drect(ds, dm, 146, 52, 24, 8, S_HI, M_SECONDARY)
+	_drect(ds, dm, 20, 40, 38, 34, S_MID, M_SECONDARY) # heel counter
+	_drect(ds, dm, 22, 26, 32, 16, S_HI, M_SECONDARY) # heel tab
+	for st in range(14):
+		_drect(ds, dm, 80 + st * 4, 24 + st * 2, 16, 8, S_HI, M_SECONDARY) # eyestay diagonal
+	# Laces (ACCENT)
+	for lc in range(4):
+		_drect(ds, dm, 98 + lc * 10, 28 + lc * 6, 10, 4, S_SPEC, M_ACCENT)
+	# Iconic curved NIKE SWOOSH sweeping smoothly from heel across midpanel (ACCENT)
+	for sx in range(34, 136):
+		var t: float = float(sx - 34) / 102.0
+		var sy: int = int(round(56.0 + sin(t * PI) * 14.0 - t * 12.0))
+		var thick: int = 10 if (t > 0.20 and t < 0.68) else 7
+		_drect(ds, dm, sx, sy, 3, thick, S_HI, M_ACCENT)
+		_drect(ds, dm, sx, sy, 3, 2, S_SPEC, M_ACCENT)
+	_drect(ds, dm, 26, 50, 14, 9, S_MID, M_ACCENT) # anchored tail
+	# Ankle interior lining (FIXED dark)
+	_drect(ds, dm, 38, 22, 34, 14, Color(0.18, 0.19, 0.25, 1.0), M_FIXED)
+	_add_outline(ds, S_OUT, dm)
+	_save(ds, "res://assets/sprites/props/nike_dunk_preview.png")
+	_save(dm, "res://assets/sprites/props/nike_dunk_preview_mask.png")
+
+	# Top-down Nike Dunk pair for entryway floor (112x80) - Dual Shade + Mask!
+	var ps: Image = _new_img(112, 80)
+	var pm: Image = _new_img(112, 80)
 	for shoe_i in range(2):
-		var sx: int = 2 + shoe_i * 13
-		# Sole perimeter
-		_rect(pair, sx + 1, 2, 9, 16, MASK_SOLE)
-		# Toe box & tongue (base)
-		_rect(pair, sx + 2, 3, 7, 13, MASK_BASE)
-		# Mudguard & heel collar overlay
-		_rect(pair, sx + 1, 3, 2, 13, MASK_OVERLAY)
-		_rect(pair, sx + 8, 3, 2, 13, MASK_OVERLAY)
-		_rect(pair, sx + 2, 2, 7, 3, MASK_OVERLAY)
-		_rect(pair, sx + 2, 14, 7, 3, MASK_OVERLAY)
-		# Laces
-		_rect(pair, sx + 4, 7, 3, 1, MASK_SWOOSH)
-		_rect(pair, sx + 4, 9, 3, 1, MASK_SWOOSH)
-		_rect(pair, sx + 4, 11, 3, 1, MASK_SWOOSH)
-		# Inner dark sockliner hole
-		_rect(pair, sx + 4, 12, 3, 3, MASK_OUTLINE)
-	_add_pixel_outline(pair, MASK_OUTLINE)
-	_save(pair, "res://assets/sprites/props/nike_dunk_pair.png")
+		var sx: int = 8 + shoe_i * 52
+		_drect(ps, pm, sx + 4, 8, 38, 64, S_MID, M_SOLE)
+		_drect(ps, pm, sx + 8, 12, 30, 54, S_HI, M_PRIMARY)
+		_drect(ps, pm, sx + 4, 12, 8, 52, S_MID, M_SECONDARY)
+		_drect(ps, pm, sx + 34, 12, 8, 52, S_MID, M_SECONDARY)
+		_drect(ps, pm, sx + 8, 8, 30, 12, S_HI, M_SECONDARY)
+		_drect(ps, pm, sx + 8, 56, 30, 12, S_SHAD, M_SECONDARY)
+		# Crisp laces
+		for ly in [24, 32, 40]:
+			_drect(ps, pm, sx + 15, ly, 16, 4, S_SPEC, M_ACCENT)
+		# Inner ankle opening
+		_drect(ps, pm, sx + 15, 48, 16, 14, Color(0.14, 0.15, 0.20, 1.0), M_FIXED)
+	_add_outline(ps, S_OUT, pm)
+	_save(ps, "res://assets/sprites/props/nike_dunk_pair.png")
+	_save(pm, "res://assets/sprites/props/nike_dunk_pair_mask.png")
 
-	# Side-profile detailed Nike Dunk Low showcase sprite (64x36, 4-zone color-masked!)
-	var dunk: Image = _new_img(64, 36)
-	# Outsole (bottom rubber)
-	_rect(dunk, 6, 28, 52, 4, MASK_SOLE)
-	_rect(dunk, 8, 25, 49, 3, MASK_BASE) # crisp midsole
-	# Main leather quarter & toe box (BASE)
-	_rect(dunk, 10, 14, 44, 11, MASK_BASE)
-	_rect(dunk, 48, 18, 9, 7, MASK_BASE) # toe box slope
-	_rect(dunk, 10, 9, 18, 6, MASK_BASE) # ankle collar
-	_rect(dunk, 26, 7, 8, 8, MASK_BASE) # tongue
-	# OVERLAY panels (classic Nike Dunk Low colorblocking: mudguard, eyestay, heel wrap!)
-	_rect(dunk, 46, 20, 11, 5, MASK_OVERLAY) # front toe mudguard
-	_rect(dunk, 50, 18, 6, 3, MASK_OVERLAY)
-	_rect(dunk, 8, 14, 12, 11, MASK_OVERLAY) # heel counter
-	_rect(dunk, 9, 10, 10, 5, MASK_OVERLAY) # heel tab / collar overlay
-	# Eyestay diagonal
-	for step in range(9):
-		_rect(dunk, 28 + step * 2, 10 + step, 5, 3, MASK_OVERLAY)
-	# Iconic NIKE SWOOSH curving smoothly from heel tab across midpanel!
-	for sx in range(13, 45):
-		var t: float = float(sx - 13) / 31.0
-		var sy: int = int(round(19.0 + sin(t * PI) * 4.0 - t * 3.5))
-		var thick: int = 3 if t > 0.25 and t < 0.65 else 2
-		_rect(dunk, sx, sy, 2, thick, MASK_SWOOSH)
-	_rect(dunk, 11, 17, 4, 3, MASK_SWOOSH) # swoosh tail anchored into heel overlay
-	# Ankle opening interior
-	_rect(dunk, 14, 8, 11, 4, MASK_OUTLINE)
-	_add_pixel_outline(dunk, MASK_OUTLINE)
-	_save(dunk, "res://assets/sprites/props/nike_dunk_preview.png")
-
-	# Warm lit ORONA elevator cabin interior (92x148)
-	var cab: Image = _new_img(92, 148)
-	_rect(cab, 0, 0, 92, 148, Color(0.24, 0.25, 0.29, 1.0))
-	# Ceiling LED panel
-	_rect(cab, 10, 4, 72, 12, Color(0.98, 0.94, 0.84, 1.0))
-	# Back mirror & wood-steel paneling
-	_rect(cab, 10, 20, 72, 92, Color(0.36, 0.39, 0.46, 1.0))
-	_rect(cab, 18, 26, 56, 54, Color(0.62, 0.70, 0.78, 1.0)) # mirror
-	_rect(cab, 20, 28, 12, 48, Color(0.76, 0.84, 0.92, 0.65)) # mirror sheen
-	# Handrail
-	_rect(cab, 12, 86, 68, 4, Color(0.78, 0.80, 0.84, 1.0))
-	_rect(cab, 12, 90, 68, 2, Color(0.42, 0.44, 0.48, 1.0))
-	# Floor perspective
-	_rect(cab, 0, 112, 92, 36, Color(0.30, 0.31, 0.35, 1.0))
-	for gx in range(0, 92, 16):
-		_rect(cab, gx, 112, 1, 36, Color(0.22, 0.23, 0.27, 1.0))
-	# Button column on right wall
-	_rect(cab, 82, 56, 7, 36, Color(0.55, 0.57, 0.62, 1.0))
+	# Warm lit ORONA elevator cabin interior (268x438) for 1080p corridor
+	var cab: Image = _new_img(268, 438)
+	_rect(cab, 0, 0, 268, 438, Color(0.22, 0.23, 0.27, 1.0))
+	# Recessed warm LED ceiling panel
+	_rect(cab, 26, 10, 216, 32, Color(0.98, 0.94, 0.84, 1.0))
+	_rect(cab, 34, 16, 200, 20, Color(1.0, 0.98, 0.92, 1.0))
+	# Back stainless steel wall + large mirror
+	_rect(cab, 24, 52, 220, 276, Color(0.38, 0.41, 0.48, 1.0))
+	_rect(cab, 46, 72, 176, 162, Color(0.62, 0.70, 0.78, 1.0))
+	_rect(cab, 54, 78, 34, 148, Color(0.80, 0.88, 0.96, 0.58))
+	_rect(cab, 98, 78, 14, 148, Color(0.80, 0.88, 0.96, 0.35))
+	# Brushed steel handrail
+	_rect(cab, 30, 250, 208, 10, Color(0.80, 0.82, 0.86, 1.0))
+	_rect(cab, 30, 260, 208, 4, Color(0.42, 0.44, 0.50, 1.0))
+	# Perspective side walls
+	_rect(cab, 0, 42, 24, 290, Color(0.30, 0.32, 0.37, 1.0))
+	_rect(cab, 244, 42, 24, 290, Color(0.30, 0.32, 0.37, 1.0))
+	# Floor tiles
+	_rect(cab, 0, 328, 268, 110, Color(0.28, 0.29, 0.34, 1.0))
+	for gx in range(0, 268, 44):
+		_rect(cab, gx, 328, 2, 110, Color(0.20, 0.21, 0.26, 1.0))
+	for gy in range(328, 438, 36):
+		_rect(cab, 0, gy, 268, 2, Color(0.20, 0.21, 0.26, 1.0))
+	# Button panel on inner right wall
+	_rect(cab, 246, 164, 18, 108, Color(0.56, 0.58, 0.64, 1.0))
 	for b in range(6):
-		_rect(cab, 84, 60 + b * 5, 3, 3, Color(1.0, 0.72, 0.28, 1.0) if b == 5 else Color(0.86, 0.88, 0.90, 1.0))
+		var col: Color = Color(1.0, 0.72, 0.28, 1.0) if b == 5 else Color(0.86, 0.88, 0.92, 1.0)
+		_rect(cab, 251, 174 + b * 15, 8, 8, col)
 	_save(cab, "res://assets/sprites/props/elevator_cabin.png")
 
 
 # ==============================================================================
-# 5. LAYERED CHARACTER SPRITESHEETS (32x48 x 4x4 = 128x192)
+# 5. HIGH-RESOLUTION 64x96 3/4 TOP-DOWN CHARACTER LAYERS (256x384)
 # ==============================================================================
 func _generate_character_layers() -> void:
-	# Bodies (neutral white-shaded luminance so modulate tints cleanly to any skin tone!)
+	# Bodies (3 silhouettes, unmasked high-value skin shading)
 	for gender in ["male", "female", "neutral"]:
 		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_body_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, gender)
+				_draw_body_64(img, frame * CELL_W, dir * CELL_H, dir, frame, gender)
 		_save(img, "res://assets/sprites/character_layers/body/body_%s.png" % gender)
 
-	# Faces
+	# Faces (3 styles, includes natural eye-blink hint & warm depth)
 	for style in ["expressive", "serene", "determined"]:
 		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_face_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+				_draw_face_64(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
 		_save(img, "res://assets/sprites/character_layers/face/face_%s.png" % style)
 
-	# Eyes (white sclera + tintable iris mask via separate layer OR neutral bright iris!)
-	# To allow eye color tinting while keeping whites white, we split sclera baked on face and iris on eyes!
+	# Eyes (3 styles, pure white-shaded iris for exact eye_color tinting)
 	for style in ["classic", "sharp", "bright"]:
 		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_eyes_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+				_draw_eyes_64(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
 		_save(img, "res://assets/sprites/character_layers/eyes/eyes_%s.png" % style)
 
-	# Hairstyles (6 distinct styles, luminance-shaded for clean tinting)
+	# Hairstyles (6 rich 3/4 styles)
 	for style in ["messy_short", "anime_bangs", "medium_flow", "high_ponytail", "curly_short", "long_straight"]:
 		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_hair_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+				_draw_hair_64(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
 		_save(img, "res://assets/sprites/character_layers/hair/hair_%s.png" % style)
 
-	# Tops (pajama + 5 casual)
+	# Tops (6 DRAMATICALLY DISTINCT styles + paired ID-Mask!)
 	for style in ["pajama", "tshirt", "hoodie", "urban_polo", "bomber", "nex_tee"]:
-		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var s_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var m_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_top_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
-		_save(img, "res://assets/sprites/character_layers/tops/top_%s.png" % style)
+				_draw_top_64(s_img, m_img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+		_save(s_img, "res://assets/sprites/character_layers/tops/top_%s.png" % style)
+		_save(m_img, "res://assets/sprites/character_layers/tops/top_%s_mask.png" % style)
 
-	# Bottoms (pajama + 4 casual)
+	# Bottoms (5 DRAMATICALLY DISTINCT styles + paired ID-Mask!)
 	for style in ["pajama", "jeans", "joggers", "cargo", "shorts"]:
-		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var s_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var m_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_bottom_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
-		_save(img, "res://assets/sprites/character_layers/bottoms/bottom_%s.png" % style)
+				_draw_bottom_64(s_img, m_img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+		_save(s_img, "res://assets/sprites/character_layers/bottoms/bottom_%s.png" % style)
+		_save(m_img, "res://assets/sprites/character_layers/bottoms/bottom_%s_mask.png" % style)
 
-	# Shoes (socks + 3 standard + dedicated 4-zone masked nike_dunk!)
+	# Shoes (socks + 3 standard + Nike Dunk Low, ALL with dual Shade + ID-Mask for 100% accurate colors!)
 	for style in ["socks", "urban_runner", "canvas_high", "retro_skate", "nike_dunk"]:
-		var img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var s_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+		var m_img: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 		for dir in range(ROWS):
 			for frame in range(COLS):
-				_draw_shoes_cell(img, frame * CELL_W, dir * CELL_H, dir, frame, style)
-		_save(img, "res://assets/sprites/character_layers/shoes/shoes_%s.png" % style)
+				_draw_shoes_64(s_img, m_img, frame * CELL_W, dir * CELL_H, dir, frame, style)
+		_save(s_img, "res://assets/sprites/character_layers/shoes/shoes_%s.png" % style)
+		_save(m_img, "res://assets/sprites/character_layers/shoes/shoes_%s_mask.png" % style)
 
-	# Accessories: Backpack (4 directions)
-	var bp_sheet: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+	# Accessories: Backpack (4 directions + paired ID-Mask)
+	var bp_s: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
+	var bp_m: Image = _new_img(CELL_W * COLS, CELL_H * ROWS)
 	for dir in range(ROWS):
 		for frame in range(COLS):
-			_draw_backpack_cell(bp_sheet, frame * CELL_W, dir * CELL_H, dir, frame)
-	_save(bp_sheet, "res://assets/sprites/character_layers/accessories/backpack.png")
+			_draw_backpack_64(bp_s, bp_m, frame * CELL_W, dir * CELL_H, dir, frame)
+	_save(bp_s, "res://assets/sprites/character_layers/accessories/backpack.png")
+	_save(bp_m, "res://assets/sprites/character_layers/accessories/backpack_mask.png")
 
 
-func _bob_y(frame: int) -> int:
+func _bob(frame: int) -> int:
 	if frame == 1 or frame == 3:
-		return -1
+		return -2
+	elif frame == 2:
+		return 1 # subtle natural breathing settle!
 	return 0
+
 
 func _stride(frame: int) -> int:
 	if frame == 1:
-		return -2
+		return -5
 	elif frame == 3:
-		return 2
+		return 5
 	return 0
 
-func _draw_body_cell(img: Image, ox: int, oy: int, dir: int, frame: int, gender: String) -> void:
-	var by: int = _bob_y(frame)
+
+func _draw_body_64(img: Image, ox: int, oy: int, dir: int, frame: int, gender: String) -> void:
+	var by: int = _bob(frame)
 	var st: int = _stride(frame)
-	var hi: Color = Color(1.0, 0.98, 0.96, 1.0)
-	var mid: Color = Color(0.92, 0.88, 0.86, 1.0)
-	var sh: Color = Color(0.76, 0.70, 0.68, 1.0)
-	var out: Color = Color(0.22, 0.16, 0.16, 1.0)
-
-	# Ground soft shadow (neutral dark alpha)
-	_ellipse(img, float(ox + 16), float(oy + 45), 8.0, 2.5, Color(0.05, 0.05, 0.10, 0.34))
-
 	var cell: Image = _new_img(CELL_W, CELL_H)
-	var shoulder_w: int = 12 if gender == "male" else (10 if gender == "female" else 11)
-	var sx: int = 16 - shoulder_w / 2
 
-	# Head (14x13 crisp JRPG proportions)
-	_rect(cell, 9, 6 + by, 14, 13, hi)
-	_rect(cell, 10, 5 + by, 12, 1, hi)
-	_rect(cell, 10, 19 + by, 12, 1, mid)
-	# Subtle chin/side shading
-	_rect(cell, 9, 16 + by, 14, 3, mid)
-	_rect(cell, 10, 18 + by, 12, 1, sh)
+	var sw: int = 24 if gender == "male" else (20 if gender == "female" else 22)
+	var sx: int = 32 - sw / 2
+
+	# 3/4 top-down volumetric head (28x27)
+	_ellipse(cell, 32.0, 24.0 + float(by), 14.0, 13.5, S_HI)
+	_rect(cell, 19, 17 + by, 26, 17, S_HI)
+	_rect(cell, 20, 31 + by, 24, 5, S_MID) # chin depth
+	_rect(cell, 22, 35 + by, 20, 2, S_SHAD)
 	# Ears
 	if dir == 0 or dir == 1:
-		_rect(cell, 8, 12 + by, 1, 3, mid)
-		_rect(cell, 23, 12 + by, 1, 3, mid)
-	# Neck
-	_rect(cell, 14, 19 + by, 4, 3, sh)
-	# Torso base
-	if dir == 0 or dir == 1:
-		_rect(cell, sx, 22 + by, shoulder_w, 12, mid)
-		# Arms swinging on walk
-		var la_y: int = 23 + by + (1 if st > 0 else (-1 if st < 0 else 0))
-		var ra_y: int = 23 + by + (-1 if st > 0 else (1 if st < 0 else 0))
-		_rect(cell, sx - 2, la_y, 2, 10, hi)
-		_rect(cell, sx - 2, la_y + 8, 2, 2, mid) # hand
-		_rect(cell, sx + shoulder_w, ra_y, 2, 10, hi)
-		_rect(cell, sx + shoulder_w, ra_y + 8, 2, 2, mid) # hand
-		# Legs
-		var ll_y: int = 34 + (0 if st >= 0 else -1)
-		var rl_y: int = 34 + (0 if st <= 0 else -1)
-		_rect(cell, 12, ll_y, 3, 9, mid)
-		_rect(cell, 17, rl_y, 3, 9, mid)
-	else:
-		# Side profile (left=2, right=3)
-		var face_dir: int = -1 if dir == 2 else 1
-		_rect(cell, 12, 22 + by, 8, 12, mid)
-		# Side arm swinging
-		var arm_x: int = 15 + st
-		_rect(cell, arm_x, 23 + by, 3, 10, hi)
-		_rect(cell, arm_x, 31 + by, 3, 2, mid)
-		# Side legs striding
-		_rect(cell, 14 + st, 34, 4, 9, mid)
-		_rect(cell, 14 - st, 34, 4, 9, sh)
-		# Slight nose profile
-		_px(cell, 16 + face_dir * 7, 13 + by, hi)
+		_rect(cell, 16, 23 + by, 3, 6, S_MID)
+		_rect(cell, 45, 23 + by, 3, 6, S_MID)
+	# Neck with cast shadow under chin
+	_rect(cell, 28, 36 + by, 8, 7, S_SHAD)
+	_rect(cell, 29, 39 + by, 6, 4, S_MID)
 
-	_add_pixel_outline(cell, out)
+	if dir == 0 or dir == 1:
+		# Torso
+		_rect(cell, sx, 42 + by, sw, 24, S_MID)
+		_rect(cell, sx + 2, 42 + by, sw - 4, 8, S_HI)
+		# Arms swinging in natural opposition to legs!
+		var la_dy: int = 3 if st > 0 else (-3 if st < 0 else 0)
+		var ra_dy: int = -3 if st > 0 else (3 if st < 0 else 0)
+		_rect(cell, sx - 5, 44 + by + la_dy, 5, 21, S_HI)
+		_rect(cell, sx - 5, 61 + by + la_dy, 5, 5, S_MID) # left hand
+		_rect(cell, sx + sw, 44 + by + ra_dy, 5, 21, S_HI)
+		_rect(cell, sx + sw, 61 + by + ra_dy, 5, 5, S_MID) # right hand
+		# Legs (calves visible if wearing shorts!)
+		var ll_y: int = 66 + (0 if st >= 0 else -3)
+		var rl_y: int = 66 + (0 if st <= 0 else -3)
+		_rect(cell, 23, ll_y, 7, 19, S_MID)
+		_rect(cell, 24, ll_y + 2, 4, 15, S_HI)
+		_rect(cell, 34, rl_y, 7, 19, S_MID)
+		_rect(cell, 35, rl_y + 2, 4, 15, S_HI)
+	else:
+		# Side profile (left=2, right=3) with 3/4 depth
+		var fdir: int = -1 if dir == 2 else 1
+		_rect(cell, 23, 42 + by, 18, 24, S_MID)
+		_rect(cell, 25, 42 + by, 14, 8, S_HI)
+		# Back leg (slightly darker depth)
+		_rect(cell, 27 - st, 66, 9, 19, S_SHAD)
+		# Front leg
+		_rect(cell, 27 + st, 66, 9, 19, S_MID)
+		_rect(cell, 29 + st, 68, 4, 15, S_HI)
+		# Opposing arm swing
+		var arm_x: int = 29 - st
+		_rect(cell, arm_x, 44 + by, 6, 21, S_HI)
+		_rect(cell, arm_x, 61 + by, 6, 5, S_MID)
+		# Slight nose silhouette
+		_rect(cell, 32 + fdir * 14, 26 + by, 2, 3, S_HI)
+
+	_add_outline(cell, S_OUT)
 	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
 
 
-func _draw_face_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
-	if dir == 1:
-		return # Back of head has no face
-	var by: int = _bob_y(frame)
-	var white: Color = Color(0.98, 0.98, 1.0, 1.0)
-	var brow: Color = Color(0.22, 0.16, 0.14, 1.0)
-	var mouth: Color = Color(0.58, 0.34, 0.32, 1.0)
-	var blush: Color = Color(0.94, 0.56, 0.56, 0.35)
-
-	if dir == 0:
-		# Eye whites (sclera)
-		_rect(img, ox + 11, oy + 12 + by, 3, 3, white)
-		_rect(img, ox + 18, oy + 12 + by, 3, 3, white)
-		# Eyebrows
-		if style == "determined":
-			_rect(img, ox + 11, oy + 10 + by, 3, 1, brow)
-			_px(img, ox + 13, oy + 11 + by, brow)
-			_rect(img, ox + 18, oy + 10 + by, 3, 1, brow)
-			_px(img, ox + 18, oy + 11 + by, brow)
-			_rect(img, ox + 15, oy + 17 + by, 3, 1, mouth)
-		elif style == "serene":
-			_rect(img, ox + 11, oy + 10 + by, 3, 1, brow)
-			_rect(img, ox + 18, oy + 10 + by, 3, 1, brow)
-			_rect(img, ox + 15, oy + 17 + by, 2, 1, mouth)
-		else: # expressive
-			_rect(img, ox + 11, oy + 10 + by, 3, 1, brow)
-			_rect(img, ox + 18, oy + 10 + by, 3, 1, brow)
-			_rect(img, ox + 14, oy + 17 + by, 4, 1, mouth)
-			_px(img, ox + 11, oy + 16 + by, blush)
-			_px(img, ox + 20, oy + 16 + by, blush)
-	else:
-		# Side profile face (2=left, 3=right)
-		var ex: int = 11 if dir == 2 else 18
-		_rect(img, ox + ex, oy + 12 + by, 3, 3, white)
-		_rect(img, ox + ex, oy + 10 + by, 3, 1, brow)
-		var mx: int = 11 if dir == 2 else 19
-		_rect(img, ox + mx, oy + 17 + by, 2, 1, mouth)
-
-
-func _draw_eyes_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+func _draw_face_64(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
 	if dir == 1:
 		return
-	var by: int = _bob_y(frame)
-	# Bright neutral-white iris so modulate tints iris cleanly!
-	var iris: Color = Color(0.95, 0.95, 0.98, 1.0)
-	var iris_dark: Color = Color(0.55, 0.55, 0.62, 1.0)
-	var spec: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var h: int = 3 if style == "bright" else (2 if style == "sharp" else 3)
-	var top_y: int = 13 + by if style == "sharp" else 12 + by
+	var by: int = _bob(frame)
+	var sclera: Color = Color(0.99, 0.99, 1.0, 1.0)
+	var lash: Color = Color(0.14, 0.12, 0.18, 1.0)
+	var brow: Color = Color(0.24, 0.18, 0.16, 1.0)
+	var mouth: Color = Color(0.62, 0.34, 0.32, 1.0)
+	var blush: Color = Color(0.96, 0.56, 0.56, 0.32)
 
 	if dir == 0:
-		for ex in [12, 18]:
-			_rect(img, ox + ex, oy + top_y, 2, h, iris)
-			_rect(img, ox + ex, oy + top_y, 2, 1, iris_dark)
-			_px(img, ox + ex, oy + top_y + 1, spec)
+		# Crisp JRPG eye whites & upper lash line
+		_rect(img, ox + 21, oy + 23 + by, 7, 6, sclera)
+		_rect(img, ox + 36, oy + 23 + by, 7, 6, sclera)
+		_rect(img, ox + 21, oy + 22 + by, 7, 2, lash)
+		_rect(img, ox + 36, oy + 22 + by, 7, 2, lash)
+		# Subtle nose dot
+		_rect(img, ox + 31, oy + 29 + by, 2, 2, Color(0.62, 0.52, 0.48, 0.45))
+
+		if style == "determined":
+			_rect(img, ox + 21, oy + 19 + by, 6, 2, brow)
+			_rect(img, ox + 26, oy + 20 + by, 2, 2, brow)
+			_rect(img, ox + 37, oy + 19 + by, 6, 2, brow)
+			_rect(img, ox + 36, oy + 20 + by, 2, 2, brow)
+			_rect(img, ox + 29, oy + 33 + by, 6, 2, mouth)
+		elif style == "serene":
+			_rect(img, ox + 21, oy + 19 + by, 7, 2, brow)
+			_rect(img, ox + 36, oy + 19 + by, 7, 2, brow)
+			_rect(img, ox + 30, oy + 33 + by, 4, 2, mouth)
+		else:
+			_rect(img, ox + 21, oy + 19 + by, 7, 2, brow)
+			_rect(img, ox + 36, oy + 19 + by, 7, 2, brow)
+			_rect(img, ox + 28, oy + 33 + by, 8, 2, mouth)
+			_px(img, ox + 27, oy + 32 + by, mouth)
+			_px(img, ox + 36, oy + 32 + by, mouth)
+			_rect(img, ox + 19, oy + 30 + by, 4, 2, blush)
+			_rect(img, ox + 41, oy + 30 + by, 4, 2, blush)
 	else:
-		var ex: int = 11 if dir == 2 else 19
-		_rect(img, ox + ex, oy + top_y, 2, h, iris)
-		_rect(img, ox + ex, oy + top_y, 2, 1, iris_dark)
-		_px(img, ox + ex, oy + top_y + 1, spec)
+		var ex: int = 21 if dir == 2 else 36
+		_rect(img, ox + ex, oy + 23 + by, 6, 6, sclera)
+		_rect(img, ox + ex, oy + 22 + by, 6, 2, lash)
+		_rect(img, ox + ex, oy + 19 + by, 6, 2, brow)
+		var mx: int = 22 if dir == 2 else 38
+		_rect(img, ox + mx, oy + 33 + by, 4, 2, mouth)
 
 
-func _draw_hair_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
-	var by: int = _bob_y(frame)
+func _draw_eyes_64(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+	if dir == 1:
+		return
+	var by: int = _bob(frame)
+	var h: int = 5 if style == "bright" else (4 if style == "sharp" else 5)
+	var top_y: int = 25 + by if style == "sharp" else 24 + by
+
+	if dir == 0:
+		for ex in [23, 37]:
+			_rect(img, ox + ex, oy + top_y, 4, h, S_HI)
+			_rect(img, ox + ex, oy + top_y, 4, 2, S_SHAD)
+			_rect(img, ox + ex + 1, oy + top_y + 2, 2, 2, S_DEEP)
+			_rect(img, ox + ex, oy + top_y + 1, 2, 2, S_SPEC)
+	else:
+		var ex: int = 21 if dir == 2 else 38
+		_rect(img, ox + ex, oy + top_y, 4, h, S_HI)
+		_rect(img, ox + ex, oy + top_y, 4, 2, S_SHAD)
+		_rect(img, ox + ex, oy + top_y + 1, 2, 2, S_SPEC)
+
+
+func _draw_hair_64(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+	var by: int = _bob(frame)
 	var cell: Image = _new_img(CELL_W, CELL_H)
-	var hi: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var mid: Color = Color(0.84, 0.84, 0.88, 1.0)
-	var sh: Color = Color(0.62, 0.62, 0.70, 1.0)
-	var out: Color = Color(0.18, 0.18, 0.24, 1.0)
 
-	# Crown base common to all styles
-	_rect(cell, 8, 4 + by, 16, 7, mid)
-	_rect(cell, 10, 3 + by, 12, 2, hi)
-	_rect(cell, 9, 5 + by, 14, 2, hi)
+	# 3/4 volumetric crown
+	_ellipse(cell, 32.0, 15.0 + float(by), 16.5, 9.0, S_MID)
+	_ellipse(cell, 32.0, 13.0 + float(by), 14.0, 6.0, S_HI)
+	_rect(cell, 21, 12 + by, 22, 3, S_SPEC) # anime hair sheen band!
 
 	if dir == 1:
-		# Back view covers head
-		_rect(cell, 8, 6 + by, 16, 13, mid)
-		_rect(cell, 9, 15 + by, 14, 4, sh)
-		_rect(cell, 10, 7 + by, 12, 2, hi)
+		_rect(cell, 16, 14 + by, 32, 25, S_MID)
+		_rect(cell, 18, 30 + by, 28, 9, S_SHAD)
+		_rect(cell, 20, 16 + by, 24, 4, S_HI)
 	elif dir == 0:
-		# Sideburns / bangs
-		_rect(cell, 8, 7 + by, 2, 6, sh)
-		_rect(cell, 22, 7 + by, 2, 6, sh)
-		_rect(cell, 10, 7 + by, 12, 3, mid)
+		_rect(cell, 16, 15 + by, 4, 14, S_SHAD)
+		_rect(cell, 44, 15 + by, 4, 14, S_SHAD)
+		_rect(cell, 19, 15 + by, 26, 6, S_MID)
 	else:
-		var back_x: int = 16 if dir == 2 else 8
-		_rect(cell, back_x, 7 + by, 8, 11, mid)
-		_rect(cell, back_x, 14 + by, 8, 4, sh)
+		var back_x: int = 31 if dir == 2 else 16
+		_rect(cell, back_x, 14 + by, 17, 23, S_MID)
+		_rect(cell, back_x + 1, 28 + by, 15, 9, S_SHAD)
 
-	# Style-specific silhouettes
 	match style:
 		"messy_short":
-			_rect(cell, 10, 2 + by, 3, 2, hi)
-			_rect(cell, 16, 2 + by, 4, 2, hi)
-			_rect(cell, 21, 3 + by, 3, 2, mid)
+			_rect(cell, 18, 6 + by, 7, 5, S_HI)
+			_rect(cell, 29, 5 + by, 9, 5, S_SPEC)
+			_rect(cell, 40, 7 + by, 7, 5, S_MID)
 			if dir == 0:
-				_px(cell, 11, 10 + by, sh); _px(cell, 15, 11 + by, sh); _px(cell, 19, 10 + by, sh)
+				_rect(cell, 21, 19 + by, 4, 5, S_MID)
+				_rect(cell, 29, 19 + by, 6, 6, S_HI)
+				_rect(cell, 39, 19 + by, 4, 5, S_MID)
 		"anime_bangs":
-			_rect(cell, 7, 5 + by, 2, 9, mid)
-			_rect(cell, 23, 5 + by, 2, 9, mid)
+			_rect(cell, 14, 12 + by, 5, 22, S_MID)
+			_rect(cell, 45, 12 + by, 5, 22, S_MID)
 			if dir == 0:
-				_rect(cell, 11, 9 + by, 2, 3, mid)
-				_rect(cell, 15, 9 + by, 3, 3, hi)
-				_rect(cell, 20, 9 + by, 2, 3, mid)
+				_rect(cell, 20, 18 + by, 6, 8, S_MID)
+				_rect(cell, 28, 17 + by, 8, 9, S_HI)
+				_rect(cell, 38, 18 + by, 6, 8, S_MID)
 		"medium_flow":
-			_rect(cell, 7, 7 + by, 3, 14, mid)
-			_rect(cell, 22, 7 + by, 3, 14, mid)
+			_rect(cell, 14, 14 + by, 6, 28, S_MID)
+			_rect(cell, 44, 14 + by, 6, 28, S_MID)
 			if dir == 1:
-				_rect(cell, 8, 16 + by, 16, 6, sh)
+				_rect(cell, 16, 32 + by, 32, 13, S_SHAD)
 			elif dir == 2:
-				_rect(cell, 17, 13 + by, 7, 9, sh)
+				_rect(cell, 34, 24 + by, 15, 20, S_SHAD)
 			elif dir == 3:
-				_rect(cell, 8, 13 + by, 7, 9, sh)
+				_rect(cell, 15, 24 + by, 15, 20, S_SHAD)
 		"high_ponytail":
 			if dir == 1:
-				_rect(cell, 13, 2 + by, 6, 4, hi)
-				_rect(cell, 12, 6 + by, 8, 16, mid)
-				_rect(cell, 13, 18 + by, 6, 5, sh)
+				_rect(cell, 26, 4 + by, 12, 9, S_SPEC)
+				_rect(cell, 24, 13 + by, 16, 33, S_MID)
+				_rect(cell, 26, 36 + by, 12, 10, S_SHAD)
 			elif dir == 2:
-				_rect(cell, 22, 6 + by, 5, 14, mid)
-				_rect(cell, 23, 16 + by, 4, 5, sh)
+				_rect(cell, 43, 12 + by, 11, 30, S_MID)
+				_rect(cell, 45, 34 + by, 9, 10, S_SHAD)
 			elif dir == 3:
-				_rect(cell, 5, 6 + by, 5, 14, mid)
-				_rect(cell, 5, 16 + by, 4, 5, sh)
+				_rect(cell, 10, 12 + by, 11, 30, S_MID)
+				_rect(cell, 10, 34 + by, 9, 10, S_SHAD)
 			else:
-				_rect(cell, 13, 1 + by, 6, 3, hi)
+				_rect(cell, 26, 3 + by, 12, 7, S_SPEC)
 		"curly_short":
-			_ellipse(cell, 16.0, 5.5 + float(by), 9.0, 4.0, hi)
-			_ellipse(cell, 10.0, 8.0 + float(by), 3.0, 3.0, mid)
-			_ellipse(cell, 22.0, 8.0 + float(by), 3.0, 3.0, mid)
+			_ellipse(cell, 32.0, 12.0 + float(by), 18.0, 8.5, S_HI)
+			_ellipse(cell, 18.0, 17.0 + float(by), 6.0, 6.0, S_MID)
+			_ellipse(cell, 46.0, 17.0 + float(by), 6.0, 6.0, S_MID)
+			_ellipse(cell, 25.0, 9.0 + float(by), 5.0, 4.0, S_SPEC)
+			_ellipse(cell, 39.0, 9.0 + float(by), 5.0, 4.0, S_SPEC)
 		"long_straight":
 			if dir == 1:
-				_rect(cell, 8, 12 + by, 16, 17, mid)
-				_rect(cell, 9, 24 + by, 14, 5, sh)
+				_rect(cell, 15, 22 + by, 34, 38, S_MID)
+				_rect(cell, 17, 48 + by, 30, 12, S_SHAD)
 			elif dir == 0:
-				_rect(cell, 7, 8 + by, 3, 19, mid)
-				_rect(cell, 22, 8 + by, 3, 19, mid)
-				_rect(cell, 7, 23 + by, 3, 4, sh)
-				_rect(cell, 22, 23 + by, 3, 4, sh)
+				_rect(cell, 13, 15 + by, 7, 42, S_MID)
+				_rect(cell, 44, 15 + by, 7, 42, S_MID)
+				_rect(cell, 13, 47 + by, 7, 10, S_SHAD)
+				_rect(cell, 44, 47 + by, 7, 10, S_SHAD)
 			elif dir == 2:
-				_rect(cell, 17, 10 + by, 7, 18, mid)
-				_rect(cell, 18, 23 + by, 6, 5, sh)
+				_rect(cell, 34, 18 + by, 15, 40, S_MID)
+				_rect(cell, 36, 48 + by, 13, 10, S_SHAD)
 			else:
-				_rect(cell, 8, 10 + by, 7, 18, mid)
-				_rect(cell, 8, 23 + by, 6, 5, sh)
+				_rect(cell, 15, 18 + by, 15, 40, S_MID)
+				_rect(cell, 15, 48 + by, 13, 10, S_SHAD)
 
-	_add_pixel_outline(cell, out)
+	_add_outline(cell, S_OUT)
 	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
 
 
-func _draw_top_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
-	var by: int = _bob_y(frame)
+# DRAMATICALLY DISTINCT 64x96 TOPS WITH DUAL SHADE + ID-MASK!
+func _draw_top_64(s_img: Image, m_img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+	var by: int = _bob(frame)
 	var st: int = _stride(frame)
-	var cell: Image = _new_img(CELL_W, CELL_H)
-	var hi: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var mid: Color = Color(0.86, 0.86, 0.90, 1.0)
-	var sh: Color = Color(0.64, 0.64, 0.72, 1.0)
-	var out: Color = Color(0.16, 0.16, 0.22, 1.0)
+	var sc: Image = _new_img(CELL_W, CELL_H)
+	var mc: Image = _new_img(CELL_W, CELL_H)
 
 	var long_sleeve: bool = style in ["hoodie", "bomber", "pajama"]
-	var sleeve_len: int = 8 if long_sleeve else 4
+	var bulky: bool = style in ["hoodie", "bomber"]
+	var torso_w: int = 28 if bulky else 24
+	var tx: int = 32 - torso_w / 2
+	var torso_h: int = 27 if style in ["hoodie", "nex_tee"] else 24
+	var sleeve_len: int = 18 if long_sleeve else 9
+	var sleeve_w: int = 7 if bulky else 6
 
 	if dir == 0 or dir == 1:
-		_rect(cell, 10, 21 + by, 12, 13, mid)
-		_rect(cell, 11, 21 + by, 10, 3, hi)
-		_rect(cell, 10, 31 + by, 12, 3, sh)
-		# Sleeves
-		var la_y: int = 22 + by + (1 if st > 0 else (-1 if st < 0 else 0))
-		var ra_y: int = 22 + by + (-1 if st > 0 else (1 if st < 0 else 0))
-		_rect(cell, 8, la_y, 2, sleeve_len, mid)
-		_rect(cell, 22, ra_y, 2, sleeve_len, mid)
-		if style == "pajama":
-			# Subtle horizontal sleep stripes
-			for sy in range(23, 33, 3):
-				_rect(cell, 10, sy + by, 12, 1, sh)
-		elif style == "hoodie":
-			# Hood collar & front kangaroo pocket
-			_rect(cell, 12, 20 + by, 8, 3, sh)
-			if dir == 0:
-				_rect(cell, 12, 29 + by, 8, 4, sh)
-				_rect(cell, 14, 23 + by, 1, 4, hi) # drawstrings
-				_rect(cell, 17, 23 + by, 1, 4, hi)
-			else:
-				_rect(cell, 11, 20 + by, 10, 5, hi) # hood draped on back
-		elif style == "bomber":
-			if dir == 0:
-				_rect(cell, 14, 22 + by, 4, 11, Color(0.96, 0.96, 0.98, 1.0)) # inner white tee
-				_rect(cell, 13, 22 + by, 1, 11, sh)
-				_rect(cell, 18, 22 + by, 1, 11, sh)
-			_rect(cell, 10, 32 + by, 12, 2, out) # ribbed hem
-		elif style == "urban_polo":
-			_rect(cell, 13, 21 + by, 6, 2, hi)
-			if dir == 0:
-				_rect(cell, 15, 22 + by, 2, 4, sh)
-		elif style == "nex_tee" and dir == 0:
-			# Tiny iconic cyan diamond emblem on chest
-			_rect(cell, 15, 25 + by, 2, 2, Color(0.45, 0.94, 1.0, 1.0))
-			_px(cell, 14, 26 + by, Color(0.45, 0.94, 1.0, 1.0))
-			_px(cell, 17, 26 + by, Color(0.45, 0.94, 1.0, 1.0))
+		# Main torso garment (PRIMARY)
+		_drect(sc, mc, tx, 41 + by, torso_w, torso_h, S_MID, M_PRIMARY)
+		_drect(sc, mc, tx + 2, 41 + by, torso_w - 4, 7, S_HI, M_PRIMARY)
+		_drect(sc, mc, tx, 41 + torso_h - 5 + by, torso_w, 5, S_SHAD, M_PRIMARY)
+
+		# Sleeves synced to opposing arm swing!
+		var la_dy: int = 3 if st > 0 else (-3 if st < 0 else 0)
+		var ra_dy: int = -3 if st > 0 else (3 if st < 0 else 0)
+		_drect(sc, mc, tx - sleeve_w + 1, 42 + by + la_dy, sleeve_w, sleeve_len, S_MID, M_PRIMARY)
+		_drect(sc, mc, tx + torso_w - 1, 42 + by + ra_dy, sleeve_w, sleeve_len, S_MID, M_PRIMARY)
+
+		match style:
+			"pajama":
+				# Wide crisp horizontal stripes (SECONDARY white!) + notched sleep collar
+				for sy in range(44, 65, 5):
+					_drect(sc, mc, tx, sy + by, torso_w, 2, S_SPEC, M_SECONDARY)
+				if dir == 0:
+					_drect(sc, mc, 28, 41 + by, 8, 5, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, 31, 46 + by, 2, 18, S_SHAD, M_SECONDARY)
+			"tshirt":
+				# Clean crew neck trim + sporty horizontal chest band (SECONDARY)
+				_drect(sc, mc, 26, 40 + by, 12, 3, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, tx - sleeve_w + 1, 49 + by + la_dy, sleeve_w, 2, S_HI, M_SECONDARY)
+				_drect(sc, mc, tx + torso_w - 1, 49 + by + ra_dy, sleeve_w, 2, S_HI, M_SECONDARY)
+			"hoodie":
+				# Chunky hood collar + ribbed cuffs & hem + white drawstrings + kangaroo pocket!
+				_drect(sc, mc, 21, 37 + by, 22, 7, S_HI, M_PRIMARY)
+				_drect(sc, mc, tx, 64 + by, torso_w, 4, S_SHAD, M_PRIMARY) # ribbed waistband
+				_drect(sc, mc, tx - sleeve_w + 1, 57 + by + la_dy, sleeve_w, 3, S_HI, M_SECONDARY) # cuff
+				_drect(sc, mc, tx + torso_w - 1, 57 + by + ra_dy, sleeve_w, 3, S_HI, M_SECONDARY)
+				if dir == 0:
+					# Kangaroo pouch pocket
+					_drect(sc, mc, 22, 55 + by, 20, 9, S_SHAD, M_PRIMARY)
+					_drect(sc, mc, 23, 55 + by, 18, 2, S_HI, M_PRIMARY)
+					# Prominent white hood drawstrings!
+					_drect(sc, mc, 27, 43 + by, 2, 10, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, 35, 43 + by, 2, 10, S_SPEC, M_SECONDARY)
+				else:
+					# Big draped hood on back!
+					_drect(sc, mc, 20, 38 + by, 24, 14, S_HI, M_PRIMARY)
+					_drect(sc, mc, 22, 48 + by, 20, 4, S_SHAD, M_PRIMARY)
+			"bomber":
+				# Open varsity bomber jacket: PURE WHITE inner tee (SECONDARY) + varsity contrast sleeves/cuffs!
+				_drect(sc, mc, tx - sleeve_w + 1, 42 + by + la_dy, sleeve_w, sleeve_len, S_HI, M_SECONDARY)
+				_drect(sc, mc, tx + torso_w - 1, 42 + by + ra_dy, sleeve_w, sleeve_len, S_HI, M_SECONDARY)
+				_drect(sc, mc, tx - sleeve_w + 1, 57 + by + la_dy, sleeve_w, 3, S_SHAD, M_PRIMARY)
+				_drect(sc, mc, tx + torso_w - 1, 57 + by + ra_dy, sleeve_w, 3, S_SHAD, M_PRIMARY)
+				_drect(sc, mc, tx, 62 + by, torso_w, 4, S_SPEC, M_SECONDARY) # striped waist rib
+				if dir == 0:
+					# Pure white inner t-shirt down center + metallic zipper lines!
+					_drect(sc, mc, 27, 41 + by, 10, 23, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, 25, 41 + by, 2, 23, S_DEEP, M_FIXED)
+					_drect(sc, mc, 37, 41 + by, 2, 23, S_DEEP, M_FIXED)
+			"urban_polo":
+				# Sharp folded white polo collar + 2-button placket + cuff stripes
+				_drect(sc, mc, 23, 39 + by, 18, 5, S_SPEC, M_SECONDARY)
+				if dir == 0:
+					_drect(sc, mc, 29, 43 + by, 6, 9, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, 31, 45 + by, 2, 2, S_DEEP, M_FIXED)
+					_drect(sc, mc, 31, 49 + by, 2, 2, S_DEEP, M_FIXED)
+				_drect(sc, mc, tx - sleeve_w + 1, 49 + by + la_dy, sleeve_w, 2, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, tx + torso_w - 1, 49 + by + ra_dy, sleeve_w, 2, S_SPEC, M_SECONDARY)
+			"nex_tee":
+				# Oversized streetwear drop-shoulder tee with glowing CYAN NEX diamond crest!
+				_drect(sc, mc, 25, 40 + by, 14, 3, S_SPEC, M_ACCENT)
+				if dir == 0:
+					# Bold cyan NEX diamond emblem on chest
+					for dy in range(-5, 6):
+						for dx in range(-5, 6):
+							if abs(dx) + abs(dy) <= 5:
+								var cc: Color = S_SPEC if abs(dx) + abs(dy) <= 2 else S_HI
+								_px(sc, 32 + dx, 52 + dy + by, cc)
+								_px(mc, 32 + dx, 52 + dy + by, M_ACCENT)
+				else:
+					# Large glowing back diamond graphic!
+					for dy in range(-6, 7):
+						for dx in range(-6, 7):
+							if abs(dx) + abs(dy) <= 6 and abs(dx) + abs(dy) >= 3:
+								_px(sc, 32 + dx, 53 + dy + by, S_SPEC)
+								_px(mc, 32 + dx, 53 + dy + by, M_ACCENT)
 	else:
-		# Side torso
-		_rect(cell, 11, 21 + by, 10, 13, mid)
-		_rect(cell, 12, 21 + by, 8, 3, hi)
-		_rect(cell, 11, 31 + by, 10, 3, sh)
-		_rect(cell, 14 + st, 22 + by, 4, sleeve_len, hi)
-		if style == "pajama":
-			for sy in range(23, 33, 3):
-				_rect(cell, 11, sy + by, 10, 1, sh)
-		elif style == "hoodie":
-			var hx: int = 19 if dir == 2 else 9
-			_rect(cell, hx, 20 + by, 4, 4, sh)
-
-	_add_pixel_outline(cell, out)
-	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
-
-
-func _draw_bottom_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
-	var by: int = _bob_y(frame)
-	var st: int = _stride(frame)
-	var cell: Image = _new_img(CELL_W, CELL_H)
-	var hi: Color = Color(0.94, 0.94, 0.98, 1.0)
-	var mid: Color = Color(0.78, 0.78, 0.84, 1.0)
-	var sh: Color = Color(0.56, 0.56, 0.64, 1.0)
-	var out: Color = Color(0.14, 0.14, 0.20, 1.0)
-
-	var leg_len: int = 5 if style == "shorts" else 9
-
-	if dir == 0 or dir == 1:
-		_rect(cell, 11, 33 + by, 10, 3, hi) # waistband
-		var ll_y: int = 35 + (0 if st >= 0 else -1)
-		var rl_y: int = 35 + (0 if st <= 0 else -1)
-		_rect(cell, 11, ll_y, 4, leg_len, mid)
-		_rect(cell, 17, rl_y, 4, leg_len, mid)
-		_rect(cell, 11, ll_y + leg_len - 2, 4, 2, sh)
-		_rect(cell, 17, rl_y + leg_len - 2, 4, 2, sh)
-		if style == "cargo":
-			_rect(cell, 10, ll_y + 2, 2, 3, sh)
-			_rect(cell, 20, rl_y + 2, 2, 3, sh)
+		# Side profile (left=2, right=3)
+		var sw_side: int = 22 if bulky else 18
+		var sx_side: int = 32 - sw_side / 2
+		_drect(sc, mc, sx_side, 41 + by, sw_side, torso_h, S_MID, M_PRIMARY)
+		_drect(sc, mc, sx_side + 2, 41 + by, sw_side - 4, 7, S_HI, M_PRIMARY)
+		_drect(sc, mc, sx_side, 41 + torso_h - 5 + by, sw_side, 5, S_SHAD, M_PRIMARY)
+		var arm_x: int = 28 - st
+		var sl_mask: Color = M_SECONDARY if style == "bomber" else M_PRIMARY
+		_drect(sc, mc, arm_x, 42 + by, 8, sleeve_len, S_HI, sl_mask)
+		if style == "hoodie":
+			var hx: int = 38 if dir == 2 else 16
+			_drect(sc, mc, hx, 37 + by, 10, 12, S_HI, M_PRIMARY)
+			_drect(sc, mc, arm_x, 57 + by, 8, 3, S_SPEC, M_SECONDARY)
 		elif style == "pajama":
-			_rect(cell, 11, ll_y + 3, 4, 1, sh)
-			_rect(cell, 17, rl_y + 3, 4, 1, sh)
-	else:
-		_rect(cell, 12, 33 + by, 8, 3, hi)
-		_rect(cell, 14 - st, 35, 5, leg_len, sh)
-		_rect(cell, 14 + st, 35, 5, leg_len, mid)
-		if style == "cargo":
-			_rect(cell, 15 + st, 37, 3, 3, hi)
+			for sy in range(44, 64, 5):
+				_drect(sc, mc, sx_side, sy + by, sw_side, 2, S_SPEC, M_SECONDARY)
+		elif style == "bomber":
+			_drect(sc, mc, sx_side, 62 + by, sw_side, 4, S_SPEC, M_SECONDARY)
+		elif style == "urban_polo":
+			_drect(sc, mc, 24, 39 + by, 16, 4, S_SPEC, M_SECONDARY)
+		elif style == "nex_tee":
+			_drect(sc, mc, arm_x, 48 + by, 8, 2, S_SPEC, M_ACCENT)
 
-	_add_pixel_outline(cell, out)
-	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	_add_outline(sc, S_OUT, mc)
+	s_img.blit_rect_mask(sc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	m_img.blit_rect_mask(mc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
 
 
-func _draw_shoes_cell(img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+# DRAMATICALLY DISTINCT 64x96 BOTTOMS WITH DUAL SHADE + ID-MASK!
+func _draw_bottom_64(s_img: Image, m_img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+	var by: int = _bob(frame)
 	var st: int = _stride(frame)
-	var cell: Image = _new_img(CELL_W, CELL_H)
-	var is_dunk: bool = (style == "nike_dunk")
+	var sc: Image = _new_img(CELL_W, CELL_H)
+	var mc: Image = _new_img(CELL_W, CELL_H)
 
-	var col_base: Color = MASK_BASE if is_dunk else Color(0.96, 0.96, 0.98, 1.0)
-	var col_over: Color = MASK_OVERLAY if is_dunk else Color(0.75, 0.78, 0.85, 1.0)
-	var col_swoosh: Color = MASK_SWOOSH if is_dunk else Color(0.35, 0.72, 0.96, 1.0)
-	var col_sole: Color = MASK_SOLE if is_dunk else Color(0.88, 0.88, 0.92, 1.0)
-	var out: Color = MASK_OUTLINE if is_dunk else Color(0.12, 0.12, 0.18, 1.0)
-
-	if style == "socks":
-		col_base = Color(0.92, 0.92, 0.96, 1.0)
-		col_over = Color(0.78, 0.80, 0.86, 1.0)
-		col_sole = Color(0.74, 0.76, 0.82, 1.0)
+	var leg_len: int = 10 if style == "shorts" else 19
+	var leg_w: int = 9 if style == "cargo" else (8 if style in ["jeans", "pajama", "shorts"] else 7)
 
 	if dir == 0 or dir == 1:
-		var ll_y: int = 41 + (0 if st >= 0 else -1)
-		var rl_y: int = 41 + (0 if st <= 0 else -1)
-		for lx in [11, 17]:
-			var ly: int = ll_y if lx == 11 else rl_y
-			_rect(cell, lx, ly, 4, 3, col_base)
-			_rect(cell, lx, ly + 3, 4, 1, col_sole)
-			if is_dunk or style == "urban_runner":
-				_rect(cell, lx, ly, 4, 1, col_over) # collar/mudguard
-				_rect(cell, lx + 1, ly + 1, 2, 1, col_swoosh) # laces / badge
-			elif style == "canvas_high":
-				_rect(cell, lx, ly - 1, 4, 2, col_over)
+		# Waistband
+		_drect(sc, mc, 21, 64 + by, 22, 6, S_HI, M_PRIMARY)
+		var ll_y: int = 68 + (0 if st >= 0 else -3)
+		var rl_y: int = 68 + (0 if st <= 0 else -3)
+		var lx: int = 22 if leg_w <= 8 else 21
+		var rx: int = 34 if leg_w <= 8 else 34
+		_drect(sc, mc, lx, ll_y, leg_w, leg_len, S_MID, M_PRIMARY)
+		_drect(sc, mc, rx, rl_y, leg_w, leg_len, S_MID, M_PRIMARY)
+		_drect(sc, mc, lx + 1, ll_y + 1, leg_w - 3, leg_len - 4, S_HI, M_PRIMARY)
+		_drect(sc, mc, rx + 1, rl_y + 1, leg_w - 3, leg_len - 4, S_HI, M_PRIMARY)
+
+		match style:
+			"jeans":
+				# Dark belt + bright brass buckle + turned-up denim cuffs!
+				_drect(sc, mc, 21, 64 + by, 22, 3, Color(0.22, 0.16, 0.14, 1.0), M_FIXED)
+				if dir == 0:
+					_drect(sc, mc, 30, 64 + by, 4, 3, Color(0.92, 0.80, 0.36, 1.0), M_FIXED)
+				_drect(sc, mc, lx, ll_y + leg_len - 3, leg_w, 3, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, rx, rl_y + leg_len - 3, leg_w, 3, S_SPEC, M_SECONDARY)
+			"joggers":
+				# White drawstring + bold white athletic side stripes + snug ankle cuffs!
+				if dir == 0:
+					_drect(sc, mc, 29, 66 + by, 2, 5, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, 33, 66 + by, 2, 5, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, lx, ll_y, 2, leg_len - 2, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, rx + leg_w - 2, rl_y, 2, leg_len - 2, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, lx + 1, ll_y + leg_len - 3, leg_w - 2, 3, S_SHAD, M_PRIMARY)
+				_drect(sc, mc, rx + 1, rl_y + leg_len - 3, leg_w - 2, 3, S_SHAD, M_PRIMARY)
+			"cargo":
+				# Prominent 3D protruding cargo thigh pockets with flaps on outer sides!
+				_drect(sc, mc, lx - 3, ll_y + 4, 5, 8, S_SHAD, M_PRIMARY)
+				_drect(sc, mc, lx - 3, ll_y + 4, 5, 2, S_SPEC, M_PRIMARY)
+				_drect(sc, mc, rx + leg_w - 2, rl_y + 4, 5, 8, S_SHAD, M_PRIMARY)
+				_drect(sc, mc, rx + leg_w - 2, rl_y + 4, 5, 2, S_SPEC, M_PRIMARY)
+			"shorts":
+				# Athletic white hem trim clearly above the knees (exposing bare skin calves below!)
+				_drect(sc, mc, lx, ll_y + leg_len - 2, leg_w, 2, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, rx, rl_y + leg_len - 2, leg_w, 2, S_SPEC, M_SECONDARY)
+			"pajama":
+				for sy in [5, 11]:
+					_drect(sc, mc, lx, ll_y + sy, leg_w, 2, S_SPEC, M_SECONDARY)
+					_drect(sc, mc, rx, rl_y + sy, leg_w, 2, S_SPEC, M_SECONDARY)
 	else:
-		# Side profile: unmistakable Nike Dunk Low silhouette with Swoosh!
+		# Side profile
+		_drect(sc, mc, 23, 64 + by, 18, 6, S_HI, M_PRIMARY)
+		var sw_leg: int = 11 if style == "cargo" else 10
+		# Back leg
+		_drect(sc, mc, 27 - st, 68, sw_leg, leg_len, S_SHAD, M_PRIMARY)
+		# Front leg
+		_drect(sc, mc, 27 + st, 68, sw_leg, leg_len, S_MID, M_PRIMARY)
+		_drect(sc, mc, 29 + st, 69, 4, leg_len - 3, S_HI, M_PRIMARY)
+		match style:
+			"joggers":
+				_drect(sc, mc, 31 + st, 68, 2, leg_len - 2, S_SPEC, M_SECONDARY)
+			"cargo":
+				_drect(sc, mc, 29 + st, 72, 6, 7, S_HI, M_PRIMARY)
+				_drect(sc, mc, 29 + st, 72, 6, 2, S_SPEC, M_PRIMARY)
+			"jeans":
+				_drect(sc, mc, 23, 64 + by, 18, 3, Color(0.22, 0.16, 0.14, 1.0), M_FIXED)
+				_drect(sc, mc, 27 + st, 68 + leg_len - 3, sw_leg, 3, S_SPEC, M_SECONDARY)
+			"shorts":
+				_drect(sc, mc, 27 + st, 68 + leg_len - 2, sw_leg, 2, S_SPEC, M_SECONDARY)
+			"pajama":
+				_drect(sc, mc, 27 + st, 74, sw_leg, 2, S_SPEC, M_SECONDARY)
+
+	_add_outline(sc, S_OUT, mc)
+	s_img.blit_rect_mask(sc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	m_img.blit_rect_mask(mc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+
+
+# HIGH-RES 64x96 SHOES & NIKE DUNK LOW WITH 100% EXACT ID-MASK ZONES!
+func _draw_shoes_64(s_img: Image, m_img: Image, ox: int, oy: int, dir: int, frame: int, style: String) -> void:
+	var st: int = _stride(frame)
+	var sc: Image = _new_img(CELL_W, CELL_H)
+	var mc: Image = _new_img(CELL_W, CELL_H)
+
+	if dir == 0 or dir == 1:
+		var ll_y: int = 83 + (0 if st >= 0 else -3)
+		var rl_y: int = 83 + (0 if st <= 0 else -3)
+		for lx in [21, 34]:
+			var ly: int = ll_y if lx == 21 else rl_y
+			if style == "socks":
+				_drect(sc, mc, lx + 1, ly - 1, 7, 7, S_HI, M_PRIMARY)
+				_drect(sc, mc, lx + 1, ly + 4, 7, 2, S_SHAD, M_PRIMARY)
+			elif style == "nike_dunk":
+				# Crisp 3/4 Nike Dunk Low front/back: clear Base toe box, Overlay mudguard, Accent laces, Sole!
+				_drect(sc, mc, lx, ly + 5, 9, 3, S_MID, M_SOLE)         # outsole
+				_drect(sc, mc, lx, ly + 3, 9, 2, S_SPEC, M_PRIMARY)     # white midsole
+				_drect(sc, mc, lx + 1, ly, 7, 4, S_HI, M_PRIMARY)       # base leather toebox/tongue
+				_drect(sc, mc, lx, ly + 1, 2, 3, S_MID, M_SECONDARY)    # left mudguard wrap
+				_drect(sc, mc, lx + 7, ly + 1, 2, 3, S_MID, M_SECONDARY)# right mudguard wrap
+				_drect(sc, mc, lx + 1, ly - 1, 7, 2, S_HI, M_SECONDARY) # collar overlay
+				if dir == 0:
+					_drect(sc, mc, lx + 2, ly + 1, 5, 2, S_SPEC, M_ACCENT) # crisp laces/swoosh accent
+			elif style == "canvas_high":
+				_drect(sc, mc, lx, ly + 5, 9, 3, S_SPEC, M_SECONDARY)   # white rubber sole
+				_drect(sc, mc, lx + 1, ly - 3, 7, 8, S_MID, M_PRIMARY)  # high-top canvas shaft
+				if dir == 0:
+					_drect(sc, mc, lx + 2, ly + 3, 5, 2, S_SPEC, M_SECONDARY) # rubber toe cap
+			elif style == "urban_runner":
+				_drect(sc, mc, lx, ly + 4, 9, 4, S_SPEC, M_SECONDARY)   # chunky sporty midsole
+				_drect(sc, mc, lx, ly, 9, 4, S_HI, M_PRIMARY)           # breathable mesh upper
+				_drect(sc, mc, lx + 2, ly + 1, 5, 1, S_SPEC, M_ACCENT)  # runner accent
+			else: # retro_skate
+				_drect(sc, mc, lx, ly + 5, 9, 3, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, lx, ly, 9, 5, S_MID, M_PRIMARY)
+				_drect(sc, mc, lx + 2, ly + 2, 5, 1, S_SPEC, M_ACCENT)
+	else:
+		# Side profile (left=2, right=3): UNMISTAKABLE Nike Dunk Low & shoe silhouettes!
 		var fdir: int = -1 if dir == 2 else 1
 		for leg_idx in range(2):
-			var lx: int = (13 - st) if leg_idx == 0 else (13 + st)
-			var ly: int = 41
-			var toe_x: int = lx - 1 if fdir < 0 else lx
-			_rect(cell, toe_x, ly, 6, 3, col_base)
-			_rect(cell, toe_x, ly + 3, 6, 1, col_sole)
-			if is_dunk:
-				# Toe mudguard + heel overlay
-				var mud_x: int = toe_x if fdir < 0 else toe_x + 4
-				var heel_x: int = toe_x + 4 if fdir < 0 else toe_x
-				_rect(cell, mud_x, ly + 1, 2, 2, col_over)
-				_rect(cell, heel_x, ly, 2, 3, col_over)
-				# Crisp mini Nike Swoosh along side panel!
-				_rect(cell, toe_x + 2, ly + 1, 3, 1, col_swoosh)
+			var lx: int = (26 - st) if leg_idx == 0 else (26 + st)
+			var ly: int = 83
+			var toe_x: int = lx - 4 if fdir < 0 else lx
+			var shoe_w: int = 14
+			if style == "socks":
+				_drect(sc, mc, toe_x + 1, ly, 11, 7, S_HI, M_PRIMARY)
+			elif style == "nike_dunk":
+				_drect(sc, mc, toe_x, ly + 6, shoe_w, 2, S_MID, M_SOLE)         # rubber outsole
+				_drect(sc, mc, toe_x, ly + 4, shoe_w, 2, S_SPEC, M_PRIMARY)     # midsole
+				_drect(sc, mc, toe_x + 1, ly, shoe_w - 2, 5, S_HI, M_PRIMARY)   # base leather quarter
+				var mud_x: int = toe_x if fdir < 0 else toe_x + shoe_w - 4
+				var heel_x: int = toe_x + shoe_w - 4 if fdir < 0 else toe_x
+				_drect(sc, mc, mud_x, ly + 2, 4, 3, S_MID, M_SECONDARY)         # toe mudguard
+				_drect(sc, mc, heel_x, ly - 1, 4, 6, S_MID, M_SECONDARY)        # heel counter & collar
+				# Crisp horizontal/curved side NIKE SWOOSH!
+				_drect(sc, mc, toe_x + 4, ly + 2, 6, 2, S_SPEC, M_ACCENT)
+				_px(sc, toe_x + (9 if fdir < 0 else 3), ly + 1, S_SPEC)
+				_px(mc, toe_x + (9 if fdir < 0 else 3), ly + 1, M_ACCENT)
 			elif style == "canvas_high":
-				_rect(cell, lx, ly - 1, 4, 2, col_over)
-			elif style == "retro_skate":
-				_rect(cell, toe_x + 1, ly + 1, 4, 1, col_swoosh)
+				_drect(sc, mc, toe_x, ly + 5, shoe_w, 3, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, toe_x + 1, ly - 3, shoe_w - 2, 8, S_MID, M_PRIMARY)
+				var cap_x: int = toe_x if fdir < 0 else toe_x + shoe_w - 4
+				_drect(sc, mc, cap_x, ly + 2, 4, 3, S_SPEC, M_SECONDARY)
+			elif style == "urban_runner":
+				_drect(sc, mc, toe_x, ly + 4, shoe_w, 4, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, toe_x + 1, ly, shoe_w - 2, 4, S_HI, M_PRIMARY)
+				_drect(sc, mc, toe_x + 4, ly + 1, 6, 2, S_SPEC, M_ACCENT)
+			else: # retro_skate
+				_drect(sc, mc, toe_x, ly + 5, shoe_w, 3, S_SPEC, M_SECONDARY)
+				_drect(sc, mc, toe_x + 1, ly, shoe_w - 2, 5, S_MID, M_PRIMARY)
+				_drect(sc, mc, toe_x + 3, ly + 2, 8, 2, S_SPEC, M_ACCENT)
 
-	_add_pixel_outline(cell, out)
-	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	_add_outline(sc, S_OUT, mc)
+	s_img.blit_rect_mask(sc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	m_img.blit_rect_mask(mc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
 
 
-func _draw_backpack_cell(img: Image, ox: int, oy: int, dir: int, frame: int) -> void:
-	var by: int = _bob_y(frame)
-	var cell: Image = _new_img(CELL_W, CELL_H)
-	var hi: Color = Color(0.95, 0.96, 1.0, 1.0)
-	var mid: Color = Color(0.76, 0.80, 0.88, 1.0)
-	var sh: Color = Color(0.52, 0.56, 0.66, 1.0)
-	var out: Color = Color(0.12, 0.14, 0.20, 1.0)
+func _draw_backpack_64(s_img: Image, m_img: Image, ox: int, oy: int, dir: int, frame: int) -> void:
+	var by: int = _bob(frame)
+	var sc: Image = _new_img(CELL_W, CELL_H)
+	var mc: Image = _new_img(CELL_W, CELL_H)
 
 	if dir == 0:
-		# Front view: crisp backpack shoulder straps over the chest!
-		_rect(cell, 11, 21 + by, 2, 9, sh)
-		_rect(cell, 19, 21 + by, 2, 9, sh)
-		_px(cell, 11, 26 + by, hi)
-		_px(cell, 19, 26 + by, hi)
+		# Front view: crisp shoulder straps over chest
+		_drect(sc, mc, 21, 41 + by, 4, 18, S_SHAD, M_PRIMARY)
+		_drect(sc, mc, 39, 41 + by, 4, 18, S_SHAD, M_PRIMARY)
+		_drect(sc, mc, 21, 51 + by, 4, 3, S_SPEC, M_SECONDARY) # buckle clips
+		_drect(sc, mc, 39, 51 + by, 4, 3, S_SPEC, M_SECONDARY)
 	elif dir == 1:
-		# Back view: full detailed school backpack!
-		_rect(cell, 10, 21 + by, 12, 13, mid)
-		_rect(cell, 11, 20 + by, 10, 2, hi)
-		_rect(cell, 12, 27 + by, 8, 5, sh)
-		_rect(cell, 12, 26 + by, 8, 1, hi) # zipper
-		_rect(cell, 15, 27 + by, 2, 2, Color(0.96, 0.78, 0.30, 1.0)) # charm
+		# Back view: full sculpted 3D school backpack!
+		_drect(sc, mc, 20, 41 + by, 24, 25, S_MID, M_PRIMARY)
+		_drect(sc, mc, 22, 39 + by, 20, 5, S_HI, M_PRIMARY)
+		_drect(sc, mc, 23, 52 + by, 18, 12, S_SHAD, M_PRIMARY) # lower pocket
+		_drect(sc, mc, 23, 51 + by, 18, 2, S_SPEC, M_SECONDARY) # zipper
+		_drect(sc, mc, 30, 53 + by, 4, 4, Color(0.98, 0.80, 0.28, 1.0), M_FIXED) # golden charm
 	elif dir == 2:
-		# Facing left: backpack sits on right (back) side
-		_rect(cell, 20, 22 + by, 5, 11, mid)
-		_rect(cell, 21, 21 + by, 3, 2, hi)
-		_rect(cell, 22, 27 + by, 3, 5, sh)
-	elif dir == 3:
-		# Facing right: backpack sits on left (back) side
-		_rect(cell, 7, 22 + by, 5, 11, mid)
-		_rect(cell, 8, 21 + by, 3, 2, hi)
-		_rect(cell, 7, 27 + by, 3, 5, sh)
+		_drect(sc, mc, 40, 42 + by, 10, 23, S_MID, M_PRIMARY)
+		_drect(sc, mc, 41, 40 + by, 7, 4, S_HI, M_PRIMARY)
+		_drect(sc, mc, 43, 52 + by, 7, 11, S_SHAD, M_PRIMARY)
+		_drect(sc, mc, 43, 51 + by, 7, 2, S_SPEC, M_SECONDARY)
+	else:
+		_drect(sc, mc, 14, 42 + by, 10, 23, S_MID, M_PRIMARY)
+		_drect(sc, mc, 16, 40 + by, 7, 4, S_HI, M_PRIMARY)
+		_drect(sc, mc, 14, 52 + by, 7, 11, S_SHAD, M_PRIMARY)
+		_drect(sc, mc, 14, 51 + by, 7, 2, S_SPEC, M_SECONDARY)
 
-	_add_pixel_outline(cell, out)
-	img.blit_rect_mask(cell, cell, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	_add_outline(sc, S_OUT, mc)
+	s_img.blit_rect_mask(sc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
+	m_img.blit_rect_mask(mc, sc, Rect2i(0, 0, CELL_W, CELL_H), Vector2i(ox, oy))
 
 
 # ==============================================================================
-# 6. EXTRACT FOREGROUND OCCLUSION & ELEVATOR DOOR OVERLAYS FROM REFERENCE ARTS
+# 6. EXTRACT 1080p ENVIRONMENT OVERLAYS, ORONA APERTURE & ENTRYWAY FRONT DOOR
 # ==============================================================================
-func _extract_environment_overlays() -> void:
-	# 1. Extract ORONA elevator left & right metallic sliding doors from building_corridor_bg.png (960x360)
+func _extract_1080p_environment_overlays() -> void:
+	# 1. ORONA Elevator (2880x1080): extract opaque doors & punch transparent aperture in corridor bg!
 	var corr: Image = Image.load_from_file("res://assets/environments/building_corridor_bg.png")
-	if corr != null:
-		# Measured on 960x360: elevator opening inner doors are x=436..524 (width 88), y=144..287 (height 143)
-		var door_l: Image = corr.get_region(Rect2i(436, 144, 44, 143))
-		var door_r: Image = corr.get_region(Rect2i(480, 144, 44, 143))
+	if corr != null and corr.get_width() == 2880:
+		# Exact inner elevator opening: x=1310..1570 (w=260), y=432..862 (h=430)
+		var door_l: Image = corr.get_region(Rect2i(1310, 432, 131, 430))
+		var door_r: Image = corr.get_region(Rect2i(1439, 432, 131, 430))
 		_save(door_l, "res://assets/sprites/props/elevator_door_left.png")
 		_save(door_r, "res://assets/sprites/props/elevator_door_right.png")
 
-	# 2. Extract bedroom gaming chair & bed upper foreground strips for Y-sort occlusion
+		# Punch exact alpha=0 window inside the ORONA frame so frame sits strictly IN FRONT of doors & clipped player!
+		for y in range(432, 862):
+			for x in range(1310, 1570):
+				corr.set_pixel(x, y, Color(0, 0, 0, 0))
+		_save(corr, "res://assets/environments/building_corridor_bg.png")
+
+	# 2. Entryway Front Door (1920x1440): extract right-wall trapezoidal door leaf & paint bright 5F corridor cavity!
+	var entry: Image = Image.load_from_file("res://assets/environments/entryway_bg.png")
+	if entry != null and entry.get_width() == 1920:
+		# Exact inner quad of armored front door (clockwise):
+		var qa: Vector2 = Vector2(1498.0, 636.0) # upper-left (hinge top)
+		var qb: Vector2 = Vector2(1744.0, 326.0) # upper-right (latch top)
+		var qc: Vector2 = Vector2(1844.0, 646.0) # lower-right (latch bottom)
+		var qd: Vector2 = Vector2(1546.0, 902.0) # lower-left (hinge bottom)
+
+		# Extract door into bounding box (1494..1850, 322..908 -> 356x586)
+		var bx: int = 1494
+		var by_off: int = 322
+		var bw: int = 356
+		var bh: int = 586
+		var door_img: Image = _new_img(bw, bh)
+		for y in range(by_off, by_off + bh):
+			for x in range(bx, bx + bw):
+				if _point_in_quad(Vector2(float(x), float(y)), qa, qb, qc, qd):
+					door_img.set_pixel(x - bx, y - by_off, entry.get_pixel(x, y))
+					# Paint gleaming cool-white 5F corridor cavity into entryway_bg behind the door!
+					var t_vert: float = clampf((float(y) - 326.0) / 576.0, 0.0, 1.0)
+					var t_horz: float = clampf((float(x) - 1498.0) / 346.0, 0.0, 1.0)
+					var cav_col: Color
+					if t_vert > 0.72:
+						# Light speckled terrazzo hallway floor!
+						var speck: float = 0.04 if ((x + y * 3) % 19 == 0) else 0.0
+						cav_col = Color(0.84 - speck, 0.85 - speck, 0.88 - speck, 1.0)
+					else:
+						# Gleaming white LED corridor wall with warm ceiling glow!
+						cav_col = Color(0.95, 0.96, 0.98, 1.0).lerp(Color(0.86, 0.89, 0.94, 1.0), t_vert)
+					# Crisp interior jamb shadow along edges
+					if t_horz < 0.08 or t_vert < 0.06:
+						cav_col = cav_col.darkened(0.28)
+					entry.set_pixel(x, y, cav_col)
+		_save(door_img, "res://assets/sprites/props/entryway_front_door.png")
+		_save(entry, "res://assets/environments/entryway_bg.png")
+
+	# 3. Bedroom Y-Sort Foreground Bed (1920x1440)
 	var bed_bg: Image = Image.load_from_file("res://assets/environments/bedroom_bg.png")
-	if bed_bg != null:
-		# Bed headboard & duvet strip at bottom (y=254..360, x=90..410)
-		var bed_fg: Image = _new_img(480, 360)
-		for y in range(258, 360):
-			for x in range(90, 412):
+	if bed_bg != null and bed_bg.get_width() == 1920:
+		var bed_fg: Image = _new_img(1920, 1440)
+		for y in range(1030, 1440):
+			for x in range(350, 1650):
 				var c: Color = bed_bg.get_pixel(x, y)
-				# Skip warm wood floor grey-beige pixels right above the headboard corners
-				var is_floor: bool = (y < 268 and absf(c.r - c.g) < 0.08 and c.b < c.r and c.r > 0.36 and c.r < 0.68)
+				var is_floor: bool = (y < 1072 and absf(c.r - c.g) < 0.08 and c.b < c.r and c.r > 0.36 and c.r < 0.68)
 				if not is_floor:
 					bed_fg.set_pixel(x, y, c)
 		_save(bed_fg, "res://assets/environments/bedroom_fg_bed.png")
 
-	# 3. Extract exterior street tree canopies (bottom row) & guard booth roof for Y-sort occlusion
+	# 4. Exterior Y-Sort Foreground Booth Roof & Street Trees (2400x1800)
 	var ext_bg: Image = Image.load_from_file("res://assets/environments/building_exterior_bg.png")
-	if ext_bg != null:
-		# Guard booth roof & upper cabin (x=318..376, y=382..424)
-		var booth_fg: Image = ext_bg.get_region(Rect2i(318, 382, 58, 42))
+	if ext_bg != null and ext_bg.get_width() == 2400:
+		var booth_fg: Image = ext_bg.get_region(Rect2i(954, 1146, 174, 126))
 		_save(booth_fg, "res://assets/environments/building_exterior_fg_booth.png")
 
-		# Bottom street trees foliage (keep green/dark-green leaves only on y=456..518!)
-		var trees_fg: Image = _new_img(800, 80)
-		for y in range(454, 534):
-			for x in range(800):
+		var trees_fg: Image = _new_img(2400, 250)
+		for y in range(1360, 1610):
+			for x in range(2400):
 				var c: Color = ext_bg.get_pixel(x, y)
-				# Green canopy detection (g dominates r and b, or dark tree outline adjacent to green)
 				if (c.g > c.r * 1.08 and c.g > c.b * 1.15) or (c.g > 0.24 and c.g > c.b * 1.25 and c.r < 0.52):
-					trees_fg.set_pixel(x, y - 454, c)
+					trees_fg.set_pixel(x, y - 1360, c)
 		_save(trees_fg, "res://assets/environments/building_exterior_fg_trees.png")

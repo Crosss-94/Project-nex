@@ -17,25 +17,26 @@ shader_parameter/speed = 0.35
 shader_parameter/softness = 0.65
 
 [sub_resource type="RectangleShape2D" id="Rect_door_side"]
-size = Vector2(24, 52)
+size = Vector2(108, 240)
 
 [sub_resource type="RectangleShape2D" id="Rect_door_bottom"]
-size = Vector2(96, 26)
+size = Vector2(440, 120)
 
 [sub_resource type="CircleShape2D" id="Circle_prop"]
-radius = 18.0
+radius = 84.0
 
 [node name="Hallway" type="Node2D"]
 script = ExtResource("1")
-room_bounds = Rect2i(0, 0, 384, 512)
+room_bounds = Rect2i(0, 0, 1920, 2560)
 ambient_audio = "morning"
 footstep_surface = "wood"
-player_base_scale = 1.0
+player_base_scale = 2.4
 use_perspective_scale = true
-perspective_y_min = 115.0
-perspective_y_max = 440.0
-perspective_scale_min = 0.74
-perspective_scale_max = 1.22
+perspective_y_min = 560.0
+perspective_y_max = 2220.0
+perspective_scale_min = 1.48
+perspective_scale_max = 3.15
+shadow_alpha = 0.88
 vignette_color = Color(0.03, 0.03, 0.06, 1)
 vignette_intensity = 0.34
 grade_tint = Color(0.95, 0.92, 0.98, 0.04)
@@ -47,45 +48,45 @@ centered = false
 texture = ExtResource("2")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
-color = Color(0.8, 0.78, 0.82, 1)
+color = Color(0.81, 0.79, 0.83, 1)
 
 [node name="Collisions" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
 [node name="LeftWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(0, 0, 152, 0, 150, 120, 128, 250, 102, 444, 0, 512)
+polygon = PackedVector2Array(0, 0, 760, 0, 750, 600, 640, 1250, 510, 2220, 0, 2560)
 
 [node name="RightWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(234, 0, 384, 0, 384, 512, 282, 444, 256, 250, 236, 120)
+polygon = PackedVector2Array(1170, 0, 1920, 0, 1920, 2560, 1410, 2220, 1280, 1250, 1180, 600)
 
 [node name="TopWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(130, 0, 260, 0, 260, 114, 130, 114)
+polygon = PackedVector2Array(650, 0, 1300, 0, 1300, 560, 650, 560)
 
 [node name="BottomWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(80, 444, 300, 444, 300, 512, 80, 512)
+polygon = PackedVector2Array(400, 2220, 1500, 2220, 1500, 2560, 400, 2560)
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
 [node name="from_bedroom" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(148, 284)
+position = Vector2(740, 1420)
 metadata/facing = "right"
 
 [node name="from_entryway" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(192, 418)
+position = Vector2(960, 2090)
 metadata/facing = "up"
 
 [node name="YSort" type="Node2D" parent="."]
 y_sort_enabled = true
 
 [node name="Player" parent="YSort" instance=ExtResource("3")]
-position = Vector2(148, 284)
+position = Vector2(740, 1420)
 
 [node name="DoorToBedroom" type="Area2D" parent="YSort"]
-position = Vector2(124, 276)
+position = Vector2(620, 1380)
 script = ExtResource("4")
 prompt_label = "Mi habitación"
-prompt_offset = Vector2(12, -32)
+prompt_offset = Vector2(56, -130)
 target_scene = "res://scenes/prologue/bedroom.tscn"
 target_spawn_id = "from_hallway"
 target_facing = "left"
@@ -95,10 +96,10 @@ transition_style = 1
 shape = SubResource("Rect_door_side")
 
 [node name="DoorToEntryway" type="Area2D" parent="YSort"]
-position = Vector2(192, 438)
+position = Vector2(960, 2190)
 script = ExtResource("4")
 prompt_label = "Ir al recibidor"
-prompt_offset = Vector2(0, -34)
+prompt_offset = Vector2(0, -148)
 target_scene = "res://scenes/prologue/entryway.tscn"
 target_spawn_id = "from_hallway"
 target_facing = "down"
@@ -108,27 +109,30 @@ transition_style = 3
 shape = SubResource("Rect_door_bottom")
 
 [node name="OtherDoorProp" type="Area2D" parent="YSort"]
-position = Vector2(262, 278)
+position = Vector2(1310, 1390)
 script = ExtResource("5")
 prompt_label = "Habitación"
+prompt_offset = Vector2(-42, -120)
 dialogue_id = "hallway_other_door"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/OtherDoorProp"]
 shape = SubResource("Circle_prop")
 
 [node name="RadiatorProp" type="Area2D" parent="YSort"]
-position = Vector2(142, 198)
+position = Vector2(710, 990)
 script = ExtResource("5")
 prompt_label = "Radiador"
+prompt_offset = Vector2(24, -100)
 dialogue_id = "hallway_radiator"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/RadiatorProp"]
 shape = SubResource("Circle_prop")
 
 [node name="DarkEndProp" type="Area2D" parent="YSort"]
-position = Vector2(192, 126)
+position = Vector2(960, 620)
 script = ExtResource("5")
 prompt_label = "Fondo del pasillo"
+prompt_offset = Vector2(0, -84)
 dialogue_id = "hallway_dark_end"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DarkEndProp"]
@@ -137,18 +141,18 @@ shape = SubResource("Circle_prop")
 [node name="Lighting" type="Node2D" parent="."]
 
 [node name="BedroomSpillLight" type="PointLight2D" parent="Lighting"]
-position = Vector2(142, 278)
+position = Vector2(710, 1390)
 rotation = -1.1
 color = Color(1, 0.94, 0.78, 1)
-energy = 0.72
+energy = 0.74
 texture = ExtResource("6")
-texture_scale = 1.35
+texture_scale = 5.4
 
 [node name="SunSpillOverlay" type="ColorRect" parent="Lighting"]
 z_index = 14
-offset_left = 104.0
-offset_top = 212.0
-offset_right = 278.0
-offset_bottom = 368.0
+offset_left = 520.0
+offset_top = 1060.0
+offset_right = 1390.0
+offset_bottom = 1840.0
 mouse_filter = 2
 material = SubResource("ShaderMaterial_spill")

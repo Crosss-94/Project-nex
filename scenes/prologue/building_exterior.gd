@@ -40,14 +40,13 @@ func _on_gate_opened(_p: Player) -> void:
 	gate_interact.enabled = false
 	gate_interact.set_highlighted(false)
 	gate_blocker.set_collision_layer_value(1, false)
-	# Subtle visual opening feedback
 	var flash: ColorRect = ColorRect.new()
-	flash.position = Vector2(246.0, 460.0)
-	flash.size = Vector2(68.0, 46.0)
+	flash.position = Vector2(730.0, 1384.0)
+	flash.size = Vector2(216.0, 134.0)
 	flash.color = Color(1.0, 0.96, 0.85, 0.35)
 	add_child(flash)
 	var tw: Tween = create_tween()
-	tw.tween_property(flash, "modulate:a", 0.0, 0.35)
+	tw.tween_property(flash, "modulate:a", 0.0, 0.38)
 	tw.tween_callback(flash.queue_free)
 
 

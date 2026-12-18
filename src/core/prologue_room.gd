@@ -4,26 +4,28 @@ extends Node2D
 const OBJECTIVE_HINT_SCENE: PackedScene = preload("res://src/ui/objective_hint.tscn")
 const VIGNETTE_SHADER: Shader = preload("res://shaders/atmosphere_vignette.gdshader")
 
-@export var room_bounds: Rect2i = Rect2i(0, 0, 480, 360)
+@export var room_bounds: Rect2i = Rect2i(0, 0, 1920, 1440)
 @export var ambient_audio: String = "morning"
 @export var footstep_surface: String = "wood"
-@export var player_base_scale: float = 1.0
+@export var player_base_scale: float = 2.0
 @export var use_perspective_scale: bool = false
-@export var perspective_y_min: float = 120.0
-@export var perspective_y_max: float = 480.0
-@export var perspective_scale_min: float = 0.72
-@export var perspective_scale_max: float = 1.25
+@export var perspective_y_min: float = 480.0
+@export var perspective_y_max: float = 2240.0
+@export var perspective_scale_min: float = 1.45
+@export var perspective_scale_max: float = 3.05
+@export var shadow_alpha: float = 0.88
 
 @export_group("Atmosphere")
 @export var vignette_color: Color = Color(0.05, 0.04, 0.09, 1.0)
-@export var vignette_intensity: float = 0.24
-@export var grade_tint: Color = Color(1.0, 0.96, 0.90, 0.05)
+@export var vignette_intensity: float = 0.22
+@export var grade_tint: Color = Color(1.0, 0.96, 0.90, 0.04)
 @export var top_darkness: float = 0.0
-@export var glow_intensity: float = 0.35
+@export var glow_intensity: float = 0.30
 
 var player: Player = null
 var camera: Camera2D = null
 var objective_hint: CanvasLayer = null
+var debug_overlay: DebugCollisionOverlay = null
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_setup_atmosphere_overlay()
 	_setup_objective_hint()
 	_setup_player_and_camera()
+	_setup_debug_overlay()
 	_on_room_ready()
 
 
@@ -48,7 +51,7 @@ func _setup_world_environment() -> void:
 	env.background_mode = Environment.BG_CANVAS
 	env.glow_enabled = true
 	env.glow_intensity = glow_intensity
-	env.glow_strength = 0.72
+	env.glow_strength = 0.68
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.08
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
@@ -80,6 +83,13 @@ func _setup_objective_hint() -> void:
 	add_child(objective_hint)
 
 
+func _setup_debug_overlay() -> void:
+	debug_overlay = DebugCollisionOverlay.new()
+	debug_overlay.name = "DebugCollisionOverlay"
+	add_child(debug_overlay)
+	debug_overlay.setup(self)
+
+
 func _setup_player_and_camera() -> void:
 	player = get_node_or_null("YSort/Player") as Player
 	if player == null:
@@ -94,8 +104,9 @@ func _setup_player_and_camera() -> void:
 	player.perspective_y_max = perspective_y_max
 	player.perspective_scale_min = perspective_scale_min
 	player.perspective_scale_max = perspective_scale_max
+	if player.composer != null:
+		player.composer.set_shadow_alpha(shadow_alpha)
 
-	# Place at requested SpawnPoint
 	var spawn_node: Marker2D = _find_spawn_point(SceneManager.pending_spawn_id)
 	if spawn_node != null:
 		player.global_position = spawn_node.global_position
@@ -103,39 +114,30 @@ func _setup_player_and_camera() -> void:
 		var facing: String = SceneManager.pending_facing if not SceneManager.pending_facing.is_empty() else meta_facing
 		player.set_facing_direction(facing)
 
-	# Configure smooth pixel-aligned Camera2D
+	# Full HD 1920x1080 smooth Camera2D that fills viewport with zero black bars!
 	camera = Camera2D.new()
 	camera.name = "RoomCamera"
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 8.0
+	camera.position_smoothing_speed = 7.5
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	player.add_child(camera)
 
-	# If room is narrower or shorter than 640x360 viewport, center camera neatly!
-	var vp_w: int = 640
-	var vp_h: int = 360
-	if room_bounds.size.x <= vp_w and room_bounds.size.y <= vp_h:
-		# Static centered frame for intimate 4:3 rooms (bedroom, entryway)
-		add_child(camera)
-		camera.global_position = Vector2(
-			float(room_bounds.position.x) + float(room_bounds.size.x) * 0.5,
-			float(room_bounds.position.y) + float(room_bounds.size.y) * 0.5
-		)
+	var vp_w: int = 1920
+	var vp_h: int = 1080
+	if room_bounds.size.x >= vp_w:
+		camera.limit_left = room_bounds.position.x
+		camera.limit_right = room_bounds.position.x + room_bounds.size.x
 	else:
-		player.add_child(camera)
-		if room_bounds.size.x > vp_w:
-			camera.limit_left = room_bounds.position.x
-			camera.limit_right = room_bounds.position.x + room_bounds.size.x
-		else:
-			var cx: int = room_bounds.position.x + room_bounds.size.x / 2
-			camera.limit_left = cx - vp_w / 2
-			camera.limit_right = cx + vp_w / 2
-		if room_bounds.size.y > vp_h:
-			camera.limit_top = room_bounds.position.y
-			camera.limit_bottom = room_bounds.position.y + room_bounds.size.y
-		else:
-			var cy: int = room_bounds.position.y + room_bounds.size.y / 2
-			camera.limit_top = cy - vp_h / 2
-			camera.limit_bottom = cy + vp_h / 2
+		var cx: int = room_bounds.position.x + room_bounds.size.x / 2
+		camera.limit_left = cx - vp_w / 2
+		camera.limit_right = cx + vp_w / 2
+	if room_bounds.size.y >= vp_h:
+		camera.limit_top = room_bounds.position.y
+		camera.limit_bottom = room_bounds.position.y + room_bounds.size.y
+	else:
+		var cy: int = room_bounds.position.y + room_bounds.size.y / 2
+		camera.limit_top = cy - vp_h / 2
+		camera.limit_bottom = cy + vp_h / 2
 
 	camera.make_current()
 
@@ -152,7 +154,7 @@ func _find_spawn_point(spawn_id: String) -> Marker2D:
 	return null
 
 
-func shake_camera(intensity: float = 4.0, duration: float = 0.45) -> void:
+func shake_camera(intensity: float = 10.0, duration: float = 0.45) -> void:
 	if camera == null:
 		return
 	var elapsed: float = 0.0

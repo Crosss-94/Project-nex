@@ -36,5 +36,6 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta * 4.5
-	badge.position.y = sin(_time) * 1.8
-	action_label.position.y = 10.0 + sin(_time) * 1.8
+	var bob: float = sin(_time) * 4.0
+	badge.position.y = bob
+	action_label.position.y = 26.0 + bob

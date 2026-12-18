@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="NEX"
-config/description="NEX - RPG 2D pixel art isekai (Vertical Slice: Prólogo)"
+config/description="NEX - RPG 2D pixel art isekai (Vertical Slice 1080p)"
 run/main_scene="res://scenes/title/title_screen.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
@@ -24,12 +24,11 @@ SceneManager="*res://src/autoload/scene_manager.gd"
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=360
+window/size/viewport_width=1920
+window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="viewport"
-window/stretch/scale_mode="integer"
+window/stretch/mode="canvas_items"
 
 [input]
 
@@ -75,6 +74,11 @@ sprint={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194325,"physical_keycode":4194325,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
 ]
 }
+debug_collisions={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194334,"physical_keycode":4194334,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+]
+}
 
 [layer_names]
 
@@ -84,7 +88,6 @@ sprint={
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
-environment/defaults/default_clear_color=Color(0.0392157, 0.0392157, 0.0627451, 1)
+environment/defaults/default_clear_color=Color(0.027451, 0.0313726, 0.054902, 1)
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true
