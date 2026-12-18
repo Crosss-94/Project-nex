@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/interact_prompt.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/prompt_e.png" id="2"]
+
+[node name="InteractPrompt" type="Node2D"]
+z_index = 40
+script = ExtResource("1")
+
+[node name="Badge" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2")
+
+[node name="ActionLabel" type="Label" parent="."]
+offset_left = -46.0
+offset_top = 10.0
+offset_right = 46.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Interactuar"
+horizontal_alignment = 1

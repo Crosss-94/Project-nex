@@ -1,0 +1,253 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/building_corridor.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environments/building_corridor_bg.png" id="2"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="3"]
+[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="4"]
+[ext_resource type="Script" path="res://src/interactables/interactable.gd" id="5"]
+[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/elevator_cabin.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/elevator_door_left.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/elevator_door_right.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/lights/led_strip_light.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="11"]
+
+[sub_resource type="RectangleShape2D" id="Rect_elevator"]
+size = Vector2(96, 28)
+
+[sub_resource type="RectangleShape2D" id="Rect_door_5f"]
+size = Vector2(36, 48)
+
+[sub_resource type="CircleShape2D" id="Circle_prop"]
+radius = 22.0
+
+[node name="BuildingCorridor" type="Node2D"]
+script = ExtResource("1")
+room_bounds = Rect2i(0, 0, 960, 360)
+ambient_audio = "morning"
+footstep_surface = "tile"
+player_base_scale = 2.0
+vignette_color = Color(0.08, 0.08, 0.1, 1)
+vignette_intensity = 0.16
+grade_tint = Color(1, 0.99, 0.96, 0.03)
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -4
+texture_filter = 1
+centered = false
+texture = ExtResource("2")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.95, 0.95, 0.96, 1)
+
+[node name="ElevatorVisuals" type="Node2D" parent="."]
+
+[node name="CabinInterior" type="Sprite2D" parent="ElevatorVisuals"]
+z_index = -3
+texture_filter = 1
+position = Vector2(434, 142)
+centered = false
+texture = ExtResource("7")
+
+[node name="CabinLight" type="PointLight2D" parent="ElevatorVisuals"]
+position = Vector2(480, 212)
+color = Color(1, 0.93, 0.78, 1)
+energy = 0.0
+texture = ExtResource("11")
+texture_scale = 0.9
+
+[node name="DoorClip" type="Control" parent="ElevatorVisuals"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 436.0
+offset_top = 144.0
+offset_right = 524.0
+offset_bottom = 287.0
+mouse_filter = 2
+
+[node name="DoorLeft" type="Sprite2D" parent="ElevatorVisuals/DoorClip"]
+texture_filter = 1
+centered = false
+texture = ExtResource("8")
+
+[node name="DoorRight" type="Sprite2D" parent="ElevatorVisuals/DoorClip"]
+texture_filter = 1
+position = Vector2(44, 0)
+centered = false
+texture = ExtResource("9")
+
+[node name="FloorDisplayBg" type="ColorRect" parent="ElevatorVisuals"]
+offset_left = 461.0
+offset_top = 109.0
+offset_right = 499.0
+offset_bottom = 123.0
+color = Color(0.11, 0.11, 0.14, 1)
+
+[node name="FloorLabel" type="Label" parent="ElevatorVisuals/FloorDisplayBg"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.2, 1)
+theme_override_font_sizes/font_size = 9
+text = "▲ 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CallButtonLED" type="ColorRect" parent="ElevatorVisuals"]
+visible = false
+offset_left = 542.0
+offset_top = 223.0
+offset_right = 546.0
+offset_bottom = 227.0
+color = Color(1, 0.65, 0.2, 1)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="TopWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 0, 960, 0, 960, 294, 0, 294)
+
+[node name="BottomWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 352, 960, 352, 960, 360, 0, 360)
+
+[node name="LeftWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 280, 62, 280, 36, 360, 0, 360)
+
+[node name="RightWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(898, 280, 960, 280, 960, 360, 924, 360)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="from_5f" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(856, 320)
+metadata/facing = "left"
+
+[node name="from_exterior" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(480, 314)
+metadata/facing = "down"
+
+[node name="YSort" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSort" instance=ExtResource("3")]
+position = Vector2(856, 320)
+
+[node name="DoorBack5F" type="Area2D" parent="YSort"]
+position = Vector2(890, 316)
+script = ExtResource("4")
+prompt_label = "Volver a casa (5F)"
+prompt_offset = Vector2(-28, -94)
+target_scene = "res://scenes/prologue/entryway.tscn"
+target_spawn_id = "from_corridor"
+target_facing = "left"
+transition_style = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorBack5F"]
+shape = SubResource("Rect_door_5f")
+
+[node name="OronaElevator" type="Area2D" parent="YSort"]
+position = Vector2(480, 296)
+script = ExtResource("5")
+prompt_label = "Ascensor ORONA"
+prompt_offset = Vector2(0, -104)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/OronaElevator"]
+shape = SubResource("Rect_elevator")
+
+[node name="ExtinguisherProp" type="Area2D" parent="YSort"]
+position = Vector2(398, 296)
+script = ExtResource("6")
+prompt_label = "Extintor"
+prompt_offset = Vector2(0, -76)
+dialogue_id = "corridor_extinguisher"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ExtinguisherProp"]
+shape = SubResource("Circle_prop")
+
+[node name="BinProp" type="Area2D" parent="YSort"]
+position = Vector2(560, 298)
+script = ExtResource("6")
+prompt_label = "Papelera"
+prompt_offset = Vector2(0, -56)
+dialogue_id = "corridor_bin"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/BinProp"]
+shape = SubResource("Circle_prop")
+
+[node name="Door5E" type="Area2D" parent="YSort"]
+position = Vector2(762, 296)
+script = ExtResource("6")
+prompt_label = "Puerta 5E"
+prompt_offset = Vector2(0, -86)
+dialogue_id = "corridor_neighbor"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/Door5E"]
+shape = SubResource("Circle_prop")
+
+[node name="Door5D" type="Area2D" parent="YSort"]
+position = Vector2(640, 296)
+script = ExtResource("6")
+prompt_label = "Puerta 5D"
+prompt_offset = Vector2(0, -86)
+dialogue_id = "corridor_neighbor"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/Door5D"]
+shape = SubResource("Circle_prop")
+
+[node name="Door5C" type="Area2D" parent="YSort"]
+position = Vector2(318, 296)
+script = ExtResource("6")
+prompt_label = "Puerta 5C"
+prompt_offset = Vector2(0, -86)
+dialogue_id = "corridor_neighbor"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/Door5C"]
+shape = SubResource("Circle_prop")
+
+[node name="Door5B" type="Area2D" parent="YSort"]
+position = Vector2(198, 296)
+script = ExtResource("6")
+prompt_label = "Puerta 5B"
+prompt_offset = Vector2(0, -86)
+dialogue_id = "corridor_neighbor"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/Door5B"]
+shape = SubResource("Circle_prop")
+
+[node name="Door5A" type="Area2D" parent="YSort"]
+position = Vector2(76, 316)
+script = ExtResource("6")
+prompt_label = "Puerta 5A"
+prompt_offset = Vector2(24, -86)
+dialogue_id = "corridor_neighbor"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/Door5A"]
+shape = SubResource("Circle_prop")
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="CeilingLEDLeft" type="PointLight2D" parent="Lighting"]
+position = Vector2(240, 74)
+color = Color(1, 0.94, 0.82, 1)
+energy = 0.45
+texture = ExtResource("10")
+texture_scale = 1.65
+
+[node name="CeilingLEDCenter" type="PointLight2D" parent="Lighting"]
+position = Vector2(480, 74)
+color = Color(1, 0.94, 0.82, 1)
+energy = 0.45
+texture = ExtResource("10")
+texture_scale = 1.65
+
+[node name="CeilingLEDRight" type="PointLight2D" parent="Lighting"]
+position = Vector2(720, 74)
+color = Color(1, 0.94, 0.82, 1)
+energy = 0.45
+texture = ExtResource("10")
+texture_scale = 1.65

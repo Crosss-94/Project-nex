@@ -1,0 +1,272 @@
+{
+  "bedroom_wakeup": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mmmgh... qué sueño más raro... ¿Un zorro blanco? ¿Cuatro torres...?"
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Agh, el despertador! ¡Son las 7:45 ya! Como no lo apague voy a despertar a todo el bloque."
+    }
+  ],
+  "bedroom_alarm_stop": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Uff, qué paz. Por fin es viernes... ¡y hoy sale el juego por fin!"
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Primero toca sobrevivir a 2.º de Bachillerato, y luego directo a la tienda de videojuegos. Venga, a vestirse y coger la mochila."
+    }
+  ],
+  "bedroom_alarm_done": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Las 7:45. Si me doy un poco de prisa llego de sobra al instituto."
+    }
+  ],
+  "bedroom_wardrobe_dress": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Listo! Pijama fuera y ropa puesta. Mucho mejor que ir al insti con pinta de haber salido de la cama."
+    }
+  ],
+  "bedroom_wardrobe_done": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El armario está ordenado... más o menos. Ya llevo la ropa que quería."
+    }
+  ],
+  "bedroom_backpack_take": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mochila a la espalda: apuntes de Historia, Matemáticas, el estuche... y espacio libre para la caja del juego esta tarde."
+    }
+  ],
+  "bedroom_door_need_alarm": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡No puedo irme dejando el despertador pitando así! Está encima del escritorio."
+    }
+  ],
+  "bedroom_door_need_dressed": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¿En pijama a 2.º de Bachillerato? Ni loco. Tengo que cambiarme en el armario primero."
+    }
+  ],
+  "bedroom_door_need_backpack": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Espera, que me dejo la mochila! Está al lado del escritorio."
+    }
+  ],
+  "bedroom_pc": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El PC con los ventiladores RGB a tope y la Nintendo Switch cargando en el escritorio. Esta noche cuando vuelva con el juego esto va a echar humo."
+    }
+  ],
+  "bedroom_bed": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mi fiel edredón de Dragon Ball Super. Cinco minutitos más... no, hoy no puedo dormirme."
+    }
+  ],
+  "bedroom_dumbbells": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Un par de mancuernas de 5 kg. Ya haré una serie cuando vuelva del instituto."
+    }
+  ],
+  "bedroom_stereo": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La cadena de música y los altavoces encima de la cómoda. Perfectos para poner la banda sonora a todo volumen."
+    }
+  ],
+  "bedroom_window": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Qué mañanita más despejada hace en Móstoles. Aunque en las noticias dijeron que para la noche venía tormenta eléctrica..."
+    }
+  ],
+  "bedroom_poster": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mi póster favorito. Cada vez que lo miro me entran ganas de empezar una buena aventura."
+    }
+  ],
+  "hallway_other_door": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mejor no hacer ruido ahí dentro. Voy directo hacia la entrada de casa."
+    }
+  ],
+  "hallway_dark_end": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El fondo del pasillo está a oscuras esta mañana. La puerta hacia el recibidor queda al otro lado, hacia abajo."
+    }
+  ],
+  "hallway_radiator": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El radiador todavía está tibio. Afuera seguro que refresca un poco a estas horas."
+    }
+  ],
+  "entryway_shoes_equip": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Bua, qué bien quedan mis {shoe_name}! Cómodas y limpias para patear Móstoles hoy."
+    }
+  ],
+  "entryway_shoes_done": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Ya llevo puestos mis {shoe_name}. El resto de zapatillas se quedan aquí ordenadas."
+    }
+  ],
+  "entryway_front_door_need_shoes": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Eh, que salgo al rellano en calcetines! Tengo que ponerme las zapatillas junto a la puerta del salón."
+    }
+  ],
+  "entryway_cat_tree": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El rascador del gato. Hoy se ha escondido en el salón echando la siesta mañanera."
+    }
+  ],
+  "entryway_console": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Llaves de casa en el bolsillo, abono transporte y el dinero ahorrado para el lanzamiento del juego. ¡Todo listo!"
+    }
+  ],
+  "entryway_living_room": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Las puertas de cristal del salón. Hoy no tengo tiempo para pararme a ver la tele."
+    }
+  ],
+  "entryway_closet": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El armario empotrado del recibidor. No hace falta abrigo grueso hoy."
+    }
+  ],
+  "entryway_left_door": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La cocina. Ya desayuné rápido antes, ahora toca salir antes de perder el ritmo."
+    }
+  ],
+  "corridor_neighbor": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Puerta cerrada y silencio total. Los vecinos de la 5.ª planta todavía deben de estar desayunando."
+    }
+  ],
+  "corridor_extinguisher": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Extintor de incendios en regla. Todo impecable en el rellano."
+    }
+  ],
+  "corridor_bin": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La papelera metálica junto al ascensor. Nada más que un par de folletos de publicidad."
+    }
+  ],
+  "corridor_elevator_call": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Genial, el ORONA ya estaba en la quinta planta! Bajando a la calle..."
+    }
+  ],
+  "exterior_arrival": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Qué gusto da el aire fresco de la urbanización por la mañana. Solo queda cruzar el patio y salir por la puerta peatonal."
+    }
+  ],
+  "exterior_booth": [
+    {
+      "speaker": "Conserje",
+      "voice": "npc",
+      "text": "¡Buenos días, {player_name}! Madrugando para el instituto, ¿eh? ¡Que tengas muy buen viernes!"
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Buenos días! Igualmente, ¡hasta la tarde!"
+    }
+  ],
+  "exterior_pitch": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La pista de fútbol de la urbanización. Cuántas tardes de pachanga nos hemos pegado aquí."
+    }
+  ],
+  "exterior_pool": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La piscina reluce con el sol de la mañana. Qué ganas de que llegue el verano tras la selectividad."
+    }
+  ],
+  "exterior_finale": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Por fin en la acera. El sol calienta la calle y Móstoles empieza a despertar."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Un último día de clase, luego a por el juego de lanzamiento... y esta noche a sumergirse en otro mundo."
+    },
+    {
+      "speaker": "???",
+      "voice": "spectral",
+      "text": "(...Muy por encima de las antenas, un pulso invisible recorre el cielo despejado...)"
+    }
+  ]
+}

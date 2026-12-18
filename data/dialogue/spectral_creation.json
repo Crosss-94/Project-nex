@@ -1,0 +1,36 @@
+{
+  "intro": [
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "...Silencio. ¿Percibes ese latido al otro lado de la oscuridad?"
+    },
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "Cuatro anclas sostienen un horizonte de veinticinco kilómetros... y en el centro, el Núcleo aún duerme bajo la forma de un zorro blanco."
+    },
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "Pronto, una chispa rasgará el cielo de tu mundo. Antes de que el velo ceda... dime cómo te llamas y muéstrame tu reflejo."
+    }
+  ],
+  "outro": [
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "Así que eres {player_name}... Un reflejo nítido. Incluso tus pasos guardan su propia marca."
+    },
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "No olvides quién eres cuando el relámpago alcance lo más alto de tu tejado."
+    },
+    {
+      "speaker": "Ente Espectral",
+      "voice": "spectral",
+      "text": "Ahora... despierta, {player_name}. Hoy es el día que llevabas tanto tiempo esperando."
+    }
+  ]
+}

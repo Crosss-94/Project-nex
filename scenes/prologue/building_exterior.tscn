@@ -1,0 +1,274 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/building_exterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environments/building_exterior_bg.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/environments/building_exterior_fg_booth.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/environments/building_exterior_fg_trees.png" id="4"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="5"]
+[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="6"]
+[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="7"]
+[ext_resource type="Script" path="res://src/interactables/interactable.gd" id="8"]
+[ext_resource type="Shader" path="res://shaders/sunbeams.gdshader" id="9"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="10"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sun_ext"]
+shader = ExtResource("9")
+shader_parameter/beam_color = Color(1, 0.96, 0.8, 0.16)
+shader_parameter/angle = 0.52
+shader_parameter/density = 6.5
+shader_parameter/speed = 0.28
+shader_parameter/softness = 0.65
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_pollen"]
+emission_shape = 3
+emission_box_extents = Vector3(400, 300, 1)
+direction = Vector3(0.5, 0.2, 0)
+spread = 45.0
+initial_velocity_min = 6.0
+initial_velocity_max = 16.0
+gravity = Vector3(0, 1.5, 0)
+scale_min = 1.0
+scale_max = 2.0
+color = Color(1, 0.98, 0.84, 0.45)
+
+[sub_resource type="RectangleShape2D" id="Rect_gate_block"]
+size = Vector2(82, 18)
+
+[sub_resource type="RectangleShape2D" id="Rect_finale"]
+size = Vector2(760, 26)
+
+[sub_resource type="CircleShape2D" id="Circle_prop"]
+radius = 24.0
+
+[node name="BuildingExterior" type="Node2D"]
+script = ExtResource("1")
+room_bounds = Rect2i(0, 0, 800, 600)
+ambient_audio = "morning"
+footstep_surface = "stone"
+player_base_scale = 0.78
+vignette_color = Color(0.06, 0.08, 0.12, 1)
+vignette_intensity = 0.16
+grade_tint = Color(1, 0.98, 0.92, 0.04)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false
+texture = ExtResource("2")
+
+[node name="PoolShimmer" type="ColorRect" parent="."]
+offset_left = 700.0
+offset_top = 36.0
+offset_right = 798.0
+offset_bottom = 98.0
+mouse_filter = 2
+color = Color(0.84, 0.97, 1, 0.1)
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.98, 0.97, 0.95, 1)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="LeftBuildingAndHedge" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 0, 410, 0, 344, 182, 286, 182, 286, 224, 332, 224, 240, 464, 240, 502, 0, 502)
+
+[node name="TopPlazaBoundary" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(390, 0, 800, 0, 800, 174, 626, 174, 520, 174, 500, 74, 412, 74)
+
+[node name="RightSideAndPitch" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(626, 174, 800, 174, 800, 502, 318, 502, 318, 460, 370, 456, 372, 390, 428, 250, 536, 250, 560, 214, 626, 214)
+
+[node name="ConciergeBoothBox" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(320, 394, 374, 394, 374, 462, 320, 462)
+
+[node name="RoadBottomBoundary" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 568, 800, 568, 800, 600, 0, 600)
+
+[node name="LeftSidewalkEnd" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 500, 12, 500, 12, 570, 0, 570)
+
+[node name="RightSidewalkEnd" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(788, 500, 800, 500, 800, 570, 788, 570)
+
+[node name="GateBlocker" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="GateShape" type="CollisionShape2D" parent="GateBlocker"]
+position = Vector2(278, 486)
+shape = SubResource("Rect_gate_block")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="from_portal" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(314, 204)
+metadata/facing = "down"
+
+[node name="YSort" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSort" instance=ExtResource("5")]
+position = Vector2(314, 204)
+
+[node name="PortalBack" type="Area2D" parent="YSort"]
+position = Vector2(304, 186)
+script = ExtResource("6")
+prompt_label = "Entrar al portal"
+prompt_offset = Vector2(0, -26)
+target_scene = "res://scenes/prologue/building_corridor.tscn"
+target_spawn_id = "from_exterior"
+target_facing = "down"
+transition_style = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/PortalBack"]
+shape = SubResource("Circle_prop")
+
+[node name="PedestrianGate" type="Area2D" parent="YSort"]
+position = Vector2(278, 468)
+script = ExtResource("8")
+prompt_label = "Abrir puerta peatonal"
+prompt_offset = Vector2(0, -28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/PedestrianGate"]
+shape = SubResource("Circle_prop")
+
+[node name="ConciergeBoothProp" type="Area2D" parent="YSort"]
+position = Vector2(316, 430)
+script = ExtResource("7")
+prompt_label = "Conserjería"
+prompt_offset = Vector2(18, -38)
+dialogue_id = "exterior_booth"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ConciergeBoothProp"]
+shape = SubResource("Circle_prop")
+
+[node name="FootballPitchProp" type="Area2D" parent="YSort"]
+position = Vector2(468, 250)
+script = ExtResource("7")
+prompt_label = "Pista de fútbol"
+dialogue_id = "exterior_pitch"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/FootballPitchProp"]
+shape = SubResource("Circle_prop")
+
+[node name="PoolOverlookProp" type="Area2D" parent="YSort"]
+position = Vector2(590, 198)
+script = ExtResource("7")
+prompt_label = "Zona piscina"
+dialogue_id = "exterior_pool"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/PoolOverlookProp"]
+shape = SubResource("Circle_prop")
+
+[node name="ForegroundBoothRoof" type="Sprite2D" parent="."]
+z_index = 14
+texture_filter = 1
+position = Vector2(318, 382)
+centered = false
+texture = ExtResource("3")
+
+[node name="ForegroundStreetTrees" type="Sprite2D" parent="."]
+z_index = 14
+texture_filter = 1
+position = Vector2(0, 454)
+centered = false
+texture = ExtResource("4")
+
+[node name="FinaleTrigger" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinaleTrigger"]
+position = Vector2(400, 536)
+shape = SubResource("Rect_finale")
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="MorningSunLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(380, 140)
+color = Color(1, 0.96, 0.84, 1)
+energy = 0.25
+texture = ExtResource("10")
+texture_scale = 3.6
+
+[node name="SunbeamsExterior" type="ColorRect" parent="Lighting"]
+z_index = 18
+offset_right = 800.0
+offset_bottom = 600.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_sun_ext")
+
+[node name="SunPollen" type="GPUParticles2D" parent="Lighting"]
+z_index = 19
+position = Vector2(400, 300)
+amount = 36
+process_material = SubResource("ParticleProcessMaterial_pollen")
+lifetime = 5.5
+
+[node name="FinaleOverlay" type="CanvasLayer" parent="."]
+layer = 70
+visible = false
+
+[node name="Dim" type="ColorRect" parent="FinaleOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.07, 0.62)
+
+[node name="Center" type="CenterContainer" parent="FinaleOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="FinaleOverlay/Center"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="FinaleOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="FinaleOverlay/Center/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="FinaleOverlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "NEX · Vertical Slice Completado"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="FinaleOverlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Has salido de tu urbanización en Móstoles listo para tu último día antes de que la tormenta cambie tu destino.
+
+Próximamente: el instituto, la tienda de videojuegos y el despertar en Isla A1."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="FinaleOverlay/Center/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnExplore" type="Button" parent="FinaleOverlay/Center/Card/Margin/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Seguir explorando"
+
+[node name="BtnTitle" type="Button" parent="FinaleOverlay/Center/Card/Margin/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "Volver al título"

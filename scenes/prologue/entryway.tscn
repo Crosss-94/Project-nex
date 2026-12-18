@@ -1,0 +1,191 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/entryway.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environments/entryway_bg.png" id="2"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="3"]
+[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="4"]
+[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/nike_dunk_pair.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="7"]
+
+[sub_resource type="RectangleShape2D" id="Rect_top_door"]
+size = Vector2(56, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_front_door"]
+size = Vector2(28, 62)
+
+[sub_resource type="RectangleShape2D" id="Rect_cat_tree"]
+size = Vector2(60, 56)
+
+[sub_resource type="RectangleShape2D" id="Rect_console"]
+size = Vector2(96, 44)
+
+[sub_resource type="CircleShape2D" id="Circle_prop"]
+radius = 20.0
+
+[node name="Entryway" type="Node2D"]
+script = ExtResource("1")
+room_bounds = Rect2i(0, 0, 480, 360)
+ambient_audio = "morning"
+footstep_surface = "wood"
+player_base_scale = 1.08
+vignette_color = Color(0.08, 0.06, 0.05, 1)
+vignette_intensity = 0.22
+grade_tint = Color(1, 0.96, 0.89, 0.05)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false
+texture = ExtResource("2")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.94, 0.92, 0.89, 1)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="TopWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 0, 480, 0, 480, 144, 0, 144)
+
+[node name="LeftWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 140, 140, 140, 118, 360, 0, 360)
+
+[node name="RightWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(372, 140, 480, 140, 480, 360, 392, 360)
+
+[node name="BottomWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(100, 326, 410, 326, 410, 360, 100, 360)
+
+[node name="CatTreeBlock" type="CollisionShape2D" parent="Collisions"]
+position = Vector2(138, 300)
+shape = SubResource("Rect_cat_tree")
+
+[node name="ConsoleBlock" type="CollisionShape2D" parent="Collisions"]
+position = Vector2(328, 314)
+shape = SubResource("Rect_console")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="from_hallway" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(182, 166)
+metadata/facing = "down"
+
+[node name="from_corridor" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(354, 198)
+metadata/facing = "left"
+
+[node name="YSort" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSort" instance=ExtResource("3")]
+position = Vector2(182, 166)
+
+[node name="ShoesProp" type="Area2D" parent="YSort"]
+position = Vector2(252, 312)
+script = ExtResource("5")
+prompt_label = "Ponerse zapatillas"
+prompt_offset = Vector2(0, -28)
+sets_flag = "has_shoes"
+dialogue_before_id = "entryway_shoes_equip"
+dialogue_after_id = "entryway_shoes_done"
+sfx_action = "shoes"
+label_after_flag = "Zapatillas"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ShoesProp"]
+shape = SubResource("Circle_prop")
+
+[node name="CustomDunkPair" type="Sprite2D" parent="YSort/ShoesProp"]
+z_index = -1
+texture_filter = 1
+position = Vector2(3, 1)
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("6")
+
+[node name="DoorToHallway" type="Area2D" parent="YSort"]
+position = Vector2(182, 146)
+script = ExtResource("4")
+prompt_label = "Pasillo de casa"
+prompt_offset = Vector2(0, -24)
+target_scene = "res://scenes/prologue/hallway.tscn"
+target_spawn_id = "from_entryway"
+target_facing = "up"
+transition_style = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorToHallway"]
+shape = SubResource("Rect_top_door")
+
+[node name="FrontDoor5F" type="Area2D" parent="YSort"]
+position = Vector2(378, 194)
+script = ExtResource("4")
+prompt_label = "Salir al rellano"
+prompt_offset = Vector2(-14, -34)
+target_scene = "res://scenes/prologue/building_corridor.tscn"
+target_spawn_id = "from_5f"
+target_facing = "left"
+transition_style = 0
+require_shoes = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/FrontDoor5F"]
+shape = SubResource("Rect_front_door")
+
+[node name="CatTreeProp" type="Area2D" parent="YSort"]
+position = Vector2(158, 282)
+script = ExtResource("5")
+prompt_label = "Rascador"
+dialogue_id = "entryway_cat_tree"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/CatTreeProp"]
+shape = SubResource("Circle_prop")
+
+[node name="ConsoleProp" type="Area2D" parent="YSort"]
+position = Vector2(316, 290)
+script = ExtResource("5")
+prompt_label = "Llaves y consola"
+dialogue_id = "entryway_console"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ConsoleProp"]
+shape = SubResource("Circle_prop")
+
+[node name="LivingRoomProp" type="Area2D" parent="YSort"]
+position = Vector2(204, 318)
+script = ExtResource("5")
+prompt_label = "Salón"
+dialogue_id = "entryway_living_room"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/LivingRoomProp"]
+shape = SubResource("Circle_prop")
+
+[node name="ClosetProp" type="Area2D" parent="YSort"]
+position = Vector2(298, 148)
+script = ExtResource("5")
+prompt_label = "Armario entrada"
+dialogue_id = "entryway_closet"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ClosetProp"]
+shape = SubResource("Circle_prop")
+
+[node name="LeftDoorProp" type="Area2D" parent="YSort"]
+position = Vector2(130, 198)
+script = ExtResource("5")
+prompt_label = "Cocina"
+dialogue_id = "entryway_left_door"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/LeftDoorProp"]
+shape = SubResource("Circle_prop")
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="WarmFoyerLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(256, 210)
+color = Color(1, 0.94, 0.84, 1)
+energy = 0.42
+texture = ExtResource("7")
+texture_scale = 2.0
+
+[node name="IntercomLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(422, 144)
+color = Color(0.42, 0.78, 1, 1)
+energy = 0.4
+texture = ExtResource("7")
+texture_scale = 0.35

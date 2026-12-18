@@ -1,0 +1,315 @@
+extends Node
+
+# Self-contained procedural AudioStreamWAV synthesizer for NEX.
+# Generates clean retro-modern JRPG SFX & ambient beds at runtime.
+
+const SAMPLE_RATE: int = 22050
+
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _alarm_player: AudioStreamPlayer = null
+var _ambient_player: AudioStreamPlayer = null
+var _streams: Dictionary = {}
+var _current_ambient: String = ""
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	for _i in range(8):
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = "Master"
+		add_child(p)
+		_sfx_pool.append(p)
+
+	_alarm_player = AudioStreamPlayer.new()
+	_alarm_player.volume_db = -8.0
+	add_child(_alarm_player)
+
+	_ambient_player = AudioStreamPlayer.new()
+	_ambient_player.volume_db = -20.0
+	add_child(_ambient_player)
+
+	_build_all_sounds()
+
+
+func _build_all_sounds() -> void:
+	_streams["ui_hover"] = _make_tone(640.0, 740.0, 0.045, 0.22, "sine")
+	_streams["ui_confirm"] = _make_chord([523.25, 659.25, 783.99], 0.14, 0.26)
+	_streams["ui_cancel"] = _make_tone(360.0, 220.0, 0.09, 0.24, "triangle")
+	_streams["arcane_swell"] = _make_arcane_swell()
+	_streams["voice_player"] = _make_tone(460.0, 510.0, 0.032, 0.16, "triangle")
+	_streams["voice_spectral"] = _make_chord([293.66, 440.0, 587.33], 0.065, 0.14)
+	_streams["voice_npc"] = _make_tone(340.0, 380.0, 0.035, 0.16, "sine")
+	_streams["step_wood"] = _make_noise_perc(0.055, 0.22, 0.62)
+	_streams["step_tile"] = _make_noise_perc(0.040, 0.20, 0.88)
+	_streams["step_stone"] = _make_noise_perc(0.050, 0.24, 0.72)
+	_streams["door_open"] = _make_door_sfx()
+	_streams["cloth_rustle"] = _make_noise_perc(0.18, 0.18, 0.45)
+	_streams["backpack_zip"] = _make_tone(500.0, 1250.0, 0.14, 0.18, "saw")
+	_streams["shoes_equip"] = _make_chord([392.0, 523.25], 0.12, 0.24)
+	_streams["elevator_beep"] = _make_tone(1046.5, 1046.5, 0.08, 0.24, "sine")
+	_streams["elevator_doors"] = _make_noise_perc(0.45, 0.15, 0.28)
+	_streams["elevator_hum"] = _make_tone(92.0, 88.0, 1.0, 0.12, "triangle")
+	_streams["elevator_ding"] = _make_chord([880.0, 1318.5, 1760.0], 0.55, 0.26)
+	_streams["alarm_loop"] = _make_alarm_loop()
+	_streams["ambient_void"] = _make_ambient_pad([110.0, 164.81, 220.0, 329.63], 2.5, 0.11)
+	_streams["ambient_morning"] = _make_ambient_pad([196.0, 246.94, 293.66], 2.5, 0.06)
+
+
+func _pcm_to_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in range(samples.size()):
+		var v: int = clampi(int(round(samples[i] * 32767.0)), -32768, 32767)
+		bytes.encode_s16(i * 2, v)
+	wav.data = bytes
+	if loop:
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = samples.size()
+	return wav
+
+
+func _make_tone(freq_start: float, freq_end: float, duration: float, amp: float, shape: String) -> AudioStreamWAV:
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var phase: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / maxf(float(count - 1), 1.0)
+		var freq: float = lerpf(freq_start, freq_end, t)
+		phase += TAU * freq / float(SAMPLE_RATE)
+		var env: float = minf(t * 14.0, 1.0) * pow(1.0 - t, 1.3)
+		var s: float = 0.0
+		match shape:
+			"triangle":
+				s = asin(sin(phase)) * (2.0 / PI)
+			"saw":
+				s = 2.0 * (fmod(phase / TAU, 1.0)) - 1.0
+			_:
+				s = sin(phase)
+		buf[i] = s * env * amp
+	return _pcm_to_wav(buf)
+
+
+func _make_chord(freqs: Array, duration: float, amp: float) -> AudioStreamWAV:
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var inv_n: float = 1.0 / maxf(float(freqs.size()), 1.0)
+	for i in range(count):
+		var t: float = float(i) / maxf(float(count - 1), 1.0)
+		var env: float = minf(t * 18.0, 1.0) * pow(1.0 - t, 1.8)
+		var sum: float = 0.0
+		for f in freqs:
+			sum += sin(TAU * float(f) * (float(i) / float(SAMPLE_RATE)))
+		buf[i] = sum * inv_n * env * amp
+	return _pcm_to_wav(buf)
+
+
+func _make_noise_perc(duration: float, amp: float, brightness: float) -> AudioStreamWAV:
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var prev: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / maxf(float(count - 1), 1.0)
+		var env: float = minf(t * 30.0, 1.0) * pow(1.0 - t, 2.2)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, n, brightness)
+		buf[i] = prev * env * amp
+	return _pcm_to_wav(buf)
+
+
+func _make_door_sfx() -> AudioStreamWAV:
+	var duration: float = 0.22
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var prev: float = 0.0
+	for i in range(count):
+		var t: float = float(i) / maxf(float(count - 1), 1.0)
+		var click: float = sin(TAU * 180.0 * (float(i) / float(SAMPLE_RATE))) * exp(-t * 28.0) * 0.4
+		var creak: float = sin(TAU * lerpf(210.0, 150.0, t) * (float(i) / float(SAMPLE_RATE))) * pow(1.0 - t, 1.5) * 0.14
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, n, 0.35)
+		buf[i] = (click + creak + prev * exp(-t * 14.0) * 0.15) * 0.65
+	return _pcm_to_wav(buf)
+
+
+func _make_arcane_swell() -> AudioStreamWAV:
+	var duration: float = 1.15
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var freqs: Array[float] = [220.0, 329.63, 440.0, 659.25, 880.0]
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = float(i) / maxf(float(count - 1), 1.0)
+		var env: float = sin(t * PI) * pow(1.0 - t * 0.35, 1.1)
+		var sum: float = 0.0
+		for idx in range(freqs.size()):
+			var f: float = freqs[idx] * (1.0 + 0.015 * sin(sec * 5.0 + float(idx)))
+			sum += sin(TAU * f * sec) / float(freqs.size())
+		buf[i] = sum * env * 0.28
+	return _pcm_to_wav(buf)
+
+
+func _make_alarm_loop() -> AudioStreamWAV:
+	# Authentic digital bedside alarm: 4 sharp beeps + brief pause (1.0s loop)
+	var duration: float = 1.0
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var beep_on: bool = (
+			(sec >= 0.02 and sec < 0.11) or
+			(sec >= 0.15 and sec < 0.24) or
+			(sec >= 0.28 and sec < 0.37) or
+			(sec >= 0.41 and sec < 0.50)
+		)
+		if beep_on:
+			var sq: float = 1.0 if sin(TAU * 1760.0 * sec) >= 0.0 else -1.0
+			var tone: float = sin(TAU * 1760.0 * sec) * 0.65 + sq * 0.35
+			buf[i] = tone * 0.22
+		else:
+			buf[i] = 0.0
+	return _pcm_to_wav(buf, true)
+
+
+func _make_ambient_pad(freqs: Array, duration: float, amp: float) -> AudioStreamWAV:
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var sum: float = 0.0
+		for f in freqs:
+			# Snap frequency to loop period for seamless zero-click loop
+			var cycles: float = round(float(f) * duration)
+			var exact_f: float = cycles / duration
+			sum += sin(TAU * exact_f * sec)
+		buf[i] = (sum / maxf(float(freqs.size()), 1.0)) * amp
+	return _pcm_to_wav(buf, true)
+
+
+func _play_sfx(key: String, volume_db: float = -4.0, pitch_scale: float = 1.0) -> void:
+	if not _streams.has(key):
+		return
+	for p in _sfx_pool:
+		if not p.playing:
+			p.stream = _streams[key]
+			p.volume_db = volume_db
+			p.pitch_scale = pitch_scale
+			p.play()
+			return
+	# Fallback reuse first player
+	var first: AudioStreamPlayer = _sfx_pool[0]
+	first.stream = _streams[key]
+	first.volume_db = volume_db
+	first.pitch_scale = pitch_scale
+	first.play()
+
+
+func play_ui_hover() -> void:
+	_play_sfx("ui_hover", -10.0, _rng.randf_range(0.97, 1.03))
+
+
+func play_ui_confirm() -> void:
+	_play_sfx("ui_confirm", -6.0, 1.0)
+
+
+func play_ui_cancel() -> void:
+	_play_sfx("ui_cancel", -7.0, 1.0)
+
+
+func play_arcane_swell() -> void:
+	_play_sfx("arcane_swell", -3.0, 1.0)
+
+
+func play_voice_blip(voice_type: String = "player") -> void:
+	match voice_type:
+		"spectral":
+			_play_sfx("voice_spectral", -10.0, _rng.randf_range(0.92, 1.08))
+		"npc":
+			_play_sfx("voice_npc", -9.0, _rng.randf_range(0.94, 1.06))
+		_:
+			_play_sfx("voice_player", -10.0, _rng.randf_range(0.95, 1.07))
+
+
+func play_footstep(surface: String = "wood") -> void:
+	var key: String = "step_wood"
+	match surface:
+		"tile":
+			key = "step_tile"
+		"stone":
+			key = "step_stone"
+		_:
+			key = "step_wood"
+	_play_sfx(key, -11.0, _rng.randf_range(0.88, 1.14))
+
+
+func play_door_open() -> void:
+	_play_sfx("door_open", -4.0, _rng.randf_range(0.95, 1.05))
+
+
+func play_cloth_rustle() -> void:
+	_play_sfx("cloth_rustle", -5.0, 1.0)
+
+
+func play_backpack_zip() -> void:
+	_play_sfx("backpack_zip", -6.0, 1.0)
+
+
+func play_shoes_equip() -> void:
+	_play_sfx("shoes_equip", -5.0, 1.0)
+
+
+func play_elevator_beep() -> void:
+	_play_sfx("elevator_beep", -6.0, 1.0)
+
+
+func play_elevator_doors() -> void:
+	_play_sfx("elevator_doors", -7.0, 1.0)
+
+
+func play_elevator_hum() -> void:
+	_play_sfx("elevator_hum", -9.0, 1.0)
+
+
+func play_elevator_ding() -> void:
+	_play_sfx("elevator_ding", -4.0, 1.0)
+
+
+func start_alarm_loop() -> void:
+	if _alarm_player == null or not _streams.has("alarm_loop"):
+		return
+	if _alarm_player.playing:
+		return
+	_alarm_player.stream = _streams["alarm_loop"]
+	_alarm_player.volume_db = -9.0
+	_alarm_player.play()
+
+
+func stop_alarm_loop() -> void:
+	if _alarm_player != null and _alarm_player.playing:
+		_alarm_player.stop()
+
+
+func set_ambient(mode: String) -> void:
+	if mode == _current_ambient:
+		return
+	_current_ambient = mode
+	if mode == "none" or mode.is_empty():
+		_ambient_player.stop()
+		return
+	var key: String = "ambient_void" if mode == "void" else "ambient_morning"
+	if _streams.has(key):
+		_ambient_player.stream = _streams[key]
+		_ambient_player.volume_db = -18.0 if mode == "void" else -22.0
+		_ambient_player.play()

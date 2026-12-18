@@ -1,0 +1,157 @@
+{
+  "suggested_names": ["Álex", "Lucía", "Hugo", "Nora", "Dani", "Sofía", "Mateo", "Alba"],
+  "genders": [
+    {"id": "male", "label": "Masculino"},
+    {"id": "female", "label": "Femenino"},
+    {"id": "neutral", "label": "Neutro"}
+  ],
+  "skin_tones": [
+    {"id": "porcelain", "label": "Marfil", "hex": "#FCE2D0"},
+    {"id": "fair", "label": "Clara", "hex": "#F4C9A8"},
+    {"id": "warm_beige", "label": "Trigueña", "hex": "#E2AC84"},
+    {"id": "olive", "label": "Mediterránea", "hex": "#C98D64"},
+    {"id": "bronze", "label": "Bronceada", "hex": "#9E6443"},
+    {"id": "deep", "label": "Ébano", "hex": "#683E2B"}
+  ],
+  "face_styles": [
+    {"id": "expressive", "label": "Expresiva"},
+    {"id": "serene", "label": "Serena"},
+    {"id": "determined", "label": "Decidida"}
+  ],
+  "eye_styles": [
+    {"id": "classic", "label": "Clásicos"},
+    {"id": "sharp", "label": "Afilados"},
+    {"id": "bright", "label": "Luminosos"}
+  ],
+  "eye_colors": [
+    {"id": "chestnut", "label": "Castaño", "hex": "#6E4226"},
+    {"id": "ocean", "label": "Azul Marino", "hex": "#2E78C8"},
+    {"id": "emerald", "label": "Verde Esmeralda", "hex": "#2E9966"},
+    {"id": "amber", "label": "Ámbar", "hex": "#C88C28"},
+    {"id": "obsidian", "label": "Carbón", "hex": "#2C2E3A"},
+    {"id": "violet", "label": "Amatista", "hex": "#7D52CC"},
+    {"id": "cyan", "label": "Cian Arcano", "hex": "#34B8E8"},
+    {"id": "hazel", "label": "Avellana", "hex": "#8B6E3C"}
+  ],
+  "hair_styles": [
+    {"id": "messy_short", "label": "Corto despeinado"},
+    {"id": "anime_bangs", "label": "Flequillo largo"},
+    {"id": "medium_flow", "label": "Media melena"},
+    {"id": "high_ponytail", "label": "Coleta alta"},
+    {"id": "curly_short", "label": "Rizado urbano"},
+    {"id": "long_straight", "label": "Largo liso"}
+  ],
+  "hair_colors": [
+    {"id": "jet_black", "label": "Negro azabache", "hex": "#222430"},
+    {"id": "dark_brown", "label": "Castaño oscuro", "hex": "#4A3224"},
+    {"id": "warm_brown", "label": "Castaño cálido", "hex": "#7C4F32"},
+    {"id": "golden_blonde", "label": "Rubio dorado", "hex": "#D8B05C"},
+    {"id": "copper", "label": "Cobrizo", "hex": "#B44E2D"},
+    {"id": "silver", "label": "Plata ceniza", "hex": "#BCC6D8"},
+    {"id": "midnight_blue", "label": "Azul medianoche", "hex": "#2B4A8A"},
+    {"id": "crimson", "label": "Carmesí", "hex": "#9E2A3B"},
+    {"id": "lavender", "label": "Lavanda", "hex": "#8A6BB8"},
+    {"id": "forest", "label": "Verde musgo", "hex": "#336B52"}
+  ],
+  "tops": [
+    {"id": "hoodie", "label": "Sudadera con capucha"},
+    {"id": "tshirt", "label": "Camiseta básica"},
+    {"id": "bomber", "label": "Chaqueta bomber"},
+    {"id": "urban_polo", "label": "Polo urbano"},
+    {"id": "nex_tee", "label": "Camiseta NEX"}
+  ],
+  "top_colors": [
+    {"id": "navy", "label": "Azul marino", "hex": "#2D426E"},
+    {"id": "charcoal", "label": "Gris grafito", "hex": "#343946"},
+    {"id": "cream", "label": "Blanco roto", "hex": "#E6E4DC"},
+    {"id": "crimson", "label": "Rojo vino", "hex": "#9C2E3C"},
+    {"id": "olive", "label": "Verde oliva", "hex": "#4A6648"},
+    {"id": "cobalt", "label": "Azul cobalto", "hex": "#2E64B8"},
+    {"id": "mustard", "label": "Mostaza", "hex": "#C89232"},
+    {"id": "plum", "label": "Ciruela", "hex": "#5C3A70"},
+    {"id": "teal", "label": "Turquesa oscuro", "hex": "#2A7278"},
+    {"id": "terracotta", "label": "Terracota", "hex": "#B65B3E"}
+  ],
+  "bottoms": [
+    {"id": "jeans", "label": "Vaqueros"},
+    {"id": "joggers", "label": "Joggers urbanos"},
+    {"id": "cargo", "label": "Pantalón cargo"},
+    {"id": "shorts", "label": "Shorts deportivos"}
+  ],
+  "bottom_colors": [
+    {"id": "denim", "label": "Denim clásico", "hex": "#3A547C"},
+    {"id": "black", "label": "Negro mate", "hex": "#262832"},
+    {"id": "khaki", "label": "Caqui", "hex": "#8E7F60"},
+    {"id": "slate", "label": "Gris pizarra", "hex": "#525866"},
+    {"id": "olive", "label": "Verde militar", "hex": "#455440"},
+    {"id": "stone", "label": "Piedra", "hex": "#B2ADA2"}
+  ],
+  "backpack_colors": [
+    {"id": "slate_blue", "label": "Azul acero", "hex": "#365688"},
+    {"id": "onyx", "label": "Negro ónix", "hex": "#2E313C"},
+    {"id": "burgundy", "label": "Burdeos", "hex": "#842C3E"},
+    {"id": "sage", "label": "Verde salvia", "hex": "#4D725B"},
+    {"id": "ochre", "label": "Ocre", "hex": "#B88438"}
+  ],
+  "shoes": [
+    {"id": "nike_dunk", "label": "Nike Dunk Low", "custom_zones": true},
+    {"id": "urban_runner", "label": "Zapatillas Runner", "custom_zones": false},
+    {"id": "canvas_high", "label": "Lona Alta", "custom_zones": false},
+    {"id": "retro_skate", "label": "Retro Skate", "custom_zones": false}
+  ],
+  "shoe_colors": [
+    {"id": "white", "label": "Blanco", "hex": "#F2F4F8"},
+    {"id": "black", "label": "Negro", "hex": "#1E2028"},
+    {"id": "kentucky", "label": "Azul Royal", "hex": "#1E56C4"},
+    {"id": "chicago", "label": "Rojo Chicago", "hex": "#C82430"},
+    {"id": "syracuse", "label": "Naranja Syracuse", "hex": "#DE6620"},
+    {"id": "michigan", "label": "Amarillo Maíz", "hex": "#E2B428"},
+    {"id": "forest", "label": "Verde Bosque", "hex": "#226444"},
+    {"id": "grey_fog", "label": "Gris Niebla", "hex": "#9CA4B2"},
+    {"id": "nex_cyan", "label": "Cian NEX", "hex": "#30C4F0"},
+    {"id": "violet", "label": "Violeta Arcano", "hex": "#6E42C4"},
+    {"id": "gum", "label": "Suela Caramelo", "hex": "#9A6C42"}
+  ],
+  "nike_dunk_presets": [
+    {
+      "id": "panda",
+      "label": "Panda",
+      "base": "#F2F4F8",
+      "overlay": "#1E2028",
+      "swoosh": "#1E2028",
+      "sole": "#1E2028"
+    },
+    {
+      "id": "kentucky",
+      "label": "Kentucky",
+      "base": "#F2F4F8",
+      "overlay": "#1E56C4",
+      "swoosh": "#1E56C4",
+      "sole": "#1E56C4"
+    },
+    {
+      "id": "chicago",
+      "label": "Chicago",
+      "base": "#F2F4F8",
+      "overlay": "#C82430",
+      "swoosh": "#1E2028",
+      "sole": "#C82430"
+    },
+    {
+      "id": "syracuse",
+      "label": "Syracuse",
+      "base": "#F2F4F8",
+      "overlay": "#DE6620",
+      "swoosh": "#DE6620",
+      "sole": "#DE6620"
+    },
+    {
+      "id": "nex_arcane",
+      "label": "NEX Arcano",
+      "base": "#1E2028",
+      "overlay": "#6E42C4",
+      "swoosh": "#30C4F0",
+      "sole": "#30C4F0"
+    }
+  ]
+}
