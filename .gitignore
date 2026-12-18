@@ -1,0 +1,16 @@
+# Caché y archivos temporales de Godot 4
+.godot/
+*.translation
+
+# Exportaciones / builds
+build/
+export/
+*.x86_64
+*.exe
+*.pck
+
+# Enlace simbólico local a Obsidian (si lo creas)
+docs/lore
+
+# Editor
+.vscode/
