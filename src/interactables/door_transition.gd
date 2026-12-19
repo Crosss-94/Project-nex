@@ -40,7 +40,7 @@ func interact(player: Player) -> void:
 		return
 	if require_backpack and not GameState.has_backpack:
 		AudioManager.play_ui_cancel()
-		DialogueManager.start_dialogue("bedroom_door_need_backpack")
+		DialogueManager.start_dialogue("entryway_front_door_need_backpack")
 		return
 	if require_shoes and not GameState.has_shoes:
 		AudioManager.play_ui_cancel()

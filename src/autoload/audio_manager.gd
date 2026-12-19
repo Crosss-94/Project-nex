@@ -40,6 +40,13 @@ func _build_all_sounds() -> void:
 	_streams["voice_player"] = _make_tone(460.0, 510.0, 0.032, 0.16, "triangle")
 	_streams["voice_spectral"] = _make_chord([293.66, 440.0, 587.33], 0.065, 0.14)
 	_streams["voice_npc"] = _make_tone(340.0, 380.0, 0.035, 0.16, "sine")
+	_streams["voice_shout"] = _make_tone(290.0, 420.0, 0.045, 0.24, "saw")
+	_streams["door_knock"] = _make_door_knock_sfx()
+	_streams["gate_creak"] = _make_gate_creak_sfx()
+	_streams["heavy_steps_slam"] = _make_heavy_steps_slam_sfx()
+	_streams["gunshot_wood"] = _make_gunshot_wood_sfx()
+	_streams["body_thud"] = _make_body_thud_sfx()
+	_streams["game_over_sting"] = _make_chord([146.83, 174.61, 220.0, 261.63], 1.35, 0.28)
 	_streams["step_wood"] = _make_noise_perc(0.055, 0.22, 0.62)
 	_streams["step_tile"] = _make_noise_perc(0.040, 0.20, 0.88)
 	_streams["step_stone"] = _make_noise_perc(0.050, 0.24, 0.72)
@@ -141,6 +148,96 @@ func _make_door_sfx() -> AudioStreamWAV:
 	return _pcm_to_wav(buf)
 
 
+func _make_door_knock_sfx() -> AudioStreamWAV:
+	var duration: float = 0.28
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var hit1: float = sin(TAU * 135.0 * sec) * exp(-sec * 34.0)
+		var hit2: float = 0.0
+		if sec > 0.11:
+			var s2: float = sec - 0.11
+			hit2 = sin(TAU * 145.0 * s2) * exp(-s2 * 30.0) * 0.85
+		buf[i] = clampf((hit1 + hit2) * 0.55, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_gate_creak_sfx() -> AudioStreamWAV:
+	# Intercom buzzer click + metallic pedestrian gate hinge creak!
+	var duration: float = 0.55
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var phase: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = sec / duration
+		var buzz: float = 0.0
+		if sec < 0.14:
+			buzz = (1.0 if sin(TAU * 190.0 * sec) >= 0.0 else -1.0) * 0.16 * (1.0 - sec / 0.14)
+		var creak_freq: float = lerpf(420.0, 610.0, sin(t * PI)) + sin(sec * 28.0) * 18.0
+		phase += TAU * creak_freq / float(SAMPLE_RATE)
+		var creak_env: float = smoothstep(0.10, 0.22, t) * (1.0 - smoothstep(0.70, 1.0, t))
+		var creak: float = sin(phase) * 0.14 * creak_env
+		buf[i] = clampf(buzz + creak, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_heavy_steps_slam_sfx() -> AudioStreamWAV:
+	var duration: float = 0.72
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var s: float = 0.0
+		for t0 in [0.04, 0.20, 0.36]:
+			if sec >= t0:
+				var dt: float = sec - t0
+				s += sin(TAU * 95.0 * dt) * exp(-dt * 26.0) * 0.48
+		if sec >= 0.50:
+			var dt: float = sec - 0.50
+			var n: float = _rng.randf_range(-1.0, 1.0)
+			s += (sin(TAU * 72.0 * dt) * 0.75 + n * 0.35) * exp(-dt * 14.0) * 0.85
+		buf[i] = clampf(s, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_gunshot_wood_sfx() -> AudioStreamWAV:
+	# Dramatic stylized gunshot blast + wood door splintering crack!
+	var duration: float = 0.65
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var lp: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		var bang: float = n * exp(-sec * 16.0) * 0.95
+		var sub: float = sin(TAU * lerpf(160.0, 42.0, minf(sec * 5.0, 1.0)) * sec) * exp(-sec * 11.0) * 0.85
+		lp = lerpf(lp, n, 0.55)
+		var splinter: float = 0.0
+		if sec >= 0.04 and sec <= 0.36:
+			splinter = lp * exp(-(sec - 0.04) * 14.0) * (0.5 + 0.5 * sin(sec * 180.0)) * 0.55
+		buf[i] = clampf((bang + sub + splinter) * 0.78, -0.98, 0.98)
+	return _pcm_to_wav(buf)
+
+
+func _make_body_thud_sfx() -> AudioStreamWAV:
+	var duration: float = 0.32
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var thud: float = sin(TAU * lerpf(92.0, 38.0, sec / duration) * sec) * exp(-sec * 16.0) * 0.85
+		var n: float = _rng.randf_range(-1.0, 1.0) * exp(-sec * 24.0) * 0.25
+		buf[i] = clampf(thud + n, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
 func _make_arcane_swell() -> AudioStreamWAV:
 	var duration: float = 1.15
 	var count: int = int(duration * float(SAMPLE_RATE))
@@ -238,8 +335,34 @@ func play_voice_blip(voice_type: String = "player") -> void:
 			_play_sfx("voice_spectral", -10.0, _rng.randf_range(0.92, 1.08))
 		"npc":
 			_play_sfx("voice_npc", -9.0, _rng.randf_range(0.94, 1.06))
+		"shout":
+			_play_sfx("voice_shout", -6.0, _rng.randf_range(0.95, 1.12))
 		_:
 			_play_sfx("voice_player", -10.0, _rng.randf_range(0.95, 1.07))
+
+
+func play_door_knock() -> void:
+	_play_sfx("door_knock", -2.0, _rng.randf_range(0.96, 1.04))
+
+
+func play_gate_creak() -> void:
+	_play_sfx("gate_creak", -3.0, _rng.randf_range(0.97, 1.03))
+
+
+func play_heavy_steps_slam() -> void:
+	_play_sfx("heavy_steps_slam", -1.0, 1.0)
+
+
+func play_gunshot_wood() -> void:
+	_play_sfx("gunshot_wood", 0.0, 1.0)
+
+
+func play_body_thud() -> void:
+	_play_sfx("body_thud", -2.0, 1.0)
+
+
+func play_game_over_sting() -> void:
+	_play_sfx("game_over_sting", -3.0, 1.0)
 
 
 func play_footstep(surface: String = "wood") -> void:

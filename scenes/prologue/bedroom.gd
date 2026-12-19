@@ -4,8 +4,7 @@ const EYELID_SHADER: Shader = preload("res://shaders/eyelid_wakeup.gdshader")
 
 @onready var alarm_sprite: Sprite2D = $YSort/AlarmClockProp/AlarmSprite
 @onready var alarm_light: PointLight2D = $YSort/AlarmClockProp/AlarmLight
-@onready var pc_rgb_light: PointLight2D = $Lighting/PCRGBLight
-@onready var sun_light: PointLight2D = $Lighting/WindowSunLight
+@onready var pc_rgb_light: PointLight2D = get_node_or_null("Lighting/PCRGBLight") as PointLight2D
 
 var _rgb_time: float = 0.0
 var _eyelid_layer: CanvasLayer = null
@@ -24,7 +23,6 @@ func _on_room_ready() -> void:
 
 func _process(delta: float) -> void:
 	_rgb_time += delta
-	# Smooth RGB cycling glow on the PC tower fans
 	if pc_rgb_light != null:
 		var hue: float = fmod(_rgb_time * 0.14, 1.0)
 		pc_rgb_light.color = Color.from_hsv(hue, 0.72, 1.0)
@@ -63,8 +61,7 @@ func _run_wakeup_sequence() -> void:
 	AudioManager.start_alarm_loop()
 	await get_tree().create_timer(0.35).timeout
 
-	# Jolt awake with slight screen shake + groggy double blink
-	shake_camera(3.2, 0.40)
+	shake_camera(11.0, 0.42)
 	var tw: Tween = create_tween()
 	tw.tween_method(_set_eyelid_openness, 0.0, 0.36, 0.42).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(_set_eyelid_openness, 0.36, 0.14, 0.22).set_trans(Tween.TRANS_SINE)

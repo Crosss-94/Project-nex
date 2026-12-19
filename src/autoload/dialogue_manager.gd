@@ -57,7 +57,8 @@ func start_custom_lines(lines: Array, dialogue_id: String = "custom") -> void:
 			var speaker: String = _format_text(str(item.get("speaker", "")))
 			var text: String = _format_text(str(item.get("text", "")))
 			var voice: String = str(item.get("voice", "player"))
-			_queue.append({"speaker": speaker, "text": text, "voice": voice})
+			var style: String = str(item.get("style", "normal"))
+			_queue.append({"speaker": speaker, "text": text, "voice": voice, "style": style})
 	if _queue.is_empty():
 		return
 	_current_id = dialogue_id
@@ -78,7 +79,10 @@ func play_and_wait(dialogue_id: String) -> void:
 
 func _format_text(raw: String) -> String:
 	var result: String = raw.replace("{player_name}", GameState.player_name)
-	result = result.replace("{shoe_name}", GameState.appearance.get_shoe_display_name())
+	var shoe_lbl: String = str(GameState.get_character_data().get("shoe_name", "zapatillas"))
+	result = result.replace("{shoe_name}", shoe_lbl)
+	result = result.replace("{course}", GameState.get_course_label())
+	result = result.replace("{summer_note}", GameState.get_summer_note())
 	return result
 
 
@@ -87,7 +91,12 @@ func _show_current_line() -> void:
 		_finish_dialogue()
 		return
 	var line: Dictionary = _queue[_index]
-	_dialogue_box.show_line(str(line["speaker"]), str(line["text"]), str(line["voice"]))
+	_dialogue_box.show_line(
+		str(line["speaker"]),
+		str(line["text"]),
+		str(line["voice"]),
+		str(line.get("style", "normal"))
+	)
 
 
 func _on_advance_requested() -> void:

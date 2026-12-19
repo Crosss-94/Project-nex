@@ -1,23 +1,50 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scenes/prologue/hallway.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/environments/hallway_bg.png" id="2"]
-[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="3"]
-[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="4"]
-[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="5"]
-[ext_resource type="Texture2D" path="res://assets/lights/cone_light.png" id="6"]
-[ext_resource type="Shader" path="res://shaders/sunbeams.gdshader" id="7"]
+[ext_resource type="Texture2D" path="res://assets/environments/hallway_marcos_bg.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/hallway_marcos_closed_door.png" id="3"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4"]
+[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="5"]
+[ext_resource type="Script" path="res://src/interactables/interactable.gd" id="6"]
+[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="7"]
+[ext_resource type="Texture2D" path="res://assets/lights/cone_light.png" id="8"]
+[ext_resource type="Shader" path="res://shaders/sunbeams.gdshader" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/bullet_hole_door.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="11"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_spill"]
-shader = ExtResource("7")
+shader = ExtResource("9")
 shader_parameter/beam_color = Color(1, 0.94, 0.76, 0.18)
 shader_parameter/angle = 0.75
 shader_parameter/density = 6.0
 shader_parameter/speed = 0.35
 shader_parameter/softness = 0.65
 
+[sub_resource type="ParticleProcessMaterial" id="PPM_splinters"]
+direction = Vector3(1, 0.15, 0)
+spread = 32.0
+initial_velocity_min = 240.0
+initial_velocity_max = 560.0
+gravity = Vector3(0, 620, 0)
+scale_min = 4.0
+scale_max = 9.0
+color = Color(0.86, 0.72, 0.52, 1)
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_smoke"]
+direction = Vector3(1, -0.35, 0)
+spread = 28.0
+initial_velocity_min = 40.0
+initial_velocity_max = 120.0
+gravity = Vector3(0, -45, 0)
+scale_min = 8.0
+scale_max = 22.0
+color = Color(0.75, 0.76, 0.80, 0.62)
+
 [sub_resource type="RectangleShape2D" id="Rect_door_side"]
-size = Vector2(108, 240)
+size = Vector2(114, 240)
+
+[sub_resource type="RectangleShape2D" id="Rect_door_far"]
+size = Vector2(124, 180)
 
 [sub_resource type="RectangleShape2D" id="Rect_door_bottom"]
 size = Vector2(440, 120)
@@ -30,46 +57,94 @@ script = ExtResource("1")
 room_bounds = Rect2i(0, 0, 1920, 2560)
 ambient_audio = "morning"
 footstep_surface = "wood"
-player_base_scale = 2.4
+player_base_scale = 2.35
 use_perspective_scale = true
-perspective_y_min = 560.0
+perspective_y_min = 480.0
 perspective_y_max = 2220.0
-perspective_scale_min = 1.48
-perspective_scale_max = 3.15
+perspective_scale_min = 2.55
+perspective_scale_max = 1.88
 shadow_alpha = 0.88
 vignette_color = Color(0.03, 0.03, 0.06, 1)
-vignette_intensity = 0.34
+vignette_intensity = 0.32
 grade_tint = Color(0.95, 0.92, 0.98, 0.04)
-top_darkness = 0.56
+top_darkness = 0.44
+scale_at_far_end = 2.55
+scale_at_entryway = 1.88
 
 [node name="Background" type="Sprite2D" parent="."]
 texture_filter = 1
 centered = false
 texture = ExtResource("2")
 
+[node name="MarcosClosedDoorPatch" type="Sprite2D" parent="."]
+visible = false
+texture_filter = 1
+position = Vector2(130, 420)
+centered = false
+texture = ExtResource("3")
+
+[node name="EasterEggFX" type="Node2D" parent="."]
+z_index = 22
+
+[node name="BulletHole" type="Sprite2D" parent="EasterEggFX"]
+visible = false
+texture_filter = 1
+position = Vector2(524, 1188)
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("10")
+
+[node name="MuzzleFlashLight" type="PointLight2D" parent="EasterEggFX"]
+position = Vector2(544, 1188)
+color = Color(1, 0.72, 0.28, 1)
+energy = 0.0
+texture = ExtResource("11")
+texture_scale = 3.8
+
+[node name="WoodSplinters" type="GPUParticles2D" parent="EasterEggFX"]
+position = Vector2(534, 1188)
+emitting = false
+amount = 26
+process_material = SubResource("PPM_splinters")
+lifetime = 0.65
+one_shot = true
+explosiveness = 0.92
+
+[node name="GunSmoke" type="GPUParticles2D" parent="EasterEggFX"]
+position = Vector2(534, 1188)
+emitting = false
+amount = 18
+process_material = SubResource("PPM_smoke")
+lifetime = 1.4
+one_shot = true
+explosiveness = 0.75
+
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
-color = Color(0.81, 0.79, 0.83, 1)
+color = Color(0.84, 0.82, 0.85, 1)
 
 [node name="Collisions" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
 [node name="LeftWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(0, 0, 760, 0, 750, 600, 640, 1250, 510, 2220, 0, 2560)
+polygon = PackedVector2Array(0, 0, 760, 0, 744, 520, 640, 1250, 510, 2220, 0, 2560)
 
 [node name="RightWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(1170, 0, 1920, 0, 1920, 2560, 1410, 2220, 1280, 1250, 1180, 600)
+polygon = PackedVector2Array(1140, 0, 1920, 0, 1920, 2560, 1410, 2220, 1280, 1250, 1170, 520)
 
 [node name="TopWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(650, 0, 1300, 0, 1300, 560, 650, 560)
+polygon = PackedVector2Array(650, 0, 1300, 0, 1300, 430, 650, 430)
 
 [node name="BottomWall" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(400, 2220, 1500, 2220, 1500, 2560, 400, 2560)
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
-[node name="from_bedroom" type="Marker2D" parent="SpawnPoints"]
+[node name="from_marcos_room" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(740, 1420)
+metadata/facing = "right"
+
+[node name="from_hector_room" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(848, 590)
 metadata/facing = "right"
 
 [node name="from_entryway" type="Marker2D" parent="SpawnPoints"]
@@ -79,64 +154,60 @@ metadata/facing = "up"
 [node name="YSort" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Player" parent="YSort" instance=ExtResource("3")]
+[node name="Player" parent="YSort" instance=ExtResource("4")]
 position = Vector2(740, 1420)
 
-[node name="DoorToBedroom" type="Area2D" parent="YSort"]
-position = Vector2(620, 1380)
-script = ExtResource("4")
+[node name="MarcosRoomDoor" type="Area2D" parent="YSort"]
+position = Vector2(616, 1380)
+script = ExtResource("6")
 prompt_label = "Mi habitación"
-prompt_offset = Vector2(56, -130)
-target_scene = "res://scenes/prologue/bedroom.tscn"
-target_spawn_id = "from_hallway"
-target_facing = "left"
-transition_style = 1
+prompt_offset = Vector2(62, -142)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorToBedroom"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/MarcosRoomDoor"]
 shape = SubResource("Rect_door_side")
 
-[node name="DoorToEntryway" type="Area2D" parent="YSort"]
-position = Vector2(960, 2190)
-script = ExtResource("4")
-prompt_label = "Ir al recibidor"
-prompt_offset = Vector2(0, -148)
-target_scene = "res://scenes/prologue/entryway.tscn"
-target_spawn_id = "from_hallway"
-target_facing = "down"
-transition_style = 3
+[node name="HectorRoomDoor" type="Area2D" parent="YSort"]
+position = Vector2(738, 560)
+script = ExtResource("6")
+prompt_label = "Cuarto de Héctor"
+prompt_offset = Vector2(46, -110)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorToEntryway"]
-shape = SubResource("Rect_door_bottom")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/HectorRoomDoor"]
+shape = SubResource("Rect_door_far")
 
-[node name="OtherDoorProp" type="Area2D" parent="YSort"]
+[node name="BathroomDoorProp" type="Area2D" parent="YSort"]
 position = Vector2(1310, 1390)
-script = ExtResource("5")
-prompt_label = "Habitación"
-prompt_offset = Vector2(-42, -120)
-dialogue_id = "hallway_other_door"
+script = ExtResource("7")
+prompt_label = "Baño"
+prompt_offset = Vector2(-42, -134)
+dialogue_id = "hallway_bathroom"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/OtherDoorProp"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/BathroomDoorProp"]
 shape = SubResource("Circle_prop")
 
 [node name="RadiatorProp" type="Area2D" parent="YSort"]
-position = Vector2(710, 990)
-script = ExtResource("5")
+position = Vector2(706, 980)
+script = ExtResource("7")
 prompt_label = "Radiador"
-prompt_offset = Vector2(24, -100)
+prompt_offset = Vector2(24, -104)
 dialogue_id = "hallway_radiator"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/RadiatorProp"]
 shape = SubResource("Circle_prop")
 
-[node name="DarkEndProp" type="Area2D" parent="YSort"]
-position = Vector2(960, 620)
+[node name="DoorToEntryway" type="Area2D" parent="YSort"]
+position = Vector2(960, 2190)
 script = ExtResource("5")
-prompt_label = "Fondo del pasillo"
-prompt_offset = Vector2(0, -84)
-dialogue_id = "hallway_dark_end"
+prompt_label = "Ir al recibidor"
+prompt_offset = Vector2(0, -152)
+target_scene = "res://scenes/prologue/entryway.tscn"
+target_spawn_id = "from_hallway"
+target_facing = "down"
+transition_style = 3
+require_dressed = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DarkEndProp"]
-shape = SubResource("Circle_prop")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorToEntryway"]
+shape = SubResource("Rect_door_bottom")
 
 [node name="Lighting" type="Node2D" parent="."]
 
@@ -145,7 +216,7 @@ position = Vector2(710, 1390)
 rotation = -1.1
 color = Color(1, 0.94, 0.78, 1)
 energy = 0.74
-texture = ExtResource("6")
+texture = ExtResource("8")
 texture_scale = 5.4
 
 [node name="SunSpillOverlay" type="ColorRect" parent="Lighting"]
@@ -156,3 +227,15 @@ offset_right = 1390.0
 offset_bottom = 1840.0
 mouse_filter = 2
 material = SubResource("ShaderMaterial_spill")
+
+[node name="CutsceneOverlay" type="CanvasLayer" parent="."]
+layer = 80
+
+[node name="FlashOverlay" type="ColorRect" parent="CutsceneOverlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.95, 0.14, 0.1, 0)

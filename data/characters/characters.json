@@ -1,0 +1,26 @@
+{
+  "marcos": {
+    "id": "marcos",
+    "player_name": "Marcos",
+    "role_label": "Protagonista",
+    "course": "2.º de Bachillerato",
+    "summer_note": "tras la selectividad",
+    "starting_scene": "res://scenes/prologue/bedroom_marcos.tscn",
+    "sprite_dir": "res://assets/sprites/characters/marcos",
+    "open_door_id": "marcos_room",
+    "closed_door_id": "hector_room",
+    "shoe_name": "zapatillas"
+  },
+  "hector": {
+    "id": "hector",
+    "player_name": "Héctor",
+    "role_label": "Protagonista",
+    "course": "2.º de la ESO",
+    "summer_note": "cuando acabe el curso",
+    "starting_scene": "res://scenes/prologue/bedroom_hector.tscn",
+    "sprite_dir": "res://assets/sprites/characters/hector",
+    "open_door_id": "hector_room",
+    "closed_door_id": "marcos_room",
+    "shoe_name": "zapatillas"
+  }
+}

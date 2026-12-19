@@ -20,7 +20,7 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Primero toca sobrevivir a 2.º de Bachillerato, y luego directo a la tienda de videojuegos. Venga, a vestirse y coger la mochila."
+      "text": "Primero toca sobrevivir a {course}, y luego directo a la tienda de videojuegos. Venga, a vestirse en el armario."
     }
   ],
   "bedroom_alarm_done": [
@@ -34,21 +34,14 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Listo! Pijama fuera y ropa puesta. Mucho mejor que ir al insti con pinta de haber salido de la cama."
+      "text": "¡Listo! Pijama fuera y ropa puesta. Ahora toca bajar al recibidor a por las zapatillas y la mochila."
     }
   ],
   "bedroom_wardrobe_done": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El armario está ordenado... más o menos. Ya llevo la ropa que quería."
-    }
-  ],
-  "bedroom_backpack_take": [
-    {
-      "speaker": "{player_name}",
-      "voice": "player",
-      "text": "Mochila a la espalda: apuntes de Historia, Matemáticas, el estuche... y espacio libre para la caja del juego esta tarde."
+      "text": "El armario está ordenado... más o menos. Ya llevo la ropa puesta."
     }
   ],
   "bedroom_door_need_alarm": [
@@ -62,28 +55,21 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¿En pijama a 2.º de Bachillerato? Ni loco. Tengo que cambiarme en el armario primero."
-    }
-  ],
-  "bedroom_door_need_backpack": [
-    {
-      "speaker": "{player_name}",
-      "voice": "player",
-      "text": "¡Espera, que me dejo la mochila! Está al lado del escritorio."
+      "text": "¿En pijama a {course}? Ni loco. Tengo que cambiarme en el armario primero."
     }
   ],
   "bedroom_pc": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El PC con los ventiladores RGB a tope y la Nintendo Switch cargando en el escritorio. Esta noche cuando vuelva con el juego esto va a echar humo."
+      "text": "El PC y el escritorio listos. Esta noche cuando vuelva con el juego esto va a echar humo."
     }
   ],
   "bedroom_bed": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Mi fiel edredón de Dragon Ball Super. Cinco minutitos más... no, hoy no puedo dormirme."
+      "text": "Cinco minutitos más en la cama... no, hoy no puedo dormirme ni loco."
     }
   ],
   "bedroom_dumbbells": [
@@ -114,18 +100,56 @@
       "text": "Mi póster favorito. Cada vez que lo miro me entran ganas de empezar una buena aventura."
     }
   ],
-  "hallway_other_door": [
+  "bedroom_hector_penguin": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Mejor no hacer ruido ahí dentro. Voy directo hacia la entrada de casa."
+      "text": "El peluche gigante de pingüino vigila la habitación como siempre. ¡Hasta luego, campeón!"
     }
   ],
-  "hallway_dark_end": [
+  "bedroom_hector_shelves": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El fondo del pasillo está a oscuras esta mañana. La puerta hacia el recibidor queda al otro lado, hacia abajo."
+      "text": "Funkos, Poké Balls, el mapamundi y mis libros en la estantería. Habrá que hacer sitio para la edición del juego esta tarde."
+    }
+  ],
+  "hallway_bathroom": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "No tengo tiempo para entrar al baño ahora, llego tardísimo."
+    }
+  ],
+  "hallway_hector_door_closed": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La puerta de Héctor está cerrada. Mejor le dejo tranquilo y tiro hacia la entrada."
+    }
+  ],
+  "hallway_marcos_shout_1": [
+    {
+      "speaker": "Marcos",
+      "voice": "shout",
+      "style": "shout",
+      "text": "¡Sal, no me molestes que estoy en llamada en el Discord!"
+    }
+  ],
+  "hallway_marcos_shout_2": [
+    {
+      "speaker": "Marcos",
+      "voice": "shout",
+      "style": "shout",
+      "text": "¡¿Otra vez?! ¡Te he dicho que estoy en llamada en el Discord! ¡Último aviso!"
+    }
+  ],
+  "hallway_marcos_shout_3": [
+    {
+      "speaker": "Marcos",
+      "voice": "shout",
+      "style": "shout_rage",
+      "text": "¡¡QUE TE HE DICHO QUE ESTOY EN LLAMADA EN EL DISCORD, PESADO!!"
     }
   ],
   "hallway_radiator": [
@@ -139,14 +163,21 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Bua, qué bien quedan mis {shoe_name}! Cómodas y limpias para patear Móstoles hoy."
+      "text": "¡Perfecto! Zapatillas puestas y atadas. Cómodas y limpias para patear Móstoles hoy."
     }
   ],
   "entryway_shoes_done": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Ya llevo puestos mis {shoe_name}. El resto de zapatillas se quedan aquí ordenadas."
+      "text": "Ya llevo puestas mis zapatillas. El resto se quedan aquí ordenadas."
+    }
+  ],
+  "entryway_backpack_take": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mochila a la espalda: apuntes de {course}, estuche... y sitio libre para la caja del juego esta tarde."
     }
   ],
   "entryway_front_door_need_shoes": [
@@ -154,6 +185,13 @@
       "speaker": "{player_name}",
       "voice": "player",
       "text": "¡Eh, que salgo al rellano en calcetines! Tengo que ponerme las zapatillas junto a la puerta del salón."
+    }
+  ],
+  "entryway_front_door_need_backpack": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Espera, que me dejo la mochila del instituto! Está aquí mismo en el recibidor."
     }
   ],
   "entryway_cat_tree": [
@@ -188,14 +226,14 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El estudio. Aquí están los libros, la impresora y los apuntes de reserva. Hoy ya llevo todo en la mochila."
+      "text": "El estudio. Aquí están los libros, la impresora y los apuntes de reserva. Hoy ya llevo lo que necesito."
     }
   ],
   "entryway_kitchen": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La cocina. Ya desayuné rápido antes, ahora toca ponerse las zapatillas y salir antes de perder el ritmo."
+      "text": "La cocina. Ya desayuné rápido antes, ahora toca salir antes de perder el ritmo."
     }
   ],
   "corridor_neighbor": [
@@ -256,7 +294,7 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La piscina reluce con el sol de la mañana. Qué ganas de que llegue el verano tras la selectividad."
+      "text": "La piscina reluce con el sol de la mañana. Qué ganas de que llegue el verano {summer_note}."
     }
   ],
   "exterior_finale": [

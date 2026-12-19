@@ -67,21 +67,23 @@ func change_scene(
 	transition_started.emit()
 
 	if style == TransitionStyle.ARCANE:
-		await _transition_arcane(scene_path)
+		await _transition_arcane(scene_path, spawn_id)
 	else:
-		await _transition_room(scene_path, style)
+		await _transition_room(scene_path, spawn_id, style)
 
+	is_transitioning = false
+	transition_finished.emit()
+
+
+func _commit_scene_metadata(scene_path: String, spawn_id: String) -> void:
 	if scene_path.begins_with("res://scenes/prologue/"):
 		GameState.current_scene_path = scene_path
 		GameState.last_spawn_id = spawn_id
 		GameState.emit_state_changed()
 		GameState.save_game()
 
-	is_transitioning = false
-	transition_finished.emit()
 
-
-func _transition_arcane(scene_path: String) -> void:
+func _transition_arcane(scene_path: String, spawn_id: String) -> void:
 	_arcane_rect.visible = true
 	_arcane_mat.set_shader_parameter("progress", 0.0)
 	AudioManager.play_arcane_swell()
@@ -93,6 +95,8 @@ func _transition_arcane(scene_path: String) -> void:
 	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await tw_in.finished
 
+	# Commit scene path & objective ATOMICALLY while screen is covered!
+	_commit_scene_metadata(scene_path, spawn_id)
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK:
 		push_error("[SceneManager] Failed changing scene to: " + scene_path)
@@ -108,7 +112,7 @@ func _transition_arcane(scene_path: String) -> void:
 	_arcane_rect.visible = false
 
 
-func _transition_room(scene_path: String, style: int) -> void:
+func _transition_room(scene_path: String, spawn_id: String, style: int) -> void:
 	_room_rect.visible = true
 	var shader_type: int = 0
 	var dir_in: Vector2 = Vector2(1.0, 0.0)
@@ -148,6 +152,8 @@ func _transition_room(scene_path: String, style: int) -> void:
 	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_in.finished
 
+	# Commit scene path & objective ATOMICALLY while transition curtain is opaque!
+	_commit_scene_metadata(scene_path, spawn_id)
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK:
 		push_error("[SceneManager] Failed changing scene to: " + scene_path)

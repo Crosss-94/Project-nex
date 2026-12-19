@@ -1,0 +1,275 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/bedroom.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environments/bedroom_hector_bg.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/environments/bedroom_hector_fg_bed.png" id="3"]
+[ext_resource type="PackedScene" path="res://src/player/player.tscn" id="4"]
+[ext_resource type="Script" path="res://src/interactables/story_prop.gd" id="5"]
+[ext_resource type="Script" path="res://src/interactables/door_transition.gd" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/props/alarm_clock.png" id="7"]
+[ext_resource type="Shader" path="res://shaders/alarm_pulse.gdshader" id="8"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/lights/cone_light.png" id="10"]
+[ext_resource type="Shader" path="res://shaders/sunbeams.gdshader" id="11"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_alarm"]
+shader = ExtResource("8")
+shader_parameter/active = true
+shader_parameter/pulse_speed = 11.0
+shader_parameter/shake_amount = 3.2
+shader_parameter/pulse_color = Color(1, 0.25, 0.1, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sun"]
+shader = ExtResource("11")
+shader_parameter/beam_color = Color(1, 0.94, 0.74, 0.20)
+shader_parameter/angle = -0.62
+shader_parameter/density = 7.0
+shader_parameter/speed = 0.4
+shader_parameter/softness = 0.75
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_dust"]
+emission_shape = 3
+emission_box_extents = Vector3(440, 380, 1)
+direction = Vector3(-0.6, 0.4, 0)
+spread = 40.0
+initial_velocity_min = 12.0
+initial_velocity_max = 36.0
+gravity = Vector3(0, 4, 0)
+scale_min = 2.0
+scale_max = 4.5
+color = Color(1, 0.96, 0.82, 0.48)
+
+[sub_resource type="RectangleShape2D" id="Rect_desk"]
+size = Vector2(720, 640)
+
+[sub_resource type="RectangleShape2D" id="Rect_chair"]
+size = Vector2(226, 196)
+
+[sub_resource type="CircleShape2D" id="Circle_penguin"]
+radius = 92.0
+
+[sub_resource type="CircleShape2D" id="Circle_prop"]
+radius = 74.0
+
+[sub_resource type="RectangleShape2D" id="Rect_door"]
+size = Vector2(96, 196)
+
+[node name="BedroomHector" type="Node2D"]
+script = ExtResource("1")
+room_bounds = Rect2i(0, 0, 1920, 1440)
+ambient_audio = "morning"
+footstep_surface = "wood"
+player_base_scale = 2.35
+use_perspective_scale = true
+perspective_y_min = 600.0
+perspective_y_max = 1040.0
+perspective_scale_min = 2.18
+perspective_scale_max = 2.52
+shadow_alpha = 0.85
+vignette_color = Color(0.08, 0.05, 0.04, 1)
+vignette_intensity = 0.22
+grade_tint = Color(1, 0.95, 0.86, 0.06)
+
+[node name="Background" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false
+texture = ExtResource("2")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.93, 0.91, 0.89, 1)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="LeftWallUpper" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 0, 496, 0, 496, 560, 0, 560)
+
+[node name="LeftWallLower" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 770, 484, 770, 444, 1440, 0, 1440)
+
+[node name="LeftDoorBackstop" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(0, 550, 412, 550, 412, 780, 0, 780)
+
+[node name="RightWallAndShelf" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1338, 0, 1920, 0, 1920, 1440, 1546, 1440, 1498, 1020, 1510, 820, 1344, 620)
+
+[node name="TopWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(450, 0, 1400, 0, 1400, 580, 450, 580)
+
+[node name="BedWall" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(440, 1036, 1550, 1036, 1550, 1440, 440, 1440)
+
+[node name="DeskBlock" type="CollisionShape2D" parent="Collisions"]
+position = Vector2(856, 338)
+shape = SubResource("Rect_desk")
+
+[node name="ChairBlock" type="CollisionShape2D" parent="Collisions"]
+position = Vector2(1014, 776)
+shape = SubResource("Rect_chair")
+
+[node name="PenguinBlock" type="CollisionShape2D" parent="Collisions"]
+position = Vector2(1344, 892)
+shape = SubResource("Circle_penguin")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="bed_wakeup" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(812, 996)
+metadata/facing = "up"
+
+[node name="from_hallway" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(564, 686)
+metadata/facing = "right"
+
+[node name="YSort" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSort" instance=ExtResource("4")]
+position = Vector2(812, 996)
+
+[node name="AlarmClockProp" type="Area2D" parent="YSort"]
+position = Vector2(736, 578)
+script = ExtResource("5")
+prompt_label = "Apagar alarma"
+prompt_offset = Vector2(0, -104)
+sets_flag = "alarm_silenced"
+dialogue_before_id = "bedroom_alarm_stop"
+dialogue_after_id = "bedroom_alarm_done"
+sfx_action = "alarm_stop"
+label_after_flag = "Despertador"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/AlarmClockProp"]
+position = Vector2(0, 64)
+shape = SubResource("Circle_prop")
+
+[node name="AlarmSprite" type="Sprite2D" parent="YSort/AlarmClockProp"]
+texture_filter = 1
+material = SubResource("ShaderMaterial_alarm")
+position = Vector2(0, -34)
+texture = ExtResource("7")
+
+[node name="AlarmLight" type="PointLight2D" parent="YSort/AlarmClockProp"]
+position = Vector2(0, -34)
+color = Color(1, 0.28, 0.16, 1)
+energy = 0.85
+texture = ExtResource("9")
+texture_scale = 1.4
+
+[node name="WardrobeProp" type="Area2D" parent="YSort"]
+position = Vector2(492, 926)
+script = ExtResource("5")
+prompt_label = "Vestirse"
+prompt_offset = Vector2(36, -124)
+sets_flag = "is_dressed"
+dialogue_before_id = "bedroom_wardrobe_dress"
+dialogue_after_id = "bedroom_wardrobe_done"
+sfx_action = "cloth"
+label_after_flag = "Armario"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/WardrobeProp"]
+shape = SubResource("Circle_prop")
+
+[node name="PCDeskProp" type="Area2D" parent="YSort"]
+position = Vector2(972, 650)
+script = ExtResource("5")
+prompt_label = "Escritorio / PC"
+prompt_offset = Vector2(0, -96)
+dialogue_id = "bedroom_pc"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/PCDeskProp"]
+shape = SubResource("Circle_prop")
+
+[node name="ShelvesProp" type="Area2D" parent="YSort"]
+position = Vector2(1366, 654)
+script = ExtResource("5")
+prompt_label = "Estantería"
+prompt_offset = Vector2(-24, -104)
+dialogue_id = "bedroom_hector_shelves"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/ShelvesProp"]
+shape = SubResource("Circle_prop")
+
+[node name="PenguinProp" type="Area2D" parent="YSort"]
+position = Vector2(1248, 916)
+script = ExtResource("5")
+prompt_label = "Peluche pingüino"
+prompt_offset = Vector2(42, -110)
+dialogue_id = "bedroom_hector_penguin"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/PenguinProp"]
+shape = SubResource("Circle_prop")
+
+[node name="BedProp" type="Area2D" parent="YSort"]
+position = Vector2(976, 1018)
+script = ExtResource("5")
+prompt_label = "Cama"
+prompt_offset = Vector2(0, -96)
+dialogue_id = "bedroom_bed"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/BedProp"]
+shape = SubResource("Circle_prop")
+
+[node name="WindowProp" type="Area2D" parent="YSort"]
+position = Vector2(1480, 996)
+script = ExtResource("5")
+prompt_label = "Ventana"
+prompt_offset = Vector2(-28, -110)
+dialogue_id = "bedroom_window"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/WindowProp"]
+shape = SubResource("Circle_prop")
+
+[node name="DoorToHallway" type="Area2D" parent="YSort"]
+position = Vector2(486, 670)
+script = ExtResource("6")
+prompt_label = "Salir al pasillo"
+prompt_offset = Vector2(36, -134)
+target_scene = "res://scenes/prologue/hallway.tscn"
+target_spawn_id = "from_hector_room"
+target_facing = "right"
+transition_style = 1
+require_alarm_silenced = true
+require_dressed = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSort/DoorToHallway"]
+shape = SubResource("Rect_door")
+
+[node name="ForegroundBed" type="Sprite2D" parent="."]
+z_index = 12
+texture_filter = 1
+centered = false
+texture = ExtResource("3")
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="WindowSunLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(1580, 910)
+rotation = 0.78
+color = Color(1, 0.94, 0.78, 1)
+energy = 0.60
+texture = ExtResource("10")
+texture_scale = 5.4
+
+[node name="PCRGBLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(1156, 466)
+color = Color(0.45, 0.75, 1, 1)
+energy = 0.45
+texture = ExtResource("9")
+texture_scale = 1.5
+
+[node name="SunbeamsOverlay" type="ColorRect" parent="Lighting"]
+z_index = 18
+offset_left = 740.0
+offset_top = 420.0
+offset_right = 1880.0
+offset_bottom = 1360.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_sun")
+
+[node name="DustMotes" type="GPUParticles2D" parent="Lighting"]
+z_index = 19
+position = Vector2(1260, 740)
+amount = 26
+process_material = SubResource("ParticleProcessMaterial_dust")
+lifetime = 4.4

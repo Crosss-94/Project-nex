@@ -13,14 +13,14 @@
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Pronto, una chispa rasgará el cielo de tu mundo. Antes de que el velo ceda... dime cómo te llamas y muéstrame tu reflejo."
+      "text": "Pronto, una chispa rasgará el cielo de tu mundo. Antes de que el velo ceda... elige quién despierta hoy."
     }
   ],
   "outro": [
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Así que eres {player_name}... Un reflejo nítido. Incluso tus pasos guardan su propia marca."
+      "text": "Así que serás tú, {player_name}... Un reflejo nítido. Tus pasos ya resuenan al otro lado."
     },
     {
       "speaker": "Ente Espectral",

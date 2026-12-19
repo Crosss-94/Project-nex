@@ -104,8 +104,8 @@ func _setup_player_and_camera() -> void:
 	player.perspective_y_max = perspective_y_max
 	player.perspective_scale_min = perspective_scale_min
 	player.perspective_scale_max = perspective_scale_max
-	if player.composer != null:
-		player.composer.set_shadow_alpha(shadow_alpha)
+	if player.visual != null:
+		player.visual.set_shadow_alpha(shadow_alpha)
 
 	var spawn_node: Marker2D = _find_spawn_point(SceneManager.pending_spawn_id)
 	if spawn_node != null:
@@ -114,9 +114,17 @@ func _setup_player_and_camera() -> void:
 		var facing: String = SceneManager.pending_facing if not SceneManager.pending_facing.is_empty() else meta_facing
 		player.set_facing_direction(facing)
 
-	# Full HD 1920x1080 smooth Camera2D that fills viewport with zero black bars!
+	# CRITICAL: Apply exact room scale & visibility SYNCHRONOUSLY before first painted frame (0 giant frames!)
+	player.visible = true
+	player.rotation_degrees = 0.0
+	if player.visual != null:
+		player.visual.set_shadow_visible(true)
+	player.apply_scale_immediately()
+
+	# Full HD 1920x1080 smooth Camera2D with instant initial snap (no zoom/smoothing jump!)
 	camera = Camera2D.new()
 	camera.name = "RoomCamera"
+	camera.zoom = Vector2.ONE
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.5
 	camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
@@ -140,6 +148,7 @@ func _setup_player_and_camera() -> void:
 		camera.limit_bottom = cy + vp_h / 2
 
 	camera.make_current()
+	camera.reset_smoothing()
 
 
 func _find_spawn_point(spawn_id: String) -> Marker2D:

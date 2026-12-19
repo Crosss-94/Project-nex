@@ -1,23 +1,25 @@
 class_name Player
 extends CharacterBody2D
 
-@export var walk_speed: float = 240.0
+const WALK_FRAMES: Array[int] = [2, 3, 4, 5] # contact_L -> pass_1 -> contact_R -> pass_2
+
+@export var walk_speed: float = 260.0
 @export var sprint_multiplier: float = 1.45
 @export var footstep_surface: String = "wood"
-@export var base_scale: float = 1.8
+@export var base_scale: float = 1.0
 @export var enable_perspective_scale: bool = false
 @export var perspective_y_min: float = 480.0
 @export var perspective_y_max: float = 2240.0
-@export var perspective_scale_min: float = 1.55
-@export var perspective_scale_max: float = 3.05
+@export var perspective_scale_min: float = 2.55
+@export var perspective_scale_max: float = 1.85
 
-@onready var composer: SpriteComposer = $SpriteComposer
+@onready var visual: CharacterVisual = $CharacterVisual
 @onready var interact_area: Area2D = $InteractArea
 
 var controls_locked: bool = false
 var _walk_timer: float = 0.0
 var _idle_timer: float = 0.0
-var _walk_step_index: int = 0
+var _walk_phase: int = -1
 var _facing: Vector2 = Vector2.DOWN
 var _nearby_interactables: Array[Interactable] = []
 var _active_interactable: Interactable = null
@@ -29,12 +31,16 @@ func _ready() -> void:
 	interact_area.area_entered.connect(_on_interact_area_entered)
 	interact_area.area_exited.connect(_on_interact_area_exited)
 	refresh_appearance()
-	_update_perspective_scale()
+	apply_scale_immediately()
 
 
 func refresh_appearance() -> void:
-	if composer != null:
-		composer.apply_appearance(GameState.appearance)
+	if visual != null:
+		visual.refresh()
+
+
+func apply_scale_immediately() -> void:
+	_update_perspective_scale()
 
 
 func set_facing_direction(dir_name: String) -> void:
@@ -47,9 +53,9 @@ func set_facing_direction(dir_name: String) -> void:
 			_facing = Vector2.RIGHT
 		_:
 			_facing = Vector2.DOWN
-	if composer != null:
-		composer.set_direction_from_name(dir_name)
-		composer.set_frame_column(0)
+	if visual != null:
+		visual.set_direction_from_name(dir_name)
+		visual.set_frame_column(0)
 
 
 func is_input_blocked() -> bool:
@@ -60,8 +66,9 @@ func _physics_process(delta: float) -> void:
 	if is_input_blocked():
 		velocity = Vector2.ZERO
 		_idle_timer += delta
-		composer.set_frame_column(2 if int(floor(_idle_timer * 1.2)) % 2 == 1 else 0)
+		visual.set_frame_column(1 if int(floor(_idle_timer * 1.2)) % 2 == 1 else 0)
 		_walk_timer = 0.0
+		_walk_phase = -1
 		_clear_active_prompt()
 		return
 
@@ -69,32 +76,31 @@ func _physics_process(delta: float) -> void:
 	var is_sprinting: bool = Input.is_action_pressed("sprint")
 	var speed: float = walk_speed * (sprint_multiplier if is_sprinting else 1.0)
 
-	# Perspective-aware movement speed (scales smoothly with room depth scale!)
-	var depth_factor: float = clampf(scale.x / 1.9, 0.52, 1.65)
+	var depth_factor: float = clampf(scale.x / 1.85, 0.50, 1.55)
 	velocity = input_vec * speed * depth_factor
 	if enable_perspective_scale:
-		velocity.y *= 0.92
+		velocity.y *= 0.90
 	move_and_slide()
 
 	if input_vec.length_squared() > 0.01:
 		_idle_timer = 0.0
 		_facing = input_vec.normalized()
-		composer.set_direction_vector(_facing)
-		var anim_rate: float = 8.4 if is_sprinting else 6.0
-		_walk_timer += delta * anim_rate
-		var next_step: int = int(floor(_walk_timer)) % 4
-		if next_step != _walk_step_index:
-			_walk_step_index = next_step
-			composer.set_frame_column(_walk_step_index)
-			if _walk_step_index == 1 or _walk_step_index == 3:
+		visual.set_direction_vector(_facing)
+		# Crisp 4-phase walk cycle synced directly to walk vs. sprint speed!
+		var anim_fps: float = 11.2 if is_sprinting else 7.6
+		_walk_timer += delta * anim_fps
+		var next_phase: int = int(floor(_walk_timer)) % WALK_FRAMES.size()
+		if next_phase != _walk_phase:
+			_walk_phase = next_phase
+			visual.set_frame_column(WALK_FRAMES[_walk_phase])
+			if _walk_phase == 0 or _walk_phase == 2:
 				AudioManager.play_footstep(footstep_surface)
 	else:
 		_walk_timer = 0.0
-		_walk_step_index = 0
-		# Subtle natural idle breathing cycle (alternates col 0 & col 2)
+		_walk_phase = -1
 		_idle_timer += delta
-		var breath_col: int = 2 if int(floor(_idle_timer * 1.15)) % 2 == 1 else 0
-		composer.set_frame_column(breath_col)
+		var breath_col: int = 1 if int(floor(_idle_timer * 1.2)) % 2 == 1 else 0
+		visual.set_frame_column(breath_col)
 
 	_update_perspective_scale()
 	_update_active_interactable()

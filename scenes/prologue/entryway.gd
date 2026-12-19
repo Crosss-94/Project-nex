@@ -1,102 +1,114 @@
 extends PrologueRoom
 
-const TINT_SHADER: Shader = preload("res://shaders/clothing_tint.gdshader")
-const DUNK_PAIR_MASK: Texture2D = preload("res://assets/sprites/props/nike_dunk_pair_mask.png")
-
-@onready var dunk_pair_sprite: Sprite2D = $YSort/ShoesProp/CustomDunkPair
 @onready var intercom_light: PointLight2D = $Lighting/IntercomLight
-@onready var corridor_led_light: PointLight2D = $Lighting/CorridorLEDLight
-@onready var front_door_pivot: Node2D = $FrontDoorPivot
+@onready var doorway_glow_rect: ColorRect = $DoorwayLightMask/CorridorGlowRect
+@onready var front_door_poly: Polygon2D = $FrontDoorNode/FrontDoorPoly
+@onready var front_door_edge: Polygon2D = $FrontDoorNode/FrontDoorEdge
 @onready var front_door_blocker: StaticBody2D = $FrontDoorBlocker
 @onready var front_door_interact: Interactable = $YSort/FrontDoor5F
 
-var _dunk_mat: ShaderMaterial = null
+# Exact pixel coordinates of the right-wall perspective armored front door:
+# Vertical far/back hinge axis (stays 100% FIXED while swinging!):
+const H_BOT: Vector2 = Vector2(1498.0, 636.0)
+const H_TOP: Vector2 = Vector2(1744.0, 326.0)
+# Vertical near/latch edge (with brass handle):
+const L_BOT_CLOSED: Vector2 = Vector2(1546.0, 902.0)
+const L_TOP_CLOSED: Vector2 = Vector2(1844.0, 646.0)
+# Inward horizontal swing vectors into the entryway (ZERO clipping past right wall or screen border!):
+const N_BOT_IN: Vector2 = Vector2(-172.0, 34.0)
+const N_TOP_IN: Vector2 = Vector2(-150.0, 14.0)
+
 var _time: float = 0.0
 var _door_animating: bool = false
+var _door_open_t: float = 0.0
 
 
 func _on_room_ready() -> void:
-	_dunk_mat = ShaderMaterial.new()
-	_dunk_mat.shader = TINT_SHADER
-	_dunk_mat.set_shader_parameter("use_mask", true)
-	_dunk_mat.set_shader_parameter("mask_texture", DUNK_PAIR_MASK)
-	dunk_pair_sprite.material = _dunk_mat
-
-	corridor_led_light.energy = 0.0
+	doorway_glow_rect.modulate.a = 0.0
 	front_door_interact.interacted.connect(_on_front_door_interacted)
-
-	GameState.state_changed.connect(_sync_dunk_floor_pair)
-	_sync_dunk_floor_pair()
+	_set_front_door_open_amount(0.0)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if intercom_light != null and not _door_animating:
-		intercom_light.energy = 0.40 + 0.08 * sin(_time * 2.2)
+		intercom_light.energy = 0.36 + 0.07 * sin(_time * 2.2)
 
 
-func _sync_dunk_floor_pair() -> void:
-	if dunk_pair_sprite == null:
-		return
-	var app: CharacterAppearance = GameState.appearance
-	dunk_pair_sprite.visible = (not GameState.has_shoes) and (app.shoe_style == "nike_dunk")
-	if dunk_pair_sprite.visible and _dunk_mat != null:
-		_dunk_mat.set_shader_parameter("color_primary", app.dunk_base_color)
-		_dunk_mat.set_shader_parameter("color_secondary", app.dunk_overlay_color)
-		_dunk_mat.set_shader_parameter("color_accent", app.dunk_swoosh_color)
-		_dunk_mat.set_shader_parameter("color_sole", app.dunk_sole_color)
+# Pivots the armored door HORIZONTALLY INWARD on its vertical hinges (H_BOT..H_TOP).
+# Keeps every vertex strictly inside the entryway bounds (x <= 1844) with ZERO edge clipping!
+func _set_front_door_open_amount(t: float) -> void:
+	_door_open_t = clampf(t, 0.0, 1.0)
+	var theta: float = _door_open_t * deg_to_rad(74.0)
+	var cos_a: float = cos(theta)
+	var sin_a: float = sin(theta)
+
+	var w_bot: Vector2 = L_BOT_CLOSED - H_BOT
+	var w_top: Vector2 = L_TOP_CLOSED - H_TOP
+
+	var l_bot: Vector2 = H_BOT + w_bot * cos_a + N_BOT_IN * sin_a
+	var l_top: Vector2 = H_TOP + w_top * cos_a + N_TOP_IN * sin_a
+
+	front_door_poly.polygon = PackedVector2Array([H_BOT, H_TOP, l_top, l_bot])
+
+	# Crisp 3D wooden/metallic edge along the swinging latch side
+	var edge_thick: float = 16.0 * sin_a
+	if edge_thick > 0.8:
+		front_door_edge.visible = true
+		var off: Vector2 = Vector2(edge_thick, edge_thick * 0.25)
+		front_door_edge.polygon = PackedVector2Array([l_bot, l_top, l_top + off, l_bot + off])
+	else:
+		front_door_edge.visible = false
+
+	# Strictly clipped cool-white 5F landing glow inside the doorway opening only!
+	if doorway_glow_rect != null:
+		doorway_glow_rect.modulate.a = _door_open_t * 0.62
 
 
 func _on_front_door_interacted(_p: Player) -> void:
 	if _door_animating or SceneManager.is_transitioning or DialogueManager.is_active:
 		return
 
-	# Check all required prologue conditions while keeping door SOLID & CLOSED if unmet!
 	if not GameState.is_dressed:
 		_rattle_closed_door()
 		DialogueManager.start_dialogue("bedroom_door_need_dressed")
-		return
-	if not GameState.has_backpack:
-		_rattle_closed_door()
-		DialogueManager.start_dialogue("bedroom_door_need_backpack")
 		return
 	if not GameState.has_shoes:
 		_rattle_closed_door()
 		DialogueManager.start_dialogue("entryway_front_door_need_shoes")
 		return
+	if not GameState.has_backpack:
+		_rattle_closed_door()
+		DialogueManager.start_dialogue("entryway_front_door_need_backpack")
+		return
 
-	# Requirements met: animated opening -> walk into 5F threshold -> closing behind player!
 	_door_animating = true
 	front_door_interact.enabled = false
 	front_door_interact.set_highlighted(false)
 	player.controls_locked = true
 
-	# 1. Unlock latch + swing perspective armored door open revealing bright 5F LED light
+	# 1. Unlock latch + swing armored door HORIZONTALLY INWARD on its vertical hinges!
 	AudioManager.play_door_open()
 	intercom_light.energy = 0.0
-	var tw_open: Tween = create_tween().set_parallel(true)
-	tw_open.tween_property(front_door_pivot, "scale:x", 0.12, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw_open.tween_property(front_door_pivot, "skew", -0.18, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw_open.tween_property(corridor_led_light, "energy", 0.92, 0.45)
+	var tw_open: Tween = create_tween()
+	tw_open.tween_method(_set_front_door_open_amount, 0.0, 1.0, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_open.finished
 
-	# 2. Disable physical door collision ONLY after door is fully open!
+	# 2. Disable solid blocker ONLY once the door is visibly open!
 	front_door_blocker.set_collision_layer_value(1, false)
 
-	# 3. Walk player physically through the open doorway toward landing 5F
+	# 3. Walk player cleanly across the open doorway threshold into 5F!
 	player.set_facing_direction("right")
-	player.composer.set_frame_column(1)
+	player.visual.set_frame_column(2)
 	var tw_walk: Tween = create_tween().set_parallel(true)
-	tw_walk.tween_property(player, "global_position", Vector2(1596.0, 770.0), 0.46).set_trans(Tween.TRANS_SINE)
-	tw_walk.tween_property(player, "modulate:a", 0.0, 0.42).set_delay(0.14)
+	tw_walk.tween_property(player, "global_position", Vector2(1590.0, 770.0), 0.48).set_trans(Tween.TRANS_SINE)
+	tw_walk.tween_property(player, "modulate:a", 0.0, 0.36).set_delay(0.16)
 	await tw_walk.finished
 
-	# 4. Animate front door swinging shut behind protagonist + transition to 5F landing!
+	# 4. Swing door shut smoothly behind protagonist + transition to 5F landing!
 	AudioManager.play_door_open()
-	var tw_close: Tween = create_tween().set_parallel(true)
-	tw_close.tween_property(front_door_pivot, "scale:x", 1.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw_close.tween_property(front_door_pivot, "skew", 0.0, 0.34)
-	tw_close.tween_property(corridor_led_light, "energy", 0.0, 0.30)
+	var tw_close: Tween = create_tween()
+	tw_close.tween_method(_set_front_door_open_amount, 1.0, 0.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await tw_close.finished
 
 	SceneManager.change_scene(
@@ -109,8 +121,8 @@ func _on_front_door_interacted(_p: Player) -> void:
 
 func _rattle_closed_door() -> void:
 	AudioManager.play_ui_cancel()
-	var orig_x: float = front_door_pivot.position.x
 	var tw: Tween = create_tween()
-	tw.tween_property(front_door_pivot, "position:x", orig_x + 5.0, 0.05)
-	tw.tween_property(front_door_pivot, "position:x", orig_x - 4.0, 0.05)
-	tw.tween_property(front_door_pivot, "position:x", orig_x, 0.05)
+	tw.tween_method(_set_front_door_open_amount, 0.0, 0.04, 0.05)
+	tw.tween_method(_set_front_door_open_amount, 0.04, 0.0, 0.05)
+	tw.tween_method(_set_front_door_open_amount, 0.0, 0.03, 0.05)
+	tw.tween_method(_set_front_door_open_amount, 0.03, 0.0, 0.05)

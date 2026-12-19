@@ -1,11 +1,13 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scenes/character_creation/spectral_creation.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/entities/spectral_entity.png" id="2"]
 [ext_resource type="Shader" path="res://shaders/spectral_entity.gdshader" id="3"]
 [ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="4"]
-[ext_resource type="Script" path="res://src/core/sprite_composer.gd" id="5"]
+[ext_resource type="Script" path="res://src/core/character_visual.gd" id="5"]
 [ext_resource type="Shader" path="res://shaders/atmosphere_vignette.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/marcos/portrait.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/hector/portrait.png" id="8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_entity"]
 shader = ExtResource("3")
@@ -90,7 +92,7 @@ grow_vertical = 2
 mouse_filter = 2
 material = SubResource("ShaderMaterial_vig")
 
-[node name="CreatorRoot" type="Control" parent="UILayer"]
+[node name="SelectRoot" type="Control" parent="UILayer"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -98,7 +100,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="OuterMargin" type="MarginContainer" parent="UILayer/CreatorRoot"]
+[node name="Margin" type="MarginContainer" parent="UILayer/SelectRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -106,195 +108,176 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 120
-theme_override_constants/margin_top = 44
-theme_override_constants/margin_right = 76
-theme_override_constants/margin_bottom = 42
+theme_override_constants/margin_top = 290
+theme_override_constants/margin_right = 120
+theme_override_constants/margin_bottom = 56
 
-[node name="MainVBox" type="VBoxContainer" parent="UILayer/CreatorRoot/OuterMargin"]
+[node name="MainVBox" type="VBoxContainer" parent="UILayer/SelectRoot/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="Columns" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox"]
-layout_mode = 2
-size_flags_vertical = 3
 theme_override_constants/separation = 26
 
-[node name="LeftCard" type="PanelContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns"]
-custom_minimum_size = Vector2(640, 0)
+[node name="HeaderLabel" type="Label" parent="UILayer/SelectRoot/Margin/MainVBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.40
-
-[node name="Margin" type="MarginContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 20
-
-[node name="VBox" type="VBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="PreviewTitle" type="Label" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 24
-text = "TU REFLEJO"
+theme_override_colors/font_color = Color(0.72, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 34
+text = "ELIGE A TU PROTAGONISTA"
 horizontal_alignment = 1
 
-[node name="StagePanel" type="PanelContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
+[node name="CardsRow" type="HBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 48
 
-[node name="SubViewportContainer" type="SubViewportContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/StagePanel"]
+[node name="CardMarcos" type="PanelContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Margin" type="MarginContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos"]
+layout_mode = 2
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
+
+[node name="VBox" type="VBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="NameMarcos" type="Label" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 38
+text = "MARCOS"
+horizontal_alignment = 1
+
+[node name="MediaRow" type="HBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="PortraitMarcos" type="TextureRect" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox/MediaRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(320, 320)
+layout_mode = 2
+size_flags_horizontal = 3
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SpriteBox" type="PanelContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox/MediaRow"]
+custom_minimum_size = Vector2(260, 320)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox/MediaRow/SpriteBox"]
 texture_filter = 1
 layout_mode = 2
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/StagePanel/SubViewportContainer"]
+[node name="SubViewport" type="SubViewport" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox/MediaRow/SpriteBox/SubViewportContainer"]
 transparent_bg = true
 handle_input_locally = false
 canvas_item_default_texture_filter = 0
-size = Vector2i(580, 440)
+size = Vector2i(260, 320)
 render_target_update_mode = 4
 
-[node name="PedestalGlow" type="Sprite2D" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/StagePanel/SubViewportContainer/SubViewport"]
-modulate = Color(0.32, 0.82, 1, 0.34)
-position = Vector2(290, 376)
-scale = Vector2(1.4, 0.42)
-texture = ExtResource("4")
-
-[node name="PreviewComposer" type="Node2D" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/StagePanel/SubViewportContainer/SubViewport"]
-position = Vector2(290, 384)
-scale = Vector2(3.8, 3.8)
+[node name="MarcosVisual" type="Node2D" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox/MediaRow/SpriteBox/SubViewportContainer/SubViewport"]
+position = Vector2(130, 292)
+scale = Vector2(1.85, 1.85)
 script = ExtResource("5")
-preview_mode = true
+preview_character_id = "marcos"
+preview_outfit_state = "dressed_with_shoes"
 
-[node name="DirBar" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
+[node name="BtnPickMarcos" type="Button" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardMarcos/Margin/VBox"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_font_sizes/font_size = 24
+text = "✓ Marcos seleccionado"
 
-[node name="StateBar" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="AnimRow" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="BtnWalk" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/AnimRow"]
-custom_minimum_size = Vector2(0, 42)
+[node name="CardHector" type="PanelContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Caminar: Sí"
 
-[node name="BtnBackpack" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/AnimRow"]
-custom_minimum_size = Vector2(0, 42)
+[node name="Margin" type="MarginContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Mochila: Sí"
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 26
 
-[node name="BtnRandomAll" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/AnimRow"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "Aleatorio"
-
-[node name="DunkShowcasePanel" type="PanelContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox"]
-layout_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/DunkShowcasePanel"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="DunkLbl" type="Label" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/DunkShowcasePanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.84, 0.68, 0.95)
-theme_override_font_sizes/font_size = 17
-text = "Vista previa · Nike Dunk Low"
-horizontal_alignment = 1
-
-[node name="DunkTexture" type="TextureRect" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/LeftCard/Margin/VBox/DunkShowcasePanel/VBox"]
-texture_filter = 1
-custom_minimum_size = Vector2(280, 124)
-layout_mode = 2
-stretch_mode = 5
-
-[node name="RightCard" type="PanelContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.60
-
-[node name="Margin" type="MarginContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard"]
-layout_mode = 2
-theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 22
-
-[node name="VBox" type="VBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin"]
+[node name="VBox" type="VBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="NameRow" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox"]
+[node name="NameHector" type="Label" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 38
+text = "HÉCTOR"
+horizontal_alignment = 1
 
-[node name="LblName" type="Label" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox/NameRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 22
-text = "Nombre:"
-
-[node name="NameInput" type="LineEdit" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox/NameRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
-text = "Álex"
-placeholder_text = "Escribe tu nombre..."
-max_length = 16
-
-[node name="BtnRandName" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox/NameRow"]
-custom_minimum_size = Vector2(110, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Azar"
-
-[node name="TabBar" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="OptionsScroll" type="ScrollContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox"]
+[node name="MediaRow" type="HBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 24
 
-[node name="OptionsVBox" type="VBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/Columns/RightCard/Margin/VBox/OptionsScroll"]
+[node name="PortraitHector" type="TextureRect" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox/MediaRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(320, 320)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 22
+texture = ExtResource("8")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="BottomBar" type="HBoxContainer" parent="UILayer/CreatorRoot/OuterMargin/MainVBox"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="BtnBack" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/BottomBar"]
-custom_minimum_size = Vector2(220, 56)
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "← Volver"
-
-[node name="Spacer" type="Control" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/BottomBar"]
+[node name="SpriteBox" type="PanelContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox/MediaRow"]
+custom_minimum_size = Vector2(260, 320)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BtnConfirm" type="Button" parent="UILayer/CreatorRoot/OuterMargin/MainVBox/BottomBar"]
-custom_minimum_size = Vector2(360, 56)
+[node name="SubViewportContainer" type="SubViewportContainer" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox/MediaRow/SpriteBox"]
+texture_filter = 1
+layout_mode = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox/MediaRow/SpriteBox/SubViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(260, 320)
+render_target_update_mode = 4
+
+[node name="HectorVisual" type="Node2D" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox/MediaRow/SpriteBox/SubViewportContainer/SubViewport"]
+position = Vector2(130, 292)
+scale = Vector2(1.85, 1.85)
+script = ExtResource("5")
+preview_character_id = "hector"
+preview_outfit_state = "dressed_with_shoes"
+
+[node name="BtnPickHector" type="Button" parent="UILayer/SelectRoot/Margin/MainVBox/CardsRow/CardHector/Margin/VBox"]
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Confirmar aspecto →"
+text = "Elegir a Héctor"
+
+[node name="BottomRow" type="HBoxContainer" parent="UILayer/SelectRoot/Margin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BtnBack" type="Button" parent="UILayer/SelectRoot/Margin/MainVBox/BottomRow"]
+custom_minimum_size = Vector2(240, 62)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "← Volver"
+
+[node name="Spacer" type="Control" parent="UILayer/SelectRoot/Margin/MainVBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnConfirm" type="Button" parent="UILayer/SelectRoot/Margin/MainVBox/BottomRow"]
+custom_minimum_size = Vector2(440, 62)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Despertar como Marcos →"
