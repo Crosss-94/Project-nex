@@ -62,21 +62,22 @@ func _process(delta: float) -> void:
 	entity_light.energy = 1.25 + 0.25 * sin(_time * 2.5)
 
 	if _selection_open:
-		_anim_accum += delta * 7.2
 		_dir_accum += delta * 0.42
-		var walk_seq: Array[int] = [2, 3, 4, 5]
-		var col_sel: int = walk_seq[int(floor(_anim_accum)) % walk_seq.size()]
 		var col_idle: int = 1 if int(floor(_time * 1.2)) % 2 == 1 else 0
 		var rot_dir: String = _dirs[int(floor(_dir_accum)) % _dirs.size()]
 
 		if _selected_id == "marcos":
+			var m_count: int = marcos_visual.get_walk_frame_count()
+			_anim_accum += delta * (10.5 if m_count >= 8 else 7.2)
 			marcos_visual.set_direction_from_name(rot_dir)
-			marcos_visual.set_frame_column(col_sel)
+			marcos_visual.set_frame_column(2 + (int(floor(_anim_accum)) % m_count))
 			hector_visual.set_direction_from_name("down")
 			hector_visual.set_frame_column(col_idle)
 		else:
+			var h_count: int = hector_visual.get_walk_frame_count()
+			_anim_accum += delta * (10.5 if h_count >= 8 else 7.2)
 			hector_visual.set_direction_from_name(rot_dir)
-			hector_visual.set_frame_column(col_sel)
+			hector_visual.set_frame_column(2 + (int(floor(_anim_accum)) % h_count))
 			marcos_visual.set_direction_from_name("down")
 			marcos_visual.set_frame_column(col_idle)
 

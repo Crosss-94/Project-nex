@@ -268,7 +268,7 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Qué gusto da el aire fresco de la urbanización por la mañana. Solo queda cruzar el patio y salir por la puerta peatonal."
+      "text": "Qué gusto da el aire fresco de la urbanización por la mañana. Toca salir por la puerta peatonal y tirar hacia el instituto."
     }
   ],
   "exterior_booth": [
@@ -297,21 +297,56 @@
       "text": "La piscina reluce con el sol de la mañana. Qué ganas de que llegue el verano {summer_note}."
     }
   ],
-  "exterior_finale": [
+  "route_burger_king": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Por fin en la acera. El sol calienta la calle y Móstoles empieza a despertar."
+      "text": "El Burger King en la esquina con la calle Granada. Pasando entre aquí y el VIPS ya salgo directo a la Avenida Olímpica."
+    }
+  ],
+  "route_vips": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El VIPS con la terraza ya preparada. A la izquierda está el Mercadona siguiendo por la Avenida Olímpica."
+    }
+  ],
+  "route_mercadona": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El Mercadona a la derecha de la calle. Ya solo queda cruzar el paso de cebra y girar a la izquierda hacia el instituto."
+    }
+  ],
+  "route_caixabank": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Ya estoy pasando CaixaBank y el paseo arbolado. ¡A nada de llegar a la puerta del Manuel de Falla!"
+    }
+  ],
+  "route_bulletin_board": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El tablón de anuncios del I.E.S. Manuel de Falla: horarios de exámenes de {course}, excursiones y avisos de tutoría."
+    }
+  ],
+  "school_gate_finale": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Uff, llegué justo a tiempo al I.E.S. Manuel de Falla! Todavía no ha sonado el timbre de primera hora."
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Un último día de clase, luego a por el juego de lanzamiento... y esta noche a sumergirse en otro mundo."
+      "text": "Un último día de {course}, luego directo a la tienda de videojuegos... y esta noche a sumergirse en otro mundo."
     },
     {
       "speaker": "???",
       "voice": "spectral",
-      "text": "(...Muy por encima de las antenas, un pulso invisible recorre el cielo despejado...)"
+      "text": "(...Muy por encima de las antenas de Móstoles, un pulso invisible recorre el cielo despejado...)"
     }
   ]
 }

@@ -57,19 +57,14 @@ script = ExtResource("1")
 room_bounds = Rect2i(0, 0, 1920, 2560)
 ambient_audio = "morning"
 footstep_surface = "wood"
-player_base_scale = 2.35
-use_perspective_scale = true
-perspective_y_min = 480.0
-perspective_y_max = 2220.0
-perspective_scale_min = 2.55
-perspective_scale_max = 1.88
+player_base_scale = 3.25
+use_perspective_scale = false
 shadow_alpha = 0.88
 vignette_color = Color(0.03, 0.03, 0.06, 1)
 vignette_intensity = 0.32
 grade_tint = Color(0.95, 0.92, 0.98, 0.04)
 top_darkness = 0.44
-scale_at_far_end = 2.55
-scale_at_entryway = 1.88
+hallway_player_scale = 3.25
 
 [node name="Background" type="Sprite2D" parent="."]
 texture_filter = 1

@@ -1,19 +1,27 @@
 extends SceneTree
 
-# Comprehensive QA & regression suite for NEX (ESO/Bachillerato, 6x4 Nano Banana animations,
-# atomic exterior scale, hallway depth curve, inward zero-clipping front door & Marcos 3-knock Game Over).
+# Comprehensive QA & regression suite for NEX:
+# - Native 1920x1080 display & Lossless / No-Mipmaps pixel-art import settings
+# - Dynamic academic course (Marcos = 2.º de Bachillerato, Hector = 2.º de la ESO) across ALL JSONs
+# - Marcos & Hector 10x4 (1280x640, 2 idle + 8 authentic walk frames) + AUTOMATED INTERIOR-HOLE SCANNER (0 holes!)
+# - Hallway STATIC realistic scale (no dynamic Y shrinking) + 3-knock Marcos Discord Game Over
+# - Complete bidirectional HD 2px route to I.E.S. Manuel de Falla + REAL Mercadona/VIPS/Burger King geography check
+# - Y-Sort foreground occlusion checks (streetlight + trash bin, cars, trees, signs) across all 4 route scenes
+# - 8 StaticNPC sprites + route_npcs.json + no-immediate-repeat random dialogue verification
+# - All prior regressions (inward zero-clipping front door, exterior atomic scale, ORONA elevator)
+#
 # Run via: HOME=/tmp godot --headless --script res://tools/verify_project.gd
 
 var errors: Array[String] = []
 
 
 func _init() -> void:
-	print("[NEX Verify] Running full polish & bug-fix verification suite...")
+	print("[NEX Verify] Running full HD park, zero-hole sprite, geography & Y-Sort QA suite...")
 	call_deferred("_run_checks")
 
 
 func _run_checks() -> void:
-	# 1. Verify native 1920x1080 display without 1280x720 debug override
+	# 1. Display 1920x1080 without 1280x720 override
 	var vw: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 0))
 	var vh: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 0))
 	var w_ov: int = int(ProjectSettings.get_setting("display/window/size/window_width_override", 0))
@@ -24,7 +32,7 @@ func _run_checks() -> void:
 	else:
 		print("  [OK] Native 1920x1080 display config (no 1280x720 override)")
 
-	# 2. Verify dynamic course texts: Marcos = 2.º de Bachillerato, Hector = 2.º de la ESO
+	# 2. Autoloads & JSON validation + Hector ESO / Marcos Bachillerato parity
 	var gs: Node = root.get_node_or_null("GameState")
 	var dm: Node = root.get_node_or_null("DialogueManager")
 	if gs == null or dm == null:
@@ -33,6 +41,7 @@ func _run_checks() -> void:
 		return
 
 	var pro: Dictionary = _check_json("res://data/dialogue/prologue.json")
+	var npc_json: Dictionary = _check_json("res://data/dialogue/route_npcs.json")
 	_check_json("res://data/characters/characters.json")
 	_check_json("res://data/dialogue/spectral_creation.json")
 
@@ -40,42 +49,151 @@ func _run_checks() -> void:
 	if str(gs.call("get_course_label")) != "2.º de la ESO":
 		errors.append("Hector course must be '2.º de la ESO'")
 	for key in pro.keys():
-		var arr: Array = pro[key]
-		for line in arr:
+		for line in pro[key]:
 			var formatted: String = str(dm.call("_format_text", str(line.get("text", ""))))
 			if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
-				errors.append("Hector dialogue '%s' still mentions Bachillerato/Selectividad: %s" % [key, formatted])
+				errors.append("Hector prologue dialogue '%s' leaks Bachillerato: %s" % [key, formatted])
+	for pool_key in npc_json.keys():
+		var pool: Dictionary = npc_json[pool_key]
+		for raw_line in pool.get("lines", []):
+			var formatted: String = str(dm.call("_format_text", str(raw_line)))
+			if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
+				errors.append("Hector NPC dialogue '%s' leaks Bachillerato: %s" % [pool_key, formatted])
 	gs.call("select_character", "marcos")
 	if str(gs.call("get_course_label")) != "2.º de Bachillerato":
 		errors.append("Marcos course must be '2.º de Bachillerato'")
-	print("  [OK] Dynamic academic course verified: Hector = 2.º de la ESO (0 Bachillerato leaks), Marcos = 2.º de Bachillerato")
+	print("  [OK] Dynamic course verified across prologue.json & route_npcs.json (Hector=2.º ESO, Marcos=2.º Bachillerato)")
 
-	# 3. Verify all 3 Marcos Discord shout dialogues + knock counter reset
+	# 3. Marcos 3-knock Discord counter & dialogues
 	for s_idx in [1, 2, 3]:
 		var sk: String = "hallway_marcos_shout_" + str(s_idx)
 		if not pro.has(sk):
 			errors.append("Missing Marcos easter egg dialogue: " + sk)
 	gs.call("reset_new_game")
-	if int(gs.get("marcos_door_knocks")) != 0:
-		errors.append("marcos_door_knocks did not reset to 0")
-	gs.call("increment_marcos_door_knocks")
-	gs.call("increment_marcos_door_knocks")
-	gs.call("increment_marcos_door_knocks")
+	for _k in range(3):
+		gs.call("increment_marcos_door_knocks")
 	if int(gs.get("marcos_door_knocks")) != 3:
 		errors.append("marcos_door_knocks failed incrementing to 3")
 	gs.call("reset_new_game")
+	if int(gs.get("marcos_door_knocks")) != 0:
+		errors.append("marcos_door_knocks did not reset to 0")
 	print("  [OK] Marcos 3-knock Discord counter & dialogues verified")
 
-	# 4. Verify 6x4 (768x640) animated spritesheets + snug Nano Banana backpacks
+	# 4. Verify BOTH Marcos & Hector 10x4 (1280x640, 8 walk frames), 0 holes, clean pajamas & volume-shaded socks!
+	var checked_frames: int = 0
 	for cid in ["marcos", "hector"]:
-		var base: String = "res://assets/sprites/characters/" + cid
-		for sheet in ["pajamas.png", "dressed_no_shoes.png", "dressed_with_shoes.png", "backpack_overlay.png"]:
-			var tex: Texture2D = ResourceLoader.load(base + "/" + sheet) as Texture2D
-			if tex == null or tex.get_width() != 768 or tex.get_height() != 640:
-				errors.append("Expected 768x640 (6x4) sheet for %s/%s" % [cid, sheet])
-	print("  [OK] Marcos & Hector 6x4 (768x640) walk sheets & snug Nano Banana backpacks verified")
+		for sheet in ["pajamas.png", "dressed_no_shoes.png", "dressed_with_shoes.png", "dressed_with_shoes_backpack.png", "backpack_overlay.png"]:
+			var spath: String = "res://assets/sprites/characters/%s/%s" % [cid, sheet]
+			var tex: Texture2D = ResourceLoader.load(spath) as Texture2D
+			if tex == null or tex.get_width() != 1280 or tex.get_height() != 640:
+				errors.append("Expected 1280x640 (10x4, 8-frame walk) sheet for %s/%s" % [cid, sheet])
+				continue
+			if sheet != "backpack_overlay.png":
+				var img: Image = Image.load_from_file(ProjectSettings.globalize_path(spath))
+				var holes: int = _count_sheet_interior_holes(img, 10, 4, 128, 160)
+				checked_frames += 40
+				if holes > 0:
+					errors.append("Detected %d interior transparent hole pixel(s) in %s/%s!" % [holes, cid, sheet])
+				if sheet == "pajamas.png":
+					# Verify ZERO black street-jacket bleed on back torso (row 1, col 0, y=66..96, x=48..80)
+					var black_bleed: int = 0
+					for y in range(66, 96, 2):
+						for x in range(50, 78, 2):
+							var c: Color = img.get_pixel(x, 160 + y)
+							var lum: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+							if c.a >= 0.5 and lum < 0.14 and (c.b - c.r) < 0.05:
+								black_bleed += 1
+					if black_bleed > 2:
+						errors.append("Detected %d black street-jacket bleed texels in %s/pajamas.png!" % [black_bleed, cid])
+				if sheet == "dressed_no_shoes.png":
+					# Verify shaded cotton socks (>= 4 distinct brightness bands in foot region y=136..152)
+					var lum_buckets: Dictionary = {}
+					for y in range(136, 152, 2):
+						for x in range(36, 92, 2):
+							var c: Color = img.get_pixel(x, y)
+							if c.a >= 0.5:
+								var lum_b: int = int(round((c.r * 0.299 + c.g * 0.587 + c.b * 0.114) * 14.0))
+								lum_buckets[lum_b] = true
+					if lum_buckets.size() < 4:
+						errors.append("Socks in %s/dressed_no_shoes.png look too flat (%d shades < 4)!" % [cid, lum_buckets.size()])
+	print("  [OK] Marcos & Hector 10x4 verified: 0 interior holes across %d frames, 0 pajama jacket bleed, volume-shaded socks!" % checked_frames)
 
-	# 5. Verify scenes & synchronous scale/door/elevator/easter-egg guarantees
+	# 4b. Verify mutually exclusive OutfitState enum & BackpackSprite z_index == 0 (zero Y-Sort clipping!)
+	gs.set("is_dressed", false)
+	gs.set("has_shoes", false)
+	gs.set("has_backpack", false)
+	if int(gs.call("get_outfit_state_enum")) != 0 or str(gs.call("get_outfit_state")) != "pajamas":
+		errors.append("OutfitState.PAJAMAS mismatch")
+	gs.set("is_dressed", true)
+	if int(gs.call("get_outfit_state_enum")) != 1 or str(gs.call("get_outfit_state")) != "dressed_no_shoes":
+		errors.append("OutfitState.DRESSED_NO_SHOES mismatch")
+	gs.set("has_shoes", true)
+	gs.set("has_backpack", true)
+	if int(gs.call("get_outfit_state_enum")) != 2 or str(gs.call("get_outfit_state")) != "dressed_with_shoes":
+		errors.append("OutfitState.DRESSED_WITH_SHOES mismatch")
+	var player_packed: PackedScene = ResourceLoader.load("res://src/player/player.tscn") as PackedScene
+	var player_test: Node = player_packed.instantiate()
+	root.add_child(player_test)
+	var bp_node: Node2D = player_test.get_node_or_null("CharacterVisual/BackpackSprite") as Node2D
+	if bp_node == null or bp_node.z_index != 0 or not bp_node.z_as_relative:
+		errors.append("BackpackSprite must have z_index=0 and z_as_relative=true to inherit Player Y-Sort!")
+	else:
+		print("  [OK] OutfitState enum (PAJAMAS/DRESSED_NO_SHOES/DRESSED_WITH_SHOES) & BackpackSprite z_index=0 verified")
+	player_test.queue_free()
+
+	# 5. Verify 8 Route NPC sprites (128x160, 0 holes) & 4 HD Route Backgrounds (2400x1344)
+	for i in range(1, 9):
+		var np: String = "res://assets/sprites/npcs/npc_%02d.png" % i
+		var ntex: Texture2D = ResourceLoader.load(np) as Texture2D
+		if ntex == null or ntex.get_width() != 128 or ntex.get_height() != 160:
+			errors.append("Expected 128x160 NPC sprite: " + np)
+		else:
+			var nimg: Image = Image.load_from_file(ProjectSettings.globalize_path(np))
+			if _count_cell_interior_holes(nimg, 128, 160) > 0:
+				errors.append("Interior transparent hole found in " + np)
+	for env_name in ["school_route_01_bg.png", "school_route_02_bg.png", "school_route_03_bg.png", "school_exterior_bg.png"]:
+		var ep: String = "res://assets/environments/" + env_name
+		var etex: Texture2D = ResourceLoader.load(ep) as Texture2D
+		if etex == null or etex.get_width() != 2400 or etex.get_height() != 1344:
+			errors.append("Expected 2400x1344 HD route bg: " + ep)
+	for prop_name in ["alarm_clock.png", "backpack_prop.png", "bullet_hole_door.png"]:
+		var pp: String = "res://assets/sprites/props/" + prop_name
+		var ptex: Texture2D = ResourceLoader.load(pp) as Texture2D
+		if ptex == null or (ptex.get_width() % 4 != 0) or (ptex.get_height() % 4 != 0):
+			errors.append("Prop not aligned to 4px canonical pixel grid: " + pp)
+	print("  [OK] 8 Route NPCs (128x160, 0 holes), 4 HD Route Maps (2400x1344) & props verified")
+
+	# 6. Verify StaticNPC non-repeating random line selection
+	var npc_packed: PackedScene = ResourceLoader.load("res://src/interactables/static_npc.tscn") as PackedScene
+	if npc_packed == null:
+		errors.append("Failed loading static_npc.tscn")
+	else:
+		var npc_inst: Node = npc_packed.instantiate()
+		npc_inst.set("dialogue_pool_id", "student_boy")
+		root.add_child(npc_inst)
+		var prev_text: String = ""
+		var repeated: bool = false
+		for _t in range(25):
+			var d: Dictionary = npc_inst.call("pick_next_random_line")
+			var cur_text: String = str(d.get("text", ""))
+			if cur_text == prev_text or cur_text.is_empty():
+				repeated = true
+				break
+			prev_text = cur_text
+		npc_inst.queue_free()
+		if repeated:
+			errors.append("StaticNPC repeated the same line twice in a row (or returned empty)!")
+		else:
+			print("  [OK] StaticNPC random line selector verified (0 immediate repeats across 25 draws)")
+
+	# 7. Verify Godot .import flags (Lossless + No-Mipmaps) across environments (incl. fg/) & sprites
+	var bad_imports: int = _check_import_flags("res://assets/environments") + _check_import_flags("res://assets/sprites")
+	if bad_imports > 0:
+		errors.append("Found %d pixel-art .import files without Lossless or with Mipmaps enabled" % bad_imports)
+	else:
+		print("  [OK] All pixel-art .import files verified (compress/mode=0 Lossless, mipmaps/generate=false)")
+
+	# 8. Instantiate & verify ALL 13 scenes (including geography & Y-Sort foreground checks!)
 	gs.set("wakeup_played", true)
 	gs.set("exterior_arrival_played", true)
 	gs.call("select_character", "hector")
@@ -89,9 +207,14 @@ func _run_checks() -> void:
 		"res://scenes/prologue/entryway.tscn",
 		"res://scenes/prologue/building_corridor.tscn",
 		"res://scenes/prologue/building_exterior.tscn",
+		"res://scenes/prologue/school_route_01.tscn",
+		"res://scenes/prologue/school_route_02.tscn",
+		"res://scenes/prologue/school_route_03.tscn",
+		"res://scenes/prologue/school_exterior.tscn",
 		"res://scenes/ui/game_over.tscn",
 	]
 
+	var total_route_npcs: int = 0
 	for path in scenes:
 		var packed: PackedScene = ResourceLoader.load(path) as PackedScene
 		if packed == null:
@@ -99,27 +222,18 @@ func _run_checks() -> void:
 			continue
 		var inst: Node = packed.instantiate()
 		root.add_child(inst)
-		# Check synchronous scale IMMEDIATELY after _ready() (0 physics frames needed!)
-		if path.ends_with("building_exterior.tscn"):
-			var p: Node2D = inst.get_node("YSort/Player") as Node2D
-			if not is_equal_approx(p.scale.x, 0.88):
-				errors.append("Exterior initial synchronous scale bug! Expected 0.88 immediately after _ready, got %.2f" % p.scale.x)
-			else:
-				print("  [OK] Exterior atomic synchronous scale verified immediately in _ready (0.88, 0 giant frames!)")
 
-		elif path.ends_with("hallway.tscn"):
-			var s_far: float = float(inst.get("scale_at_far_end"))
-			var s_ent: float = float(inst.get("scale_at_entryway"))
+		if path.ends_with("hallway.tscn"):
+			var h_scale: float = float(inst.get("hallway_player_scale"))
+			var use_persp: bool = bool(inst.get("use_perspective_scale"))
 			var p: Node2D = inst.get_node("YSort/Player") as Node2D
 			var bhole: Node = inst.get_node_or_null("EasterEggFX/BulletHole")
-			if s_far <= s_ent or s_far < 2.2:
-				errors.append("Hallway depth scale invalid: far=%.2f entryway=%.2f" % [s_far, s_ent])
-			elif p.scale.x < 1.8:
-				errors.append("Hallway player initial scale too small: %.2f" % p.scale.x)
+			if use_persp or h_scale < 3.0 or not is_equal_approx(p.scale.x, h_scale):
+				errors.append("Hallway static scale error! use_persp=%s scale=%.2f player_scale=%.2f" % [str(use_persp), h_scale, p.scale.x])
 			elif bhole == null:
 				errors.append("Hallway missing EasterEggFX/BulletHole")
 			else:
-				print("  [OK] Hallway scale curve verified (far=%.2f -> entryway=%.2f, initial=%.2f) + gunshot FX ready" % [s_far, s_ent, p.scale.x])
+				print("  [OK] Hallway STATIC realistic scale verified (hallway_player_scale=%.2f, perspective=false)" % h_scale)
 
 		elif path.ends_with("entryway.tscn"):
 			var mask: CanvasItem = inst.get_node_or_null("DoorwayLightMask") as CanvasItem
@@ -128,29 +242,126 @@ func _run_checks() -> void:
 				errors.append("Entryway DoorwayLightMask missing CLIP_CHILDREN_ONLY")
 			else:
 				inst.call("_set_front_door_open_amount", 1.0)
-				var pts: PackedVector2Array = poly.polygon
-				var out_of_bounds: bool = false
-				for pt in pts:
+				for pt in poly.polygon:
 					if pt.x > 1846.0:
-						out_of_bounds = true
-				if out_of_bounds:
-					errors.append("Entryway front door clipped past right wall/screen boundary!")
+						errors.append("Entryway front door clipped past right boundary!")
+						break
+				print("  [OK] Entryway inward horizontal front door + clipped light mask verified")
+
+		elif path.ends_with("building_exterior.tscn"):
+			var p: Node2D = inst.get_node("YSort/Player") as Node2D
+			var exit_route: Node = inst.get_node_or_null("YSort/ExitToRoute01")
+			if not is_equal_approx(p.scale.x, 0.88):
+				errors.append("Exterior synchronous scale mismatch: %.2f" % p.scale.x)
+			if exit_route == null:
+				errors.append("building_exterior missing ExitToRoute01 connection")
+			print("  [OK] BuildingExterior synchronous scale (0.88) & route link verified")
+
+		elif path.contains("school_route_") or path.ends_with("school_exterior.tscn"):
+			var ysort: Node = inst.get_node_or_null("YSort")
+			var scene_npcs: int = 0
+			var fg_count: int = 0
+			if ysort != null:
+				for child in ysort.get_children():
+					if child.name.begins_with("NPC_"):
+						scene_npcs += 1
+					elif child.name.begins_with("FG_"):
+						fg_count += 1
+			total_route_npcs += scene_npcs
+			if fg_count == 0:
+				errors.append("Missing Y-Sort FG_ occlusion cutouts in " + path)
+			var p: Node2D = inst.get_node("YSort/Player") as Node2D
+			var vis: Node = p.get_node_or_null("CharacterVisual")
+			if vis != null and int(vis.call("get_walk_frame_count")) != 8:
+				errors.append("Character did not load 8-frame walk cycle in " + path)
+
+			if path.ends_with("school_route_02.tscn"):
+				var merc: Node2D = inst.get_node_or_null("YSort/MercadonaProp") as Node2D
+				var vips: Node2D = inst.get_node_or_null("YSort/VipsProp") as Node2D
+				var bk: Node2D = inst.get_node_or_null("YSort/BurgerKingProp") as Node2D
+				var south_exit: Node = inst.get_node_or_null("YSort/ExitToRoute03South")
+				if merc == null or vips == null or bk == null or south_exit == null:
+					errors.append("school_route_02 missing Mercadona/VIPS/BurgerKing landmarks or bottom-left turn exit")
+				elif not (merc.position.x < vips.position.x and bk.position.y > vips.position.y):
+					errors.append("Commercial geography error! Mercadona must be LEFT of VIPS and BurgerKing BELOW VIPS")
 				else:
-					print("  [OK] Entryway inward horizontal front door + clipped light mask verified (0 edge clipping!)")
+					print("  [OK] Real Móstoles commercial geography + Step 6 left turn verified (Mercadona x=%.0f < VIPS x=%.0f, BK y=%.0f > VIPS y=%.0f)" % [merc.position.x, vips.position.x, bk.position.y, vips.position.y])
+
+			if path.ends_with("school_exterior.tscn"):
+				var lamp_fg: Node2D = inst.get_node_or_null("YSort/FG_StreetlightAndBin") as Node2D
+				var car_fg: Node2D = inst.get_node_or_null("YSort/FG_SilverCar") as Node2D
+				var fin_title: Label = inst.get_node_or_null("FinaleOverlay/Center/Card/Margin/VBox/Title") as Label
+				var anchor: Node = inst.get_node_or_null("SchoolInteriorAnchor")
+				if lamp_fg == null or lamp_fg.position.y < 1130.0 or car_fg == null:
+					errors.append("school_exterior missing Y-Sort FG_StreetlightAndBin (base y>=1130) or FG_SilverCar")
+				if fin_title == null or not fin_title.text.contains("Continuará") or anchor == null:
+					errors.append("school_exterior missing FinaleOverlay 'Continuará' or SchoolInteriorAnchor")
+
+			print("  [OK] Route scene verified: %s (%d NPCs, %d Y-Sort FG cutouts, scale=%.2f)" % [path.get_file(), scene_npcs, fg_count, p.scale.x])
 
 		await process_frame
 		inst.queue_free()
 		await process_frame
-		print("  [OK] Scene verified: ", path)
+
+	if total_route_npcs < 6:
+		errors.append("Expected at least 6 StaticNPCs across the school route, found %d" % total_route_npcs)
+	else:
+		print("  [OK] Total distributed StaticNPCs across school route: %d" % total_route_npcs)
 
 	if errors.is_empty():
-		print("[NEX Verify] SUCCESS: 0 errors across all polish, animation, scale, clipping, ESO & easter egg checks!")
+		print("[NEX Verify] SUCCESS: 0 errors across all HD park, zero-hole sprites, Mercadona geography & Y-Sort checks!")
 		quit(0)
 	else:
 		push_error("[NEX Verify] FAILED with " + str(errors.size()) + " error(s):")
 		for e in errors:
 			push_error("  - " + e)
 		quit(1)
+
+
+func _count_sheet_interior_holes(sheet: Image, cols: int, rows: int, cw: int, ch: int) -> int:
+	if sheet == null:
+		return 1
+	var total: int = 0
+	for r in range(rows):
+		for c in range(cols):
+			var cell: Image = sheet.get_region(Rect2i(c * cw, r * ch, cw, ch))
+			total += _count_cell_interior_holes(cell, cw, ch)
+	return total
+
+
+func _count_cell_interior_holes(cell: Image, cw: int, ch: int) -> int:
+	if cell == null:
+		return 1
+	var outside: PackedByteArray = PackedByteArray()
+	outside.resize(cw * ch)
+	outside.fill(0)
+	var queue: Array[Vector2i] = []
+	for x in range(cw):
+		queue.append(Vector2i(x, 0))
+		queue.append(Vector2i(x, ch - 1))
+	for y in range(ch):
+		queue.append(Vector2i(0, y))
+		queue.append(Vector2i(cw - 1, y))
+	var dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	var head: int = 0
+	while head < queue.size():
+		var p: Vector2i = queue[head]
+		head += 1
+		var idx: int = p.y * cw + p.x
+		if outside[idx] == 1 or cell.get_pixel(p.x, p.y).a >= 0.5:
+			continue
+		outside[idx] = 1
+		for d in dirs:
+			var nx: int = p.x + d.x
+			var ny: int = p.y + d.y
+			if nx >= 0 and ny >= 0 and nx < cw and ny < ch and outside[ny * cw + nx] == 0:
+				queue.append(Vector2i(nx, ny))
+	var holes: int = 0
+	for y in range(ch):
+		for x in range(cw):
+			if outside[y * cw + x] == 0 and cell.get_pixel(x, y).a < 0.5:
+				holes += 1
+	return holes
 
 
 func _check_json(path: String) -> Dictionary:
@@ -163,3 +374,25 @@ func _check_json(path: String) -> Dictionary:
 		return {}
 	print("  [OK] JSON: ", path, " (", (parsed as Dictionary).size(), " keys)")
 	return parsed as Dictionary
+
+
+func _check_import_flags(dir_path: String) -> int:
+	var bad: int = 0
+	var d: DirAccess = DirAccess.open(dir_path)
+	if d == null:
+		return 0
+	d.list_dir_begin()
+	var fname: String = d.get_next()
+	while not fname.is_empty():
+		if not fname.begins_with("."):
+			var full: String = dir_path.path_join(fname)
+			if d.current_is_dir():
+				bad += _check_import_flags(full)
+			elif fname.ends_with(".png.import"):
+				var content: String = FileAccess.get_file_as_string(full)
+				if content.contains("mipmaps/generate=true") or not content.contains("compress/mode=0"):
+					push_warning("[NEX Verify] Non-lossless or mipmapped import: " + full)
+					bad += 1
+		fname = d.get_next()
+	d.list_dir_end()
+	return bad

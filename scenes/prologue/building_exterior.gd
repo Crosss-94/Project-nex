@@ -1,6 +1,5 @@
 extends PrologueRoom
 
-@onready var finale_trigger: Area2D = $FinaleTrigger
 @onready var gate_blocker: StaticBody2D = $GateBlocker
 @onready var gate_interact: Interactable = $YSort/PedestrianGate
 @onready var left_gate_leaf: Polygon2D = $PedestrianGateVisuals/LeftGateLeaf
@@ -8,13 +7,9 @@ extends PrologueRoom
 @onready var left_gate_shadow: Polygon2D = $PedestrianGateVisuals/LeftGateShadow
 @onready var right_gate_shadow: Polygon2D = $PedestrianGateVisuals/RightGateShadow
 @onready var pool_shimmer: ColorRect = $PoolShimmer
-@onready var finale_modal: CanvasLayer = $FinaleOverlay
-@onready var btn_keep_exploring: Button = $FinaleOverlay/Center/Card/Margin/VBox/Buttons/BtnExplore
-@onready var btn_back_title: Button = $FinaleOverlay/Center/Card/Margin/VBox/Buttons/BtnTitle
 
 var _gate_open: bool = false
 var _gate_animating: bool = false
-var _finale_triggered: bool = false
 var _time: float = 0.0
 
 # Exact gate opening coordinates (left pillar hinge x=724, center x=836, right pillar hinge x=948, y=1384..1516)
@@ -26,12 +21,18 @@ const LEAF_W: float = 112.0
 
 
 func _on_room_ready() -> void:
-	finale_modal.visible = false
 	gate_interact.interacted.connect(_on_gate_toggled)
-	finale_trigger.body_entered.connect(_on_finale_body_entered)
-	btn_keep_exploring.pressed.connect(_on_keep_exploring)
-	btn_back_title.pressed.connect(_on_back_to_title)
-	_set_gate_open_amount(0.0)
+	# If returning from the school route, start with the gate cleanly open so you can re-enter smoothly!
+	if SceneManager.pending_spawn_id == "from_route_01":
+		_gate_open = true
+		_set_gate_open_amount(1.0)
+		gate_blocker.set_collision_layer_value(1, false)
+		gate_interact.set_prompt_label("Cerrar puerta peatonal")
+	else:
+		_gate_open = false
+		_set_gate_open_amount(0.0)
+		gate_blocker.set_collision_layer_value(1, true)
+		gate_interact.set_prompt_label("Abrir puerta peatonal")
 
 	if not GameState.exterior_arrival_played:
 		GameState.set_flag("exterior_arrival_played", true)
@@ -111,36 +112,3 @@ func _on_gate_toggled(_p: Player) -> void:
 		gate_interact.set_prompt_label("Abrir puerta peatonal")
 
 	_gate_animating = false
-
-
-func _on_finale_body_entered(body: Node2D) -> void:
-	if _finale_triggered or body != player:
-		return
-	_finale_triggered = true
-	player.controls_locked = true
-	player.set_facing_direction("down")
-
-	await get_tree().create_timer(0.25).timeout
-	await DialogueManager.play_and_wait("exterior_finale")
-
-	GameState.set_flag("vertical_slice_completed", true)
-	AudioManager.play_arcane_swell()
-
-	finale_modal.visible = true
-	btn_keep_exploring.grab_focus()
-
-
-func _on_keep_exploring() -> void:
-	AudioManager.play_ui_confirm()
-	finale_modal.visible = false
-	player.controls_locked = false
-
-
-func _on_back_to_title() -> void:
-	AudioManager.play_ui_confirm()
-	finale_modal.visible = false
-	SceneManager.change_scene(
-		"res://scenes/title/title_screen.tscn",
-		"default",
-		SceneManager.TransitionStyle.ARCANE
-	)

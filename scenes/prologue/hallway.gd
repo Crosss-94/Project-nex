@@ -3,9 +3,8 @@ extends PrologueRoom
 const BG_MARCOS: Texture2D = preload("res://assets/environments/hallway_marcos_bg.png")
 const BG_HECTOR: Texture2D = preload("res://assets/environments/hallway_hector_bg.png")
 
-@export_group("Hallway Depth Scale")
-@export var scale_at_far_end: float = 2.55
-@export var scale_at_entryway: float = 1.88
+@export_group("Hallway Static Scale")
+@export var hallway_player_scale: float = 3.25
 
 @onready var bg_sprite: Sprite2D = $Background
 @onready var marcos_closed_door_patch: Sprite2D = $MarcosClosedDoorPatch
@@ -24,12 +23,12 @@ var _knock_busy: bool = false
 
 
 func _on_room_ready() -> void:
-	# Apply configured hallway depth scale curve synchronously before first visible frame!
-	perspective_scale_min = scale_at_far_end
-	perspective_scale_max = scale_at_entryway
+	# Apply single STATIC realistic hallway scale synchronously before first painted frame (~81% of door height)!
+	use_perspective_scale = false
+	player_base_scale = hallway_player_scale
 	if player != null:
-		player.perspective_scale_min = scale_at_far_end
-		player.perspective_scale_max = scale_at_entryway
+		player.enable_perspective_scale = false
+		player.base_scale = hallway_player_scale
 		player.apply_scale_immediately()
 
 	var is_hector: bool = (GameState.selected_character == "hector")

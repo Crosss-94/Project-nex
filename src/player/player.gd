@@ -1,8 +1,6 @@
 class_name Player
 extends CharacterBody2D
 
-const WALK_FRAMES: Array[int] = [2, 3, 4, 5] # contact_L -> pass_1 -> contact_R -> pass_2
-
 @export var walk_speed: float = 260.0
 @export var sprint_multiplier: float = 1.45
 @export var footstep_surface: String = "wood"
@@ -76,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	var is_sprinting: bool = Input.is_action_pressed("sprint")
 	var speed: float = walk_speed * (sprint_multiplier if is_sprinting else 1.0)
 
-	var depth_factor: float = clampf(scale.x / 1.85, 0.50, 1.55)
+	var depth_factor: float = clampf(scale.x / 1.85, 0.55, 1.55)
 	velocity = input_vec * speed * depth_factor
 	if enable_perspective_scale:
 		velocity.y *= 0.90
@@ -86,14 +84,24 @@ func _physics_process(delta: float) -> void:
 		_idle_timer = 0.0
 		_facing = input_vec.normalized()
 		visual.set_direction_vector(_facing)
-		# Crisp 4-phase walk cycle synced directly to walk vs. sprint speed!
-		var anim_fps: float = 11.2 if is_sprinting else 7.6
+
+		var walk_count: int = visual.get_walk_frame_count()
+		# Calibrate FPS directly to frame count + sprint state to eliminate foot sliding!
+		# 8-frame cycle (Marcos): 10.8 FPS walk / 15.4 FPS sprint (~2.7 / 3.85 footsteps/sec)
+		# 4-frame cycle (Hector):  7.6 FPS walk / 11.2 FPS sprint
+		var anim_fps: float = 0.0
+		if walk_count >= 8:
+			anim_fps = 15.4 if is_sprinting else 10.8
+		else:
+			anim_fps = 11.2 if is_sprinting else 7.6
+
 		_walk_timer += delta * anim_fps
-		var next_phase: int = int(floor(_walk_timer)) % WALK_FRAMES.size()
+		var next_phase: int = int(floor(_walk_timer)) % walk_count
 		if next_phase != _walk_phase:
 			_walk_phase = next_phase
-			visual.set_frame_column(WALK_FRAMES[_walk_phase])
-			if _walk_phase == 0 or _walk_phase == 2:
+			visual.set_frame_column(2 + _walk_phase)
+			var half_cycle: int = maxi(1, walk_count / 2)
+			if _walk_phase == 0 or _walk_phase == half_cycle:
 				AudioManager.play_footstep(footstep_surface)
 	else:
 		_walk_timer = 0.0

@@ -6,6 +6,8 @@ signal objective_changed(objective_text: String)
 const SAVE_PATH: String = "user://save_nex.json"
 const CHARACTERS_PATH: String = "res://data/characters/characters.json"
 
+enum OutfitState { PAJAMAS, DRESSED_NO_SHOES, DRESSED_WITH_SHOES }
+
 var selected_character: String = "marcos"
 var player_name: String = "Marcos"
 
@@ -79,12 +81,22 @@ func get_character_sprite_dir(char_id: String = "") -> String:
 	return str(get_character_data(char_id).get("sprite_dir", "res://assets/sprites/characters/marcos"))
 
 
-func get_outfit_state() -> String:
+func get_outfit_state_enum() -> OutfitState:
 	if not is_dressed:
-		return "pajamas"
+		return OutfitState.PAJAMAS
 	if not has_shoes:
-		return "dressed_no_shoes"
-	return "dressed_with_shoes"
+		return OutfitState.DRESSED_NO_SHOES
+	return OutfitState.DRESSED_WITH_SHOES
+
+
+func get_outfit_state() -> String:
+	match get_outfit_state_enum():
+		OutfitState.PAJAMAS:
+			return "pajamas"
+		OutfitState.DRESSED_NO_SHOES:
+			return "dressed_no_shoes"
+		_:
+			return "dressed_with_shoes"
 
 
 func get_course_label() -> String:
@@ -145,7 +157,7 @@ func emit_state_changed() -> void:
 
 func get_current_objective() -> String:
 	if vertical_slice_completed:
-		return "Explora la urbanización o vuelve al título"
+		return "Explora el camino al instituto o vuelve al título"
 	if not alarm_silenced:
 		return "Apaga el despertador en el escritorio"
 	if not is_dressed:
@@ -163,7 +175,17 @@ func get_current_objective() -> String:
 		return "Sal por la puerta principal de casa"
 	if current_scene_path.ends_with("building_corridor.tscn"):
 		return "Llama al ascensor ORONA para bajar"
-	return "Cruza la urbanización y sal por la puerta peatonal"
+	if current_scene_path.ends_with("building_exterior.tscn"):
+		return "Sal por la puerta peatonal y sigue la acera a la izquierda"
+	if current_scene_path.ends_with("school_route_01.tscn"):
+		return "Cruza el parque hacia el paso de cebra de C. Granada"
+	if current_scene_path.ends_with("school_route_02.tscn"):
+		return "Pasa entre VIPS y Burger King, pasa Mercadona y gira a la izquierda"
+	if current_scene_path.ends_with("school_route_03.tscn"):
+		return "Continúa por el paseo arbolado hasta el instituto"
+	if current_scene_path.ends_with("school_exterior.tscn"):
+		return "Entra por la puerta del I.E.S. Manuel de Falla"
+	return "Sigue el camino hasta el instituto"
 
 
 func has_save() -> bool:

@@ -1,32 +1,43 @@
-# NEX — Assets Generados/Editados con Nano Banana y Especificación de Rejilla
+# NEX — Nano Banana 3 Asset Pipeline & Canonical HD Pixel Grid Reference
 
-Este documento recoge todos los *assets* generados o editados directamente con **Nano Banana** ya integrados en el proyecto, junto con la especificación exacta de la rejilla `6 × 4` (`768 × 640`) para futuras ampliaciones.
+> **Estado actual:** TODOS los *assets* solicitados han sido generados/rediseñados directamente con **Nano Banana 3**, normalizados a la **cuadrícula HD de `5.Edificio exterior.jpg` (`2×2` px por texel en exteriores)** y verificados con **0 agujeros transparentes** y **0 errores** en Godot 4.7.2. No queda ningún PNG pendiente de sustitución manual.
 
 ---
 
-## 1. Assets generados/editados con Nano Banana integrados
+## 1. Estándar Canónico de Cuadrícula (`NEX` Texel Standard — Igualando `5.Edificio exterior.jpg`)
 
-| Asset | Ruta destino | Resolución | Notas |
+| Tipo de Asset | Constante (`tools/normalize_pixel_grid.py`) | Bloque de *Texel* | Resolución / Rejilla Lógica | Uso en Escena |
+| :--- | :--- | :--- | :--- | :--- |
+| **Escenarios Exteriores HD** | `CANONICAL_EXTERIOR_TEXEL = 2` | `2 × 2` px | `2400 × 1344` (`1200 × 672` texels lógicos — idéntica nitidez HD a `5.Edificio exterior.jpg`) | `school_route_01..03`, `school_exterior` + recortes `fg/*.png` |
+| **Props Interiores** | `CANONICAL_PROP_TEXEL = 4` | `4 × 4` px | Múltiplo de 4 (`alarm_clock` `88×72`, `backpack_prop` `104×132`, `bullet_hole_door` `64×64`) | `scale = 1.0` dentro de habitaciones `1920×1440` |
+| **Personajes y NPCs** | `CANONICAL_SPRITE_TEXEL = 2` | `2 × 2` px | `128 × 160` por celda (`1280×640` = `10×4` para Marcos y Héctor, pivote torso centrado + pies `y=152`, **0 agujeros**) | `4×4` px en interiores (`scale ≈ 2.0`), `2×2` px en exteriores (`scale ≈ 0.68–1.15`) |
+
+### Comandos Reproducibles del Pipeline
+```bash
+# Normalizar mapa exterior HD de Nano Banana 3 (2400x1344, cuadrícula 2x2 px):
+python3 tools/normalize_pixel_grid.py --input raw.jpg --output assets/environments/out.png --texel-size 2 --target-size 2400x1344
+
+# Reconstruir hojas 10x4 sin agujeros (Marcos + Héctor 8 frames reales) y 8 NPCs:
+HOME=/tmp godot --headless --script res://tools/build_character_sheets.gd
+
+# Extraer recortes de oclusión Y-Sort (farola+papelera, coches, copas de árboles, señales):
+HOME=/tmp godot --headless --script res://tools/extract_route_foregrounds.gd
+
+# Forzar Lossless + sin mipmaps en todos los .import pixel art:
+python3 tools/normalize_pixel_grid.py --fix-imports
+```
+
+---
+
+## 2. Inventario Actualizado de Assets Nano Banana 3 Integrados
+
+| Ruta en `res://` | Resolución | Cuadrícula | Descripción |
 | :--- | :--- | :--- | :--- |
-| Fondo Núcleo de Energía (Título) | `res://assets/environments/title_core_bg.png` | `1920 × 1080` | Sin texto + shader `title_core.gdshader` + partículas + parallax |
-| Ente Espectral | `res://assets/sprites/entities/spectral_entity.png` | `340 × 360` | Fondo alfa real + shader `spectral_entity.gdshader` |
-| Habitación de Héctor limpia | `res://assets/environments/bedroom_hector_bg.png` | `1920 × 1440` | Mochila decorativa del suelo eliminada limpiamente con Nano Banana |
-| Despertador digital `7:45` | `res://assets/sprites/props/alarm_clock.png` | `88 × 72` | Pixel art isométrico con `alarm_pulse.gdshader` |
-| Mochila escolar (entrada) | `res://assets/sprites/props/backpack_prop.png` | `116 × 132` | Pixel art carbón oscuro con llave cian, alfa real |
-| Pijama de Marcos & Héctor | `res://assets/sprites/characters/{marcos,hector}/pajamas.png` | `768 × 640` (`6×4`) | Editados 1:1 con Nano Banana sobre las fichas oficiales |
-| Caminata (*in-betweens*) de Marcos & Héctor | `res://assets/sprites/characters/{marcos,hector}/dressed_with_shoes.png` | `768 × 640` (`6×4`) | Frames de paso con rodilla flexionada, suela visible y balanceo de brazos generados con Nano Banana |
-| Mochila equipada ceñida (4 dir.) | `res://assets/sprites/characters/{marcos,hector}/backpack_overlay.png` | `768 × 640` (`6×4`) | Extraída directamente de las fichas editadas con Nano Banana (mochila carbón redondeada, sin bloques azules planos) |
-
----
-
-## 2. Especificación de rejilla `6 × 4` (`768 × 640`)
-
-* **Celda:** `128 × 160` px, pies apoyados en `y = 152`, centro horizontal `x = 64` (`offset = Vector2(0, -72)`).
-* **Filas:** `0 = down`, `1 = up`, `2 = left`, `3 = right`.
-* **Columnas:**
-  * `0`: `idle_0` (reposo)
-  * `1`: `idle_breathe` (respiración suave)
-  * `2`: `walk_contact_L` (contacto izquierdo + balanceo brazo derecho)
-  * `3`: `walk_passing_1` (paso intermedio)
-  * `4`: `walk_contact_R` (contacto derecho + balanceo brazo izquierdo)
-  * `5`: `walk_passing_2` (paso intermedio)
+| `assets/environments/school_route_01_bg.png` | `2400×1344` | `2×2` px | **Rediseñado a escala HD `5.Edificio exterior.jpg`**: bloque vecino, acera ancha, 4 coches grandes realistas, parque soleado con bancos/farolas/árboles y paso de cebra de C. Granada. |
+| `assets/environments/school_route_02_bg.png` | `2400×1344` | `2×2` px | **Geografía real de Móstoles (`709ce6-7-final.jpg`)**: paso de cebra C. Granada (derecha) → pasaje peatonal **entre VIPS (norte/arriba) y Burger King (sur/abajo)** → giro por Av. Olímpica → **Mercadona (norte/izquierda de VIPS)** → paso de cebra y **giro a la izquierda (sur)** hacia el instituto. |
+| `assets/environments/school_route_03_bg.png` | `2400×1344` | `2×2` px | Re-normalizado a HD `2×2` px: CaixaBank, escaleras, muro de hiedra, señal, verja arbolada y coches. |
+| `assets/environments/school_exterior_bg.png` | `2400×1344` | `2×2` px | Re-normalizado a HD `2×2` px: entrada principal del **I.E.S. Manuel de Falla** + farola/papelera/coche en `YSort`. |
+| `assets/environments/fg/*.png` (26 recortes) | Pixel-exacto | `2×2` px | Recortes `Y-Sort` para farola+papelera, coches aparcados (tramos 2, 3 y exterior), señal de tráfico, 7 farolas y 14 copas de árboles. |
+| `assets/sprites/characters/marcos/*.png` | `1280×640` (`10×4`) | `2×2` px | 2 `idle` + **8 frames reales de caminata** intactos (`pajamas` sin clipping de chaqueta, `dressed_no_shoes` con calcetines pixel art sombreados, `dressed_with_shoes`, `dressed_with_shoes_backpack` precompuesto en `z_index=0`). |
+| `assets/sprites/characters/hector/*.png` | `1280×640` (`10×4`) | `2×2` px | 2 `idle` + **8 frames reales de caminata** intactos (`pajamas` limpio, `dressed_no_shoes` con calcetines sombreados, `dressed_with_shoes`, `dressed_with_shoes_backpack` precompuesto en `z_index=0`). |
+| `assets/sprites/npcs/npc_01.png` .. `npc_08.png` | `128×160` | `2×2` px | 8 NPCs cotidianos sin agujeros, escalados coherentemente en cada tramo. |

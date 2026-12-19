@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/interactables/static_npc.gd" id="1"]
+
+[sub_resource type="CircleShape2D" id="Circle_npc_interact"]
+radius = 74.0
+
+[node name="StaticNPC" type="Area2D"]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1")
+prompt_label = "Hablar"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -16)
+shape = SubResource("Circle_npc_interact")
