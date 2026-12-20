@@ -340,10 +340,10 @@ position = Vector2(124, 376)
 script = ExtResource("4")
 prompt_label = "Cruzar paso de cebra (C. Granada)"
 prompt_offset = Vector2(68, -74)
-target_scene = "res://scenes/prologue/school_route_02.tscn"
+target_scene = "res://scenes/prologue/plaza_bk_vips.tscn"
 target_spawn_id = "from_route_01"
-target_facing = "left"
-transition_style = 0
+target_facing = "up"
+transition_style = 2
 trigger_on_enter = true
 play_door_sound = false
 

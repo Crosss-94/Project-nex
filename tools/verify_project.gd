@@ -151,17 +151,42 @@ func _run_checks() -> void:
 			var nimg: Image = Image.load_from_file(ProjectSettings.globalize_path(np))
 			if _count_cell_interior_holes(nimg, 128, 160) > 0:
 				errors.append("Interior transparent hole found in " + np)
-	for env_name in ["school_route_01_bg.png", "school_route_02_bg.png", "school_route_03_bg.png", "school_exterior_bg.png"]:
+	for env_name in ["school_route_01_bg.png", "school_route_03_bg.png", "school_exterior_bg.png"]:
 		var ep: String = "res://assets/environments/" + env_name
 		var etex: Texture2D = ResourceLoader.load(ep) as Texture2D
 		if etex == null or etex.get_width() != 2400 or etex.get_height() != 1344:
 			errors.append("Expected 2400x1344 HD route bg: " + ep)
+	for env_1080 in ["plaza_bk_vips_bg.png", "mercadona_street_bg.png"]:
+		var ep2: String = "res://assets/environments/" + env_1080
+		var etex2: Texture2D = ResourceLoader.load(ep2) as Texture2D
+		if etex2 == null or etex2.get_width() != 1920 or etex2.get_height() != 1080:
+			errors.append("Expected 1920x1080 HD scene bg: " + ep2)
 	for prop_name in ["alarm_clock.png", "backpack_prop.png", "bullet_hole_door.png"]:
 		var pp: String = "res://assets/sprites/props/" + prop_name
 		var ptex: Texture2D = ResourceLoader.load(pp) as Texture2D
 		if ptex == null or (ptex.get_width() % 4 != 0) or (ptex.get_height() % 4 != 0):
 			errors.append("Prop not aligned to 4px canonical pixel grid: " + pp)
-	print("  [OK] 8 Route NPCs (128x160, 0 holes), 4 HD Route Maps (2400x1344) & props verified")
+	print("  [OK] 8 Route NPCs (128x160, 0 holes), 5 HD Route Maps (3x2400x1344 + 2x1920x1080) & props verified")
+
+	# 5b. Verify ObjectiveHint dynamically resizes to fit short & long objective strings without overflow!
+	var obj_packed: PackedScene = ResourceLoader.load("res://src/ui/objective_hint.tscn") as PackedScene
+	if obj_packed == null:
+		errors.append("Failed loading objective_hint.tscn")
+	else:
+		var obj_inst: Node = obj_packed.instantiate()
+		root.add_child(obj_inst)
+		var obj_panel: Control = obj_inst.get_node("PanelContainer") as Control
+		var obj_lbl: Label = obj_inst.get_node("PanelContainer/HBoxContainer/ObjectiveLabel") as Label
+		obj_inst.call("_on_objective_changed", "Sal de casa", false)
+		var w_short: float = obj_panel.size.x
+		obj_inst.call("_on_objective_changed", "Pasa entre VIPS y Burger King, pasa Mercadona y gira a la izquierda", false)
+		var w_long: float = obj_panel.size.x
+		var min_lbl_w: float = obj_lbl.get_combined_minimum_size().x
+		obj_inst.queue_free()
+		if w_long <= w_short + 150.0 or w_long < min_lbl_w + 64.0:
+			errors.append("ObjectiveHint failed auto-sizing! short=%.1f long=%.1f label_min=%.1f" % [w_short, w_long, min_lbl_w])
+		else:
+			print("  [OK] ObjectiveHint auto-sizing verified (short=%.0fpx -> long=%.0fpx, fits label %.0fpx with 0 overflow!)" % [w_short, w_long, min_lbl_w])
 
 	# 6. Verify StaticNPC non-repeating random line selection
 	var npc_packed: PackedScene = ResourceLoader.load("res://src/interactables/static_npc.tscn") as PackedScene
@@ -208,7 +233,8 @@ func _run_checks() -> void:
 		"res://scenes/prologue/building_corridor.tscn",
 		"res://scenes/prologue/building_exterior.tscn",
 		"res://scenes/prologue/school_route_01.tscn",
-		"res://scenes/prologue/school_route_02.tscn",
+		"res://scenes/prologue/plaza_bk_vips.tscn",
+		"res://scenes/prologue/mercadona_street.tscn",
 		"res://scenes/prologue/school_route_03.tscn",
 		"res://scenes/prologue/school_exterior.tscn",
 		"res://scenes/ui/game_over.tscn",
@@ -257,11 +283,13 @@ func _run_checks() -> void:
 				errors.append("building_exterior missing ExitToRoute01 connection")
 			print("  [OK] BuildingExterior synchronous scale (0.88) & route link verified")
 
-		elif path.contains("school_route_") or path.ends_with("school_exterior.tscn"):
-			var ysort: Node = inst.get_node_or_null("YSort")
+		elif path.contains("school_route_") or path.ends_with("school_exterior.tscn") or path.ends_with("plaza_bk_vips.tscn") or path.ends_with("mercadona_street.tscn"):
+			var ysort: Node2D = inst.get_node_or_null("YSort") as Node2D
 			var scene_npcs: int = 0
 			var fg_count: int = 0
 			if ysort != null:
+				if not ysort.y_sort_enabled:
+					errors.append("YSort does not have y_sort_enabled=true in " + path)
 				for child in ysort.get_children():
 					if child.name.begins_with("NPC_"):
 						scene_npcs += 1
@@ -275,17 +303,33 @@ func _run_checks() -> void:
 			if vis != null and int(vis.call("get_walk_frame_count")) != 8:
 				errors.append("Character did not load 8-frame walk cycle in " + path)
 
-			if path.ends_with("school_route_02.tscn"):
-				var merc: Node2D = inst.get_node_or_null("YSort/MercadonaProp") as Node2D
-				var vips: Node2D = inst.get_node_or_null("YSort/VipsProp") as Node2D
-				var bk: Node2D = inst.get_node_or_null("YSort/BurgerKingProp") as Node2D
-				var south_exit: Node = inst.get_node_or_null("YSort/ExitToRoute03South")
-				if merc == null or vips == null or bk == null or south_exit == null:
-					errors.append("school_route_02 missing Mercadona/VIPS/BurgerKing landmarks or bottom-left turn exit")
-				elif not (merc.position.x < vips.position.x and bk.position.y > vips.position.y):
-					errors.append("Commercial geography error! Mercadona must be LEFT of VIPS and BurgerKing BELOW VIPS")
+			if path.ends_with("plaza_bk_vips.tscn"):
+				var s_bot: float = float(inst.get("scale_at_bottom"))
+				var s_top: float = float(inst.get("scale_at_top"))
+				var y_top: float = float(inst.get("top_y_limit"))
+				var to_merc: Node = inst.get_node_or_null("YSort/ExitToMercadona")
+				if not bool(inst.get("use_perspective_scale")) or s_bot <= s_top or to_merc == null:
+					errors.append("plaza_bk_vips missing perspective depth scale or ExitToMercadona")
 				else:
-					print("  [OK] Real Móstoles commercial geography + Step 6 left turn verified (Mercadona x=%.0f < VIPS x=%.0f, BK y=%.0f > VIPS y=%.0f)" % [merc.position.x, vips.position.x, bk.position.y, vips.position.y])
+					# Verify depth shrink at far end AND strict top_y_limit sky clamp!
+					p.global_position.y = 200.0
+					inst.call("_physics_process", 0.016)
+					if p.global_position.y < y_top - 0.1 or not is_equal_approx(p.scale.x, s_top):
+						errors.append("plaza_bk_vips sky clamp or top perspective scale failed! y=%.1f scale=%.2f" % [p.global_position.y, p.scale.x])
+					else:
+						print("  [OK] plaza_bk_vips perspective depth (%.2f -> %.2f) & strict sky clamp (y>=%.0f) verified" % [s_bot, s_top, y_top])
+
+			if path.ends_with("mercadona_street.tscn"):
+				var car_g: Node2D = inst.get_node_or_null("YSort/FG_CarGrey") as Node2D
+				var car_r: Node2D = inst.get_node_or_null("YSort/FG_CarRed") as Node2D
+				var car_w: Node2D = inst.get_node_or_null("YSort/FG_CarWhite") as Node2D
+				var to_03: Node = inst.get_node_or_null("YSort/ExitToRoute03")
+				if car_g == null or car_r == null or car_w == null or to_03 == null:
+					errors.append("mercadona_street missing one of the 3 Y-Sort foreground cars or ExitToRoute03")
+				elif not (car_g.position.y > p.position.y and car_r.position.y > p.position.y and car_w.position.y > p.position.y):
+					errors.append("mercadona_street foreground cars Y must be greater than Player Y for Y-Sort occlusion!")
+				else:
+					print("  [OK] mercadona_street 3 foreground cars Y-Sort occlusion verified (cars y=%.0f > player y=%.0f)" % [car_r.position.y, p.position.y])
 
 			if path.ends_with("school_exterior.tscn"):
 				var lamp_fg: Node2D = inst.get_node_or_null("YSort/FG_StreetlightAndBin") as Node2D

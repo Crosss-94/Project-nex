@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbml6ic15v3q5"
-path="res://.godot/imported/route02_tree_4.png-b8d39330e6f1493d230aec3edc9e1d65.ctex"
+uid="uid://bemapnh6ljvt1"
+path="res://.godot/imported/plaza_planter_front.png-d44e011af15dd5e0a3bd56c1651a4436.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/fg/route02_tree_4.png"
-dest_files=["res://.godot/imported/route02_tree_4.png-b8d39330e6f1493d230aec3edc9e1d65.ctex"]
+source_file="res://assets/environments/fg/plaza_planter_front.png"
+dest_files=["res://.godot/imported/plaza_planter_front.png-d44e011af15dd5e0a3bd56c1651a4436.ctex"]
 
 [params]
 

@@ -18,7 +18,8 @@ func _init() -> void:
 	_extract_school_exterior_fg()
 	_extract_route_03_fg()
 	_extract_route_01_fg()
-	_extract_route_02_fg()
+	_extract_plaza_bk_vips_fg()
+	_extract_mercadona_street_fg()
 
 	print("[NEX ForegroundExtractor] Done!")
 	quit(0)
@@ -159,37 +160,96 @@ func _extract_route_01_fg() -> void:
 	print("  [OK] Extracted school_route_01 Y-Sort cutouts (9 tree canopies + 4 lampposts)")
 
 
-func _extract_route_02_fg() -> void:
-	var bg: Image = _load_env("school_route_02_bg.png")
+func _extract_plaza_bk_vips_fg() -> void:
+	var bg: Image = _load_env("plaza_bk_vips_bg.png")
 	if bg == null:
 		return
 
-	# Bottom Avenida Olímpica curb street trees (exact coordinates from grid_hd_school_route_02_bg.png):
-	var tree_specs: Array[Dictionary] = [
-		{"name": "route02_tree_1", "rect": Rect2i(296, 980, 140, 134)},  # trunk base y=1174
-		{"name": "route02_tree_2", "rect": Rect2i(548, 980, 140, 134)},  # trunk base y=1174
-		{"name": "route02_tree_3", "rect": Rect2i(800, 980, 140, 134)},  # trunk base y=1174
-		{"name": "route02_tree_4", "rect": Rect2i(1126, 980, 140, 134)}, # trunk base y=1174
-		{"name": "route02_tree_5", "rect": Rect2i(1414, 980, 140, 134)}, # trunk base y=1174
-	]
-	for spec in tree_specs:
-		var r: Rect2i = spec["rect"]
-		var canopy: Image = _extract_tree_canopy(bg, r)
-		canopy.save_png(FG_DIR + "/" + str(spec["name"]) + ".png")
+	# Prominent foreground white cylindrical planter + bush (x=1234..1326, y=624..726 -> 92x102)
+	var r: Rect2i = Rect2i(1234, 624, 92, 102)
+	var crop: Image = bg.get_region(r)
+	var out: Image = _new_img(92, 102)
+	for py in range(102):
+		for px in range(92):
+			var c: Color = crop.get_pixel(px, py)
+			var keep: bool = false
+			# Solid cylindrical white planter pot body (px=6..84, py=46..98 minus bottom rounded corners)
+			if px >= 6 and px <= 84 and py >= 46 and py <= 98:
+				var bot_corner: bool = (py > 92 and (px < 12 or px > 78))
+				if not bot_corner:
+					keep = true
+			# Dense green rounded bush crown sitting directly inside the pot (py=8..52)
+			elif py >= 8 and py <= 52 and px >= 4 and px <= 86:
+				var is_green: bool = (c.g > c.r + 0.03 and c.g > c.b + 0.035 and c.g > 0.16)
+				var is_dark_leaf: bool = (c.g >= c.r and c.g >= c.b and c.g < 0.32)
+				if is_green or is_dark_leaf:
+					keep = true
+			if keep:
+				out.set_pixel(px, py, c)
 
-	# Lampposts at Burger King corner + both sides of Calle Granada crosswalk
-	var lamp_bk: Image = _extract_dark_lamppost(bg, Rect2i(1176, 628, 36, 128))
-	lamp_bk.save_png(FG_DIR + "/route02_lamp_bk.png")
-	var lamp_gl: Image = _extract_dark_lamppost(bg, Rect2i(1826, 476, 38, 132))
-	lamp_gl.save_png(FG_DIR + "/route02_lamp_granada_l.png")
-	var lamp_gr: Image = _extract_dark_lamppost(bg, Rect2i(2116, 622, 38, 138))
-	lamp_gr.save_png(FG_DIR + "/route02_lamp_granada_r.png")
+	out.save_png(FG_DIR + "/plaza_planter_front.png")
+	print("  [OK] Extracted plaza_bk_vips Y-Sort cutout (solid foreground cylindrical planter)")
 
-	# Bottom curb parked cars along Avenida Olímpica (x=380..1656, y=1150..1240 -> 1276x90)
-	var r2_cars: Image = _extract_below_terracotta(bg, Rect2i(380, 1150, 1276, 90), 1200)
-	r2_cars.save_png(FG_DIR + "/route02_cars.png")
 
-	print("  [OK] Extracted school_route_02 Y-Sort cutouts (5 street tree canopies + 3 lampposts + curb cars)")
+func _extract_mercadona_street_fg() -> void:
+	var bg: Image = _load_env("mercadona_street_bg.png")
+	if bg == null:
+		return
+
+	# Extract ALL 3 foreground parked cars cleanly for true Y-Sort occlusion behind their roofs & windshields!
+	_extract_mercadona_car(bg, Rect2i(0, 676, 314, 404), 812, false).save_png(FG_DIR + "/mercadona_car_grey.png")
+	_extract_mercadona_car(bg, Rect2i(532, 676, 476, 404), 812, false).save_png(FG_DIR + "/mercadona_car_red.png")
+	_extract_mercadona_car(bg, Rect2i(1074, 676, 846, 404), 956, true).save_png(FG_DIR + "/mercadona_car_white.png")
+	print("  [OK] Extracted mercadona_street Y-Sort foreground cutouts (grey, red & white parked cars)")
+
+
+func _extract_mercadona_car(bg: Image, rect: Rect2i, curb_y: int, seed_right_edge: bool) -> Image:
+	# Edge-connected flood-fill from top & open sides removing warm terracotta sidewalk tiles,
+	# diagonal sidewalk shadow strips, and light curb stone while keeping 100% solid car roofs, glass, mirrors & antenna!
+	var crop: Image = bg.get_region(rect)
+	var w: int = crop.get_width()
+	var h: int = crop.get_height()
+
+	var visited: PackedByteArray = PackedByteArray()
+	visited.resize(w * h)
+	visited.fill(0)
+	var q: Array[Vector2i] = []
+	for x in range(w):
+		q.append(Vector2i(x, 0))
+	var max_side_y: int = mini(h, curb_y - rect.position.y)
+	for y in range(max_side_y):
+		if rect.position.x > 0:
+			q.append(Vector2i(0, y))
+		if seed_right_edge or (rect.position.x + w < bg.get_width()):
+			q.append(Vector2i(w - 1, y))
+
+	var dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	var head: int = 0
+	while head < q.size():
+		var p: Vector2i = q[head]
+		head += 1
+		var idx: int = p.y * w + p.x
+		if visited[idx] == 1:
+			continue
+		var wy: int = rect.position.y + p.y
+		if wy >= curb_y:
+			continue
+		var c: Color = crop.get_pixel(p.x, p.y)
+		var lum: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+		# Warm terracotta tile OR warm-grey sidewalk shadow / curb stone (NEVER matches bright white car lum>0.79, dark outline lum<0.36, or red car paint c.g<0.30)
+		var is_terracotta: bool = (c.r > c.b + 0.06 and c.g > c.b + 0.02 and c.r > 0.44 and c.g > 0.32)
+		var is_sidewalk_shadow_or_curb: bool = (lum >= 0.44 and lum <= 0.74 and c.r >= c.b - 0.01 and (c.r - c.b) <= 0.10 and c.g >= 0.40)
+		if not is_terracotta and not is_sidewalk_shadow_or_curb:
+			continue
+		visited[idx] = 1
+		crop.set_pixel(p.x, p.y, Color(0, 0, 0, 0))
+		for d in dirs:
+			var nx: int = p.x + d.x
+			var ny: int = p.y + d.y
+			if nx >= 0 and ny >= 0 and nx < w and ny < h and visited[ny * w + nx] == 0:
+				q.append(Vector2i(nx, ny))
+
+	return crop
 
 
 func _extract_below_terracotta(bg: Image, rect: Rect2i, solid_road_y: int) -> Image:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwwt48qt1t6kr"
-path="res://.godot/imported/school_route_02_bg.png-6eb19e0d6d25f537aa0af76964d5e8dd.ctex"
+uid="uid://tl7n41io86lm"
+path="res://.godot/imported/mercadona_car_red.png-65dccd6f11333324c3b483dfde7de831.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/school_route_02_bg.png"
-dest_files=["res://.godot/imported/school_route_02_bg.png-6eb19e0d6d25f537aa0af76964d5e8dd.ctex"]
+source_file="res://assets/environments/fg/mercadona_car_red.png"
+dest_files=["res://.godot/imported/mercadona_car_red.png-65dccd6f11333324c3b483dfde7de831.ctex"]
 
 [params]
 

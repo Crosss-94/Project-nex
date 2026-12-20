@@ -132,9 +132,9 @@ shape = SubResource("Circle_prop")
 [node name="ExitToRoute02" type="Area2D" parent="YSort"]
 position = Vector2(16, 1094)
 script = ExtResource("4")
-prompt_label = "Volver a Mercadona / VIPS"
+prompt_label = "Volver a la acera del Mercadona"
 prompt_offset = Vector2(96, -90)
-target_scene = "res://scenes/prologue/school_route_02.tscn"
+target_scene = "res://scenes/prologue/mercadona_street.tscn"
 target_spawn_id = "from_route_03"
 target_facing = "right"
 transition_style = 0

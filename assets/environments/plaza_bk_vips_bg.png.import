@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhujri14cvdc"
-path="res://.godot/imported/route02_tree_2.png-f298e9c53e3c8398811d7a5c89d514d2.ctex"
+uid="uid://cieacheljw3xn"
+path="res://.godot/imported/plaza_bk_vips_bg.png-edd7c5fb880e6427e6888bb328e931ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/fg/route02_tree_2.png"
-dest_files=["res://.godot/imported/route02_tree_2.png-f298e9c53e3c8398811d7a5c89d514d2.ctex"]
+source_file="res://assets/environments/plaza_bk_vips_bg.png"
+dest_files=["res://.godot/imported/plaza_bk_vips_bg.png-edd7c5fb880e6427e6888bb328e931ae.ctex"]
 
 [params]
 

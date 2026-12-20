@@ -179,8 +179,10 @@ func get_current_objective() -> String:
 		return "Sal por la puerta peatonal y sigue la acera a la izquierda"
 	if current_scene_path.ends_with("school_route_01.tscn"):
 		return "Cruza el parque hacia el paso de cebra de C. Granada"
-	if current_scene_path.ends_with("school_route_02.tscn"):
-		return "Pasa entre VIPS y Burger King, pasa Mercadona y gira a la izquierda"
+	if current_scene_path.ends_with("plaza_bk_vips.tscn"):
+		return "Cruza la plaza entre Burger King y VIPS"
+	if current_scene_path.ends_with("mercadona_street.tscn"):
+		return "Recorre la acera del Mercadona hacia CaixaBank y el instituto"
 	if current_scene_path.ends_with("school_route_03.tscn"):
 		return "Continúa por el paseo arbolado hasta el instituto"
 	if current_scene_path.ends_with("school_exterior.tscn"):

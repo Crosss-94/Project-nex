@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bd0k2btmt05hm"
-path="res://.godot/imported/route02_lamp_granada_l.png-81c4a22fb6a5533447cade9c2eb3608e.ctex"
+uid="uid://3es77nmp5rcj"
+path="res://.godot/imported/mercadona_street_bg.png-a8b51fa2cd615eab5c255a366b9cdd16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environments/fg/route02_lamp_granada_l.png"
-dest_files=["res://.godot/imported/route02_lamp_granada_l.png-81c4a22fb6a5533447cade9c2eb3608e.ctex"]
+source_file="res://assets/environments/mercadona_street_bg.png"
+dest_files=["res://.godot/imported/mercadona_street_bg.png-a8b51fa2cd615eab5c255a366b9cdd16.ctex"]
 
 [params]
 
