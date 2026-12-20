@@ -58,6 +58,13 @@ func _build_all_sounds() -> void:
 	_streams["elevator_doors"] = _make_noise_perc(0.45, 0.15, 0.28)
 	_streams["elevator_hum"] = _make_tone(92.0, 88.0, 1.0, 0.12, "triangle")
 	_streams["elevator_ding"] = _make_chord([880.0, 1318.5, 1760.0], 0.55, 0.26)
+	_streams["school_bell"] = _make_school_bell_sfx()
+	_streams["store_bell"] = _make_store_bell_sfx()
+	_streams["cash_register"] = _make_cash_register_sfx()
+	_streams["disc_insert"] = _make_disc_insert_sfx()
+	_streams["lightning_thunder"] = _make_lightning_thunder_sfx()
+	_streams["electric_overload"] = _make_electric_overload_sfx()
+	_streams["vortex_absorb"] = _make_vortex_absorb_sfx()
 	_streams["alarm_loop"] = _make_alarm_loop()
 	_streams["ambient_void"] = _make_ambient_pad([110.0, 164.81, 220.0, 329.63], 2.5, 0.11)
 	_streams["ambient_morning"] = _make_ambient_pad([196.0, 246.94, 293.66], 2.5, 0.06)
@@ -256,6 +263,175 @@ func _make_arcane_swell() -> AudioStreamWAV:
 	return _pcm_to_wav(buf)
 
 
+func _make_school_bell_sfx() -> AudioStreamWAV:
+	# Authentic Spanish high school electric metal bell: rapid metallic striker rattle (21 Hz) + shimmering brass partials + ring-out tail
+	var duration: float = 1.80
+	var strike_end: float = 1.32
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var partials: Array[float] = [1180.0, 2485.0, 3710.0, 4960.0]
+	var weights: Array[float] = [0.42, 0.30, 0.18, 0.10]
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var strike_env: float = 0.0
+		if sec < strike_end:
+			var attack: float = minf(sec / 0.025, 1.0)
+			# Electric hammer hitting the bell dome ~21 times per second
+			var hammer_phase: float = fmod(sec * 21.0, 1.0)
+			var hammer_pulse: float = 0.42 + 0.58 * exp(-hammer_phase * 5.2)
+			strike_env = attack * hammer_pulse
+		else:
+			var tail_t: float = sec - strike_end
+			strike_env = exp(-tail_t * 7.2) * 0.72
+
+		var bell: float = 0.0
+		for p_idx in range(partials.size()):
+			var f: float = partials[p_idx]
+			bell += sin(TAU * f * sec + float(p_idx) * 0.7) * weights[p_idx]
+
+		# Subtle metallic clapper transient during active ringing
+		var clatter: float = 0.0
+		if sec < strike_end:
+			var hammer_phase: float = fmod(sec * 21.0, 1.0)
+			if hammer_phase < 0.16:
+				clatter = _rng.randf_range(-1.0, 1.0) * (1.0 - hammer_phase / 0.16) * 0.12
+		buf[i] = clampf((bell + clatter) * strike_env * 0.46, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_store_bell_sfx() -> AudioStreamWAV:
+	# Brass retro shopkeeper door bell hanging above the entrance door
+	var duration: float = 0.78
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var ring1: float = (sin(TAU * 1567.98 * sec) * 0.55 + sin(TAU * 3135.96 * sec) * 0.28 + sin(TAU * 4760.0 * sec) * 0.17) * exp(-sec * 5.6)
+		var ring2: float = 0.0
+		if sec >= 0.14:
+			var s2: float = sec - 0.14
+			ring2 = (sin(TAU * 1760.0 * s2) * 0.52 + sin(TAU * 3520.0 * s2) * 0.30 + sin(TAU * 5290.0 * s2) * 0.18) * exp(-s2 * 5.2) * 0.88
+		buf[i] = clampf((ring1 + ring2) * 0.36, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_cash_register_sfx() -> AudioStreamWAV:
+	# Mechanical cash drawer click + vintage brass "cha-ching!" bell
+	var duration: float = 0.68
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var s: float = 0.0
+		if sec < 0.14:
+			var n: float = _rng.randf_range(-1.0, 1.0)
+			s += (n * 0.35 + sin(TAU * 280.0 * sec) * 0.35) * exp(-sec * 24.0)
+		if sec >= 0.11:
+			var s2: float = sec - 0.11
+			var ching: float = (
+				sin(TAU * 1975.5 * s2) * 0.45 +
+				sin(TAU * 2637.0 * s2) * 0.35 +
+				sin(TAU * 3951.0 * s2) * 0.20
+			) * exp(-s2 * 5.0)
+			s += ching * 0.52
+		buf[i] = clampf(s, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_disc_insert_sfx() -> AudioStreamWAV:
+	# Optical tray click + rising PC drive spin-up & chime
+	var duration: float = 0.95
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var phase: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var click: float = sin(TAU * 210.0 * sec) * exp(-sec * 32.0) * 0.38
+		var freq: float = lerpf(110.0, 520.0, minf(sec / 0.72, 1.0))
+		phase += TAU * freq / float(SAMPLE_RATE)
+		var spin_env: float = smoothstep(0.08, 0.22, sec) * (1.0 - smoothstep(0.70, 0.95, sec))
+		var spin: float = (sin(phase) * 0.5 + sin(phase * 2.0) * 0.25) * 0.18 * spin_env
+		var boot_chime: float = 0.0
+		if sec >= 0.54:
+			var sc: float = sec - 0.54
+			boot_chime = (sin(TAU * 659.25 * sc) + sin(TAU * 987.77 * sc) + sin(TAU * 1318.5 * sc)) * 0.14 * exp(-sc * 6.5)
+		buf[i] = clampf(click + spin + boot_chime, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_lightning_thunder_sfx() -> AudioStreamWAV:
+	# Instant blinding electrical snap + deep booming rolling thunder!
+	var duration: float = 2.15
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		var crack: float = n * exp(-sec * 16.0) * 0.95
+		var zap: float = sin(TAU * lerpf(1600.0, 180.0, minf(sec * 7.0, 1.0)) * sec) * exp(-sec * 14.0) * 0.55
+		lp1 = lerpf(lp1, n, 0.06)
+		lp2 = lerpf(lp2, lp1, 0.08)
+		var rumble_mod: float = 0.65 + 0.35 * sin(sec * 11.0) * sin(sec * 4.3)
+		var rumble: float = (lp2 * 2.8 + sin(TAU * 48.0 * sec) * 0.45) * exp(-sec * 1.15) * rumble_mod
+		buf[i] = clampf((crack + zap + rumble) * 0.82, -0.98, 0.98)
+	return _pcm_to_wav(buf)
+
+
+func _make_electric_overload_sfx() -> AudioStreamWAV:
+	# Rising high-voltage transformer hum + violent electric short-circuit crackles
+	var duration: float = 1.85
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var phase: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = sec / duration
+		var freq: float = lerpf(120.0, 680.0, t * t)
+		phase += TAU * freq / float(SAMPLE_RATE)
+		var hum: float = (sin(phase) * 0.45 + (1.0 if sin(phase * 1.5) >= 0.0 else -1.0) * 0.25) * (0.20 + 0.35 * t)
+		var burst: float = 1.0 if sin(sec * 34.0) * cos(sec * 19.0) > 0.42 else 0.15
+		var crackle: float = _rng.randf_range(-1.0, 1.0) * burst * (0.22 + 0.36 * t)
+		var fade_out: float = 1.0 - smoothstep(0.88, 1.0, t)
+		buf[i] = clampf((hum + crackle) * fade_out * 0.72, -0.96, 0.96)
+	return _pcm_to_wav(buf)
+
+
+func _make_vortex_absorb_sfx() -> AudioStreamWAV:
+	# Ethereal resonant spiral suction sweep culminating in an incandescent implosion flash!
+	var duration: float = 1.75
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var p1: float = 0.0
+	var p2: float = 0.0
+	var lp: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = sec / duration
+		var f1: float = lerpf(140.0, 1320.0, pow(t, 2.2))
+		var f2: float = f1 * 1.5 + sin(sec * 18.0) * 28.0
+		p1 += TAU * f1 / float(SAMPLE_RATE)
+		p2 += TAU * f2 / float(SAMPLE_RATE)
+		var whoosh: float = _rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, whoosh, 0.08 + 0.24 * t)
+		var rise: float = sin(minf(t / 0.84, 1.0) * PI * 0.5)
+		var cut: float = 1.0 - smoothstep(0.84, 1.0, t)
+		var implosion: float = 0.0
+		if sec >= 1.38:
+			var si: float = sec - 1.38
+			implosion = (sin(TAU * 880.0 * si) * 0.45 + sin(TAU * 1318.5 * si) * 0.35 + whoosh * 0.40) * exp(-si * 7.5)
+		buf[i] = clampf(((sin(p1) * 0.38 + sin(p2) * 0.24 + lp * 0.45) * rise * cut + implosion) * 0.72, -0.96, 0.96)
+	return _pcm_to_wav(buf)
+
+
 func _make_alarm_loop() -> AudioStreamWAV:
 	# Authentic digital bedside alarm: 4 sharp beeps + brief pause (1.0s loop)
 	var duration: float = 1.0
@@ -407,6 +583,34 @@ func play_elevator_hum() -> void:
 
 func play_elevator_ding() -> void:
 	_play_sfx("elevator_ding", -4.0, 1.0)
+
+
+func play_school_bell() -> void:
+	_play_sfx("school_bell", -2.5, 1.0)
+
+
+func play_store_bell() -> void:
+	_play_sfx("store_bell", -4.0, _rng.randf_range(0.98, 1.02))
+
+
+func play_cash_register() -> void:
+	_play_sfx("cash_register", -3.0, 1.0)
+
+
+func play_disc_insert() -> void:
+	_play_sfx("disc_insert", -3.5, 1.0)
+
+
+func play_lightning_thunder() -> void:
+	_play_sfx("lightning_thunder", 0.0, 1.0)
+
+
+func play_electric_overload() -> void:
+	_play_sfx("electric_overload", -2.0, 1.0)
+
+
+func play_vortex_absorb() -> void:
+	_play_sfx("vortex_absorb", -1.5, 1.0)
 
 
 func start_alarm_loop() -> void:

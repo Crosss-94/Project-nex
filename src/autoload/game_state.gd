@@ -18,8 +18,20 @@ var has_shoes: bool = false
 var has_backpack: bool = false
 var wakeup_played: bool = false
 var exterior_arrival_played: bool = false
+var class_finished: bool = false
+var visited_alley: bool = false
+var money_eur: int = 30
+var has_nex_game: bool = false
+var nex_paid: bool = false
+var returning_home_with_nex: bool = false
+var entered_home_with_nex_dialogue_done: bool = false
+var absorption_cutscene_done: bool = false
 var vertical_slice_completed: bool = false
 var marcos_door_knocks: int = 0
+
+# Runtime-only cutscene handoff flags (not persisted to save file)
+var pending_lightning_cutscene: bool = false
+var returning_from_lightning_cutscene: bool = false
 
 # Location tracking
 var current_scene_path: String = "res://scenes/prologue/bedroom_marcos.tscn"
@@ -121,11 +133,35 @@ func reset_new_game() -> void:
 	has_backpack = false
 	wakeup_played = false
 	exterior_arrival_played = false
+	class_finished = false
+	visited_alley = false
+	money_eur = 30
+	has_nex_game = false
+	nex_paid = false
+	returning_home_with_nex = false
+	entered_home_with_nex_dialogue_done = false
+	absorption_cutscene_done = false
 	vertical_slice_completed = false
 	marcos_door_knocks = 0
+	pending_lightning_cutscene = false
+	returning_from_lightning_cutscene = false
 	current_scene_path = get_starting_bedroom_scene()
 	last_spawn_id = "bed_wakeup"
 	emit_state_changed()
+
+
+func reset_state() -> void:
+	reset_new_game()
+
+
+func pay_for_nex(cost: int = 30) -> bool:
+	if money_eur < cost:
+		return false
+	money_eur = maxi(0, money_eur - cost)
+	nex_paid = true
+	emit_state_changed()
+	save_game()
+	return true
 
 
 func set_flag(flag_name: String, value: bool) -> void:
@@ -142,6 +178,20 @@ func set_flag(flag_name: String, value: bool) -> void:
 			wakeup_played = value
 		"exterior_arrival_played":
 			exterior_arrival_played = value
+		"class_finished":
+			class_finished = value
+		"visited_alley":
+			visited_alley = value
+		"has_nex_game":
+			has_nex_game = value
+		"nex_paid":
+			nex_paid = value
+		"returning_home_with_nex":
+			returning_home_with_nex = value
+		"entered_home_with_nex_dialogue_done":
+			entered_home_with_nex_dialogue_done = value
+		"absorption_cutscene_done":
+			absorption_cutscene_done = value
 		"vertical_slice_completed":
 			vertical_slice_completed = value
 		_:
@@ -156,8 +206,10 @@ func emit_state_changed() -> void:
 
 
 func get_current_objective() -> String:
-	if vertical_slice_completed:
-		return "Explora el camino al instituto o vuelve al título"
+	if absorption_cutscene_done or vertical_slice_completed:
+		return "Fin de esta parte — Continuará"
+	if returning_home_with_nex:
+		return "Ve a tu habitación e inserta NEX en el PC"
 	if not alarm_silenced:
 		return "Apaga el despertador en el escritorio"
 	if not is_dressed:
@@ -171,6 +223,20 @@ func get_current_objective() -> String:
 			else:
 				return "Coge tu mochila escolar en el recibidor"
 		return "Baja por el pasillo hacia el recibidor"
+	if current_scene_path.ends_with("game_store_interior.tscn"):
+		if nex_paid:
+			return "Sal de la tienda para volver a casa"
+		if has_nex_game:
+			return "Paga NEX en caja (30 €)"
+		return "Encuentra NEX en el expositor amarillo"
+	if current_scene_path.ends_with("classroom.tscn"):
+		return "Aguanta en clase hasta que suene el timbre"
+	if current_scene_path.ends_with("alley_game_store_plaza.tscn"):
+		return "Entra en la tienda de videojuegos"
+	if current_scene_path.ends_with("alley_corridor.tscn"):
+		return "Avanza por el callejón hacia el este"
+	if class_finished:
+		return "Ve al callejón junto a CaixaBank hacia la tienda de videojuegos"
 	if current_scene_path.contains("bedroom") or current_scene_path.ends_with("hallway.tscn") or current_scene_path.ends_with("entryway.tscn"):
 		return "Sal por la puerta principal de casa"
 	if current_scene_path.ends_with("building_corridor.tscn"):
@@ -186,7 +252,7 @@ func get_current_objective() -> String:
 	if current_scene_path.ends_with("school_route_03.tscn"):
 		return "Continúa por el paseo arbolado hasta el instituto"
 	if current_scene_path.ends_with("school_exterior.tscn"):
-		return "Entra por la puerta del I.E.S. Manuel de Falla"
+		return "Entra al instituto para empezar la clase"
 	return "Sigue el camino hasta el instituto"
 
 
@@ -205,6 +271,14 @@ func save_game() -> void:
 			"has_backpack": has_backpack,
 			"wakeup_played": wakeup_played,
 			"exterior_arrival_played": exterior_arrival_played,
+			"class_finished": class_finished,
+			"visited_alley": visited_alley,
+			"money_eur": money_eur,
+			"has_nex_game": has_nex_game,
+			"nex_paid": nex_paid,
+			"returning_home_with_nex": returning_home_with_nex,
+			"entered_home_with_nex_dialogue_done": entered_home_with_nex_dialogue_done,
+			"absorption_cutscene_done": absorption_cutscene_done,
 			"vertical_slice_completed": vertical_slice_completed,
 			"marcos_door_knocks": marcos_door_knocks,
 		},
@@ -233,6 +307,14 @@ func load_game() -> bool:
 	has_backpack = bool(flags.get("has_backpack", false))
 	wakeup_played = bool(flags.get("wakeup_played", false))
 	exterior_arrival_played = bool(flags.get("exterior_arrival_played", false))
+	class_finished = bool(flags.get("class_finished", false))
+	visited_alley = bool(flags.get("visited_alley", false))
+	money_eur = int(flags.get("money_eur", 30))
+	has_nex_game = bool(flags.get("has_nex_game", false))
+	nex_paid = bool(flags.get("nex_paid", false))
+	returning_home_with_nex = bool(flags.get("returning_home_with_nex", false))
+	entered_home_with_nex_dialogue_done = bool(flags.get("entered_home_with_nex_dialogue_done", false))
+	absorption_cutscene_done = bool(flags.get("absorption_cutscene_done", false))
 	vertical_slice_completed = bool(flags.get("vertical_slice_completed", false))
 	marcos_door_knocks = int(flags.get("marcos_door_knocks", 0))
 	current_scene_path = str(data.get("current_scene_path", get_starting_bedroom_scene()))

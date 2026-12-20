@@ -17,6 +17,8 @@ var _index: int = 0
 func _ready() -> void:
 	_load_dialogue_file("res://data/dialogue/spectral_creation.json")
 	_load_dialogue_file("res://data/dialogue/prologue.json")
+	_load_dialogue_file("res://data/dialogue/classroom.json")
+	_load_dialogue_file("res://data/dialogue/game_store.json")
 
 	_canvas_layer = CanvasLayer.new()
 	_canvas_layer.layer = 60

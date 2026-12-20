@@ -1,78 +1,66 @@
 extends PrologueRoom
 
-# Modular high school exterior destination (I.E.S. Manuel de Falla).
-# Leaving `next_interior_scene` empty plays the "Fin de esta parte — Continuará" demo finale;
-# assigning a future `school_interior.tscn` turns SchoolGateEntrance into a seamless interior transition!
-@export_file("*.tscn") var next_interior_scene: String = ""
+# Exterior of I.E.S. Manuel de Falla:
+# - Before class (`GameState.class_finished == false`): open right gate leaf -> entering launches classroom.tscn!
+# - After class (`GameState.class_finished == true`): swaps background to Nano Banana 3 closed-gate variant
+#   (`school_exterior_closed_bg.png`), enables ClosedGateBlocker, and prevents re-entering the high school.
 
+const OPEN_GATE_BG: Texture2D = preload("res://assets/environments/school_exterior_bg.png")
+const CLOSED_GATE_BG: Texture2D = preload("res://assets/environments/school_exterior_closed_bg.png")
+
+@onready var background_sprite: Sprite2D = $Background
+@onready var closed_gate_blocker: CollisionPolygon2D = $Collisions/ClosedGateBlocker
 @onready var school_gate_interact: Interactable = $YSort/SchoolGateEntrance
 @onready var school_gate_trigger: Area2D = $SchoolGateTrigger
-@onready var finale_modal: CanvasLayer = $FinaleOverlay
-@onready var btn_keep_exploring: Button = $FinaleOverlay/Center/Card/Margin/VBox/Buttons/BtnExplore
-@onready var btn_back_title: Button = $FinaleOverlay/Center/Card/Margin/VBox/Buttons/BtnTitle
 
-var _finale_triggered: bool = false
+var _entering_school: bool = false
 
 
 func _on_room_ready() -> void:
-	finale_modal.visible = false
-	school_gate_interact.interacted.connect(_on_school_gate_entered)
+	_sync_gate_state()
+	school_gate_interact.interacted.connect(_on_school_gate_interacted)
 	school_gate_trigger.body_entered.connect(_on_gate_trigger_body_entered)
-	btn_keep_exploring.pressed.connect(_on_keep_exploring)
-	btn_back_title.pressed.connect(_on_back_to_title)
+
+
+func _sync_gate_state() -> void:
+	var closed: bool = GameState.class_finished
+	if background_sprite != null:
+		background_sprite.texture = CLOSED_GATE_BG if closed else OPEN_GATE_BG
+	if closed_gate_blocker != null:
+		closed_gate_blocker.set_deferred("disabled", not closed)
+		closed_gate_blocker.disabled = not closed
+	if school_gate_trigger != null:
+		school_gate_trigger.monitoring = not closed
+	if school_gate_interact != null:
+		school_gate_interact.prompt_label = "Verja cerrada" if closed else "Entrar al I.E.S. Manuel de Falla"
 
 
 func _on_gate_trigger_body_entered(body: Node2D) -> void:
-	if body == player:
-		_trigger_school_arrival()
+	if body == player and not GameState.class_finished:
+		_enter_classroom()
 
 
-func _on_school_gate_entered(_p: Player) -> void:
-	_trigger_school_arrival()
-
-
-func _trigger_school_arrival() -> void:
-	if _finale_triggered or SceneManager.is_transitioning or DialogueManager.is_active:
+func _on_school_gate_interacted(_p: Player) -> void:
+	if SceneManager.is_transitioning or DialogueManager.is_active:
 		return
-
-	if not next_interior_scene.is_empty():
-		AudioManager.play_door_open()
-		SceneManager.change_scene(
-			next_interior_scene,
-			"from_exterior",
-			SceneManager.TransitionStyle.WIPE_UP,
-			"up"
-		)
+	if GameState.class_finished:
+		AudioManager.play_door_knock()
+		DialogueManager.start_dialogue("school_gate_closed")
 		return
-
-	_finale_triggered = true
-	player.controls_locked = true
-	player.set_facing_direction("up")
-
-	await get_tree().create_timer(0.22).timeout
-	await DialogueManager.play_and_wait("school_gate_finale")
-
-	GameState.set_flag("vertical_slice_completed", true)
-	AudioManager.play_arcane_swell()
-
-	finale_modal.visible = true
-	btn_keep_exploring.grab_focus()
+	_enter_classroom()
 
 
-func _on_keep_exploring() -> void:
-	AudioManager.play_ui_confirm()
-	finale_modal.visible = false
-	player.controls_locked = false
-	# Allow re-opening the finale card if the player steps back out and interacts again
-	await get_tree().create_timer(1.0).timeout
-	_finale_triggered = false
-
-
-func _on_back_to_title() -> void:
-	AudioManager.play_ui_confirm()
-	finale_modal.visible = false
+func _enter_classroom() -> void:
+	if _entering_school or SceneManager.is_transitioning or DialogueManager.is_active:
+		return
+	_entering_school = true
+	if player != null:
+		player.controls_locked = true
+		player.set_facing_direction("up")
+	AudioManager.play_door_open()
+	await get_tree().create_timer(0.16).timeout
 	SceneManager.change_scene(
-		"res://scenes/title/title_screen.tscn",
+		"res://scenes/prologue/classroom.tscn",
 		"default",
-		SceneManager.TransitionStyle.ARCANE
+		SceneManager.TransitionStyle.FADE
 	)

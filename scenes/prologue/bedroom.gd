@@ -4,21 +4,57 @@ const EYELID_SHADER: Shader = preload("res://shaders/eyelid_wakeup.gdshader")
 
 @onready var alarm_sprite: Sprite2D = $YSort/AlarmClockProp/AlarmSprite
 @onready var alarm_light: PointLight2D = $YSort/AlarmClockProp/AlarmLight
+@onready var pc_desk_prop: StoryProp = $YSort/PCDeskProp
 @onready var pc_rgb_light: PointLight2D = get_node_or_null("Lighting/PCRGBLight") as PointLight2D
 
 var _rgb_time: float = 0.0
 var _eyelid_layer: CanvasLayer = null
 var _eyelid_mat: ShaderMaterial = null
+var _cutscene: NexAbsorptionCutscene = null
+var _absorption_started: bool = false
 
 
 func _on_room_ready() -> void:
 	GameState.state_changed.connect(_sync_alarm_visuals)
 	_sync_alarm_visuals()
 
+	var is_hector_room: bool = name == "BedroomHector"
+	if GameState.returning_from_lightning_cutscene:
+		GameState.wakeup_played = true
+		GameState.alarm_silenced = true
+		_sync_alarm_visuals()
+		_cutscene = NexAbsorptionCutscene.new()
+		add_child(_cutscene)
+		_cutscene.setup(self, is_hector_room)
+		_cutscene.run_phase_3_shock_sparks_absorption()
+		return
+
+	if GameState.returning_home_with_nex:
+		# Returning home with NEX: NEVER re-trigger morning wakeup/alarm! Enable PC insertion prompt!
+		GameState.wakeup_played = true
+		GameState.alarm_silenced = true
+		_sync_alarm_visuals()
+		if pc_desk_prop != null and not GameState.absorption_cutscene_done:
+			pc_desk_prop.dialogue_id = ""
+			pc_desk_prop.set_prompt_label("Insertar NEX en el PC")
+			pc_desk_prop.interacted.connect(_on_insert_nex_pc)
+		return
+
 	if not GameState.wakeup_played:
 		_run_wakeup_sequence()
 	elif not GameState.alarm_silenced:
 		AudioManager.start_alarm_loop()
+
+
+func _on_insert_nex_pc(_p: Player) -> void:
+	if _absorption_started or SceneManager.is_transitioning or DialogueManager.is_active:
+		return
+	_absorption_started = true
+	var is_hector_room: bool = name == "BedroomHector"
+	_cutscene = NexAbsorptionCutscene.new()
+	add_child(_cutscene)
+	_cutscene.setup(self, is_hector_room)
+	_cutscene.run_phase_1_insert_and_banner()
 
 
 func _process(delta: float) -> void:

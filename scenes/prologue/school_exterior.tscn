@@ -41,7 +41,7 @@ size = Vector2(66, 36)
 size = Vector2(32, 196)
 
 [sub_resource type="RectangleShape2D" id="Rect_gate_interact"]
-size = Vector2(180, 96)
+size = Vector2(210, 128)
 
 [sub_resource type="RectangleShape2D" id="Rect_gate_trigger"]
 size = Vector2(172, 46)
@@ -81,6 +81,10 @@ polygon = PackedVector2Array(1660, 0, 2400, 0, 2400, 1020, 1660, 1020)
 [node name="GateCourtyardStop" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(1440, 0, 1680, 0, 1680, 916, 1440, 916)
 
+[node name="ClosedGateBlocker" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(1450, 940, 1666, 940, 1666, 1020, 1450, 1020)
+disabled = true
+
 [node name="StreetlightAndBin" type="CollisionShape2D" parent="Collisions"]
 position = Vector2(472, 1126)
 shape = SubResource("Rect_lamp_bin")
@@ -98,7 +102,11 @@ position = Vector2(142, 1084)
 metadata/facing = "right"
 
 [node name="from_school_interior" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(1558, 1042)
+position = Vector2(1558, 1068)
+metadata/facing = "down"
+
+[node name="from_classroom" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1558, 1068)
 metadata/facing = "down"
 
 [node name="SchoolInteriorAnchor" type="Marker2D" parent="."]
@@ -151,7 +159,7 @@ dialogue_id = "route_bulletin_board"
 shape = SubResource("Circle_prop")
 
 [node name="SchoolGateEntrance" type="Area2D" parent="YSort"]
-position = Vector2(1558, 996)
+position = Vector2(1558, 1004)
 script = ExtResource("6")
 prompt_label = "Entrar al I.E.S. Manuel de Falla"
 prompt_offset = Vector2(0, -112)
@@ -204,72 +212,3 @@ position = Vector2(1200, 672)
 amount = 42
 process_material = SubResource("PPM_leaves_sch")
 lifetime = 5.5
-
-[node name="FinaleOverlay" type="CanvasLayer" parent="."]
-layer = 70
-visible = false
-
-[node name="Dim" type="ColorRect" parent="FinaleOverlay"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.03, 0.07, 0.68)
-
-[node name="Center" type="CenterContainer" parent="FinaleOverlay"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Card" type="PanelContainer" parent="FinaleOverlay/Center"]
-custom_minimum_size = Vector2(960, 0)
-layout_mode = 2
-
-[node name="Margin" type="MarginContainer" parent="FinaleOverlay/Center/Card"]
-layout_mode = 2
-theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 42
-theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 42
-
-[node name="VBox" type="VBoxContainer" parent="FinaleOverlay/Center/Card/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 26
-
-[node name="Title" type="Label" parent="FinaleOverlay/Center/Card/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.48, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 40
-text = "Fin de esta parte — Continuará"
-horizontal_alignment = 1
-
-[node name="Body" type="Label" parent="FinaleOverlay/Center/Card/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Has recorrido Móstoles desde tu casa hasta las puertas del I.E.S. Manuel de Falla antes de que empiece la clase.
-
-Próximamente: el interior del instituto, la tienda de videojuegos y el despertar en Isla A1."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Buttons" type="HBoxContainer" parent="FinaleOverlay/Center/Card/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="BtnExplore" type="Button" parent="FinaleOverlay/Center/Card/Margin/VBox/Buttons"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Seguir explorando"
-
-[node name="BtnTitle" type="Button" parent="FinaleOverlay/Center/Card/Margin/VBox/Buttons"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
-text = "Volver al título"

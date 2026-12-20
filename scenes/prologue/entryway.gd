@@ -28,6 +28,30 @@ func _on_room_ready() -> void:
 	front_door_interact.interacted.connect(_on_front_door_interacted)
 	_set_front_door_open_amount(0.0)
 
+	if GameState.returning_home_with_nex:
+		# Ensure morning state remains complete (DRESSED_WITH_SHOES + backpack, alarm off)
+		GameState.wakeup_played = true
+		GameState.alarm_silenced = true
+		GameState.is_dressed = true
+		GameState.has_shoes = true
+		GameState.has_backpack = true
+		if player != null and player.visual != null:
+			player.visual.refresh()
+		front_door_interact.prompt_label = "Puerta principal (5F)"
+		if not GameState.entered_home_with_nex_dialogue_done:
+			_play_home_return_dialogue()
+
+
+func _play_home_return_dialogue() -> void:
+	if player != null:
+		player.controls_locked = true
+		player.set_facing_direction("left")
+	await get_tree().create_timer(0.36).timeout
+	await DialogueManager.play_and_wait("home_return_with_nex")
+	GameState.set_flag("entered_home_with_nex_dialogue_done", true)
+	if player != null:
+		player.controls_locked = false
+
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -67,6 +91,11 @@ func _set_front_door_open_amount(t: float) -> void:
 
 func _on_front_door_interacted(_p: Player) -> void:
 	if _door_animating or SceneManager.is_transitioning or DialogueManager.is_active:
+		return
+
+	if GameState.returning_home_with_nex:
+		_rattle_closed_door()
+		DialogueManager.start_dialogue("entryway_door_stay_home")
 		return
 
 	if not GameState.is_dressed:

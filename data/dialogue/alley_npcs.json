@@ -1,0 +1,42 @@
+{
+  "alley_smoker_cap": {
+    "speaker": "Chaval de la gorra",
+    "voice": "npc",
+    "lines": [
+      "Ey, tranqui chaval, aquí de chill bajo los soportales. Si vas a la tienda de videojuegos, tira recto hacia el este.",
+      "Hoy hace un día raro de narices... hace solazo pero el aire huele como a tormenta eléctrica.",
+      "Desde primera hora ya había peña mirando el escaparate de la plaza. Algo tocho sale hoy, ¿no?",
+      "Qué paz hay por este callejón comparado con la Avenida Olímpica, tío."
+    ]
+  },
+  "alley_smoker_denim": {
+    "speaker": "Tío de la vaquera",
+    "voice": "npc",
+    "lines": [
+      "¿Qué pasa, bro? ¿Acabas de salir del Manuel de Falla? A mí todavía me dan escalofríos las mates.",
+      "La tienda del fondo lleva toda la semana con el cartel de neón a tope. Seguro que hoy lo petan.",
+      "Un par de caladas aquí en el cierre y a ver qué hacemos esta tarde... pásalo bien con el vicio.",
+      "Cuidado al pasar junto al contenedor y la moto, que este tramo del callejón siempre está apretado."
+    ]
+  },
+  "alley_smoker_bomber": {
+    "speaker": "Chica de la bomber",
+    "voice": "npc",
+    "lines": [
+      "Buenas. Si buscas la plaza de la tienda de videojuegos, sigue todo recto al fondo a la derecha.",
+      "Antes me pasé a echar una partida rápida en la recreativa de fuera, ¡ese CRT sigue funcionando como nuevo!",
+      "Mola este grafiti nuevo del callejón, aunque el dueño del local casi le da un infarto cuando lo vio.",
+      "Date prisa si vas a por algún lanzamiento, que los viernes por la tarde vuelan las copias."
+    ]
+  },
+  "alley_smoker_beanie": {
+    "speaker": "Chico del gorro",
+    "voice": "npc",
+    "lines": [
+      "Qué pasa, máquina. Ya casi estás en la plaza, gira en cuanto salgas de estos soportales.",
+      "Aquí echando un cigarrito de la risa antes de comer. El sol da de lleno ahí en medio pero aquí se está de lujo.",
+      "Me han dicho que el juego que sale hoy es una locura... disfruta el finde, que te lo has ganado tras clase.",
+      "Oye, ¿no notas como un zumbido rarísimo viniendo de las antenas del bloque? Igual son cosas mías..."
+    ]
+  }
+}

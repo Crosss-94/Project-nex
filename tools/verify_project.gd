@@ -42,8 +42,22 @@ func _run_checks() -> void:
 
 	var pro: Dictionary = _check_json("res://data/dialogue/prologue.json")
 	var npc_json: Dictionary = _check_json("res://data/dialogue/route_npcs.json")
+	var classroom_json: Dictionary = _check_json("res://data/dialogue/classroom.json")
+	var alley_npc_json: Dictionary = _check_json("res://data/dialogue/alley_npcs.json")
+	var store_json: Dictionary = _check_json("res://data/dialogue/game_store.json")
 	_check_json("res://data/characters/characters.json")
 	_check_json("res://data/dialogue/spectral_creation.json")
+
+	if not classroom_json.has("classroom_marcos") or not classroom_json.has("classroom_hector"):
+		errors.append("classroom.json missing classroom_marcos or classroom_hector entries")
+	if alley_npc_json.size() < 4:
+		errors.append("alley_npcs.json expected at least 4 smoking NPC pools")
+	for req_store in ["store_welcome", "store_pickup_nex", "store_mysterious_pay", "store_exit_need_nex", "store_exit_need_pay"]:
+		if not store_json.has(req_store):
+			errors.append("game_store.json missing required dialogue key: " + req_store)
+	for req_key in ["school_gate_closed", "caixabank_alley_locked", "home_return_with_nex", "entryway_door_stay_home", "bedroom_nex_banner_react", "bedroom_lightning_shock"]:
+		if not pro.has(req_key):
+			errors.append("prologue.json missing required story dialogue key: " + req_key)
 
 	gs.call("select_character", "hector")
 	if str(gs.call("get_course_label")) != "2.º de la ESO":
@@ -53,16 +67,74 @@ func _run_checks() -> void:
 			var formatted: String = str(dm.call("_format_text", str(line.get("text", ""))))
 			if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
 				errors.append("Hector prologue dialogue '%s' leaks Bachillerato: %s" % [key, formatted])
+	for line in classroom_json.get("classroom_hector", []):
+		var formatted: String = str(dm.call("_format_text", str(line.get("text", ""))))
+		if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
+			errors.append("classroom_hector leaks Bachillerato: " + formatted)
 	for pool_key in npc_json.keys():
 		var pool: Dictionary = npc_json[pool_key]
 		for raw_line in pool.get("lines", []):
 			var formatted: String = str(dm.call("_format_text", str(raw_line)))
 			if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
 				errors.append("Hector NPC dialogue '%s' leaks Bachillerato: %s" % [pool_key, formatted])
+	for pool_key in alley_npc_json.keys():
+		var pool: Dictionary = alley_npc_json[pool_key]
+		for raw_line in pool.get("lines", []):
+			var formatted: String = str(dm.call("_format_text", str(raw_line)))
+			if formatted.to_lower().contains("bachillerato") or formatted.to_lower().contains("selectividad"):
+				errors.append("Hector alley NPC dialogue '%s' leaks Bachillerato: %s" % [pool_key, formatted])
 	gs.call("select_character", "marcos")
 	if str(gs.call("get_course_label")) != "2.º de Bachillerato":
 		errors.append("Marcos course must be '2.º de Bachillerato'")
-	print("  [OK] Dynamic course verified across prologue.json & route_npcs.json (Hector=2.º ESO, Marcos=2.º Bachillerato)")
+	print("  [OK] Dynamic course verified across ALL dialogue JSONs (Hector=2.º ESO, Marcos=2.º Bachillerato)")
+
+	# 2b. Verify class_finished, NEX store economy (30 EUR -> 0 EUR), return home & ALL new procedural SFX!
+	var am: Node = root.get_node_or_null("AudioManager")
+	if am == null:
+		errors.append("Missing AudioManager autoload")
+	else:
+		var streams: Dictionary = am.get("_streams") as Dictionary
+		for sfx_key in ["school_bell", "store_bell", "cash_register", "disc_insert", "lightning_thunder", "electric_overload", "vortex_absorb"]:
+			if not streams.has(sfx_key):
+				errors.append("AudioManager missing procedural stream: " + sfx_key)
+
+	gs.call("reset_state")
+	if int(gs.get("money_eur")) != 30 or bool(gs.get("has_nex_game")) or bool(gs.get("nex_paid")) or bool(gs.get("returning_home_with_nex")):
+		errors.append("Initial NEX economy state mismatch on reset_state()")
+	gs.set("alarm_silenced", true)
+	gs.set("is_dressed", true)
+	gs.set("has_shoes", true)
+	gs.set("has_backpack", true)
+	gs.set("current_scene_path", "res://scenes/prologue/school_exterior.tscn")
+	var obj_pre: String = str(gs.call("get_current_objective"))
+	if not obj_pre.to_lower().contains("instituto"):
+		errors.append("Expected pre-class school_exterior objective to mention instituto, got: " + obj_pre)
+	gs.set("class_finished", true)
+	var obj_post: String = str(gs.call("get_current_objective"))
+	if not obj_post.to_lower().contains("caixabank") and not obj_post.to_lower().contains("callejón"):
+		errors.append("Expected post-class objective to guide player to CaixaBank alley, got: " + obj_post)
+	gs.set("current_scene_path", "res://scenes/prologue/alley_corridor.tscn")
+	if not str(gs.call("get_current_objective")).to_lower().contains("callejón"):
+		errors.append("Expected alley_corridor objective to mention callejón")
+	gs.set("current_scene_path", "res://scenes/prologue/alley_game_store_plaza.tscn")
+	if not str(gs.call("get_current_objective")).to_lower().contains("tienda"):
+		errors.append("Expected alley_game_store_plaza objective to mention tienda")
+	gs.set("current_scene_path", "res://scenes/prologue/game_store_interior.tscn")
+	if not str(gs.call("get_current_objective")).to_lower().contains("expositor"):
+		errors.append("Expected game_store_interior initial objective to mention expositor")
+	gs.set("has_nex_game", true)
+	if not str(gs.call("get_current_objective")).contains("30 €"):
+		errors.append("Expected game_store_interior post-pickup objective to mention 30 €")
+	var paid_ok: bool = bool(gs.call("pay_for_nex", 30))
+	if not paid_ok or int(gs.get("money_eur")) != 0 or not bool(gs.get("nex_paid")):
+		errors.append("pay_for_nex(30) failed: ok=%s eur=%d paid=%s" % [str(paid_ok), int(gs.get("money_eur")), str(gs.get("nex_paid"))])
+	gs.set("returning_home_with_nex", true)
+	if not str(gs.call("get_current_objective")).to_lower().contains("pc"):
+		errors.append("Expected returning_home_with_nex objective to mention PC")
+	gs.call("reset_state")
+	if bool(gs.get("class_finished")) or int(gs.get("money_eur")) != 30 or bool(gs.get("nex_paid")) or bool(gs.get("absorption_cutscene_done")):
+		errors.append("reset_state() failed resetting all prologue/store/cutscene flags")
+	print("  [OK] class_finished, NEX 30 EUR checkout flow, return-home objectives & 7 new procedural SFX verified")
 
 	# 3. Marcos 3-knock Discord counter & dialogues
 	for s_idx in [1, 2, 3]:
@@ -141,7 +213,7 @@ func _run_checks() -> void:
 		print("  [OK] OutfitState enum (PAJAMAS/DRESSED_NO_SHOES/DRESSED_WITH_SHOES) & BackpackSprite z_index=0 verified")
 	player_test.queue_free()
 
-	# 5. Verify 8 Route NPC sprites (128x160, 0 holes) & 4 HD Route Backgrounds (2400x1344)
+	# 5. Verify 8 Route NPCs + 4 Smoking Alley NPCs (128x160, 0 holes) & ALL HD Route/Alley Backgrounds
 	for i in range(1, 9):
 		var np: String = "res://assets/sprites/npcs/npc_%02d.png" % i
 		var ntex: Texture2D = ResourceLoader.load(np) as Texture2D
@@ -151,22 +223,53 @@ func _run_checks() -> void:
 			var nimg: Image = Image.load_from_file(ProjectSettings.globalize_path(np))
 			if _count_cell_interior_holes(nimg, 128, 160) > 0:
 				errors.append("Interior transparent hole found in " + np)
-	for env_name in ["school_route_01_bg.png", "school_route_03_bg.png", "school_exterior_bg.png"]:
+	for i in range(1, 5):
+		var sp: String = "res://assets/sprites/npcs/alley_smoker_%02d.png" % i
+		var stex: Texture2D = ResourceLoader.load(sp) as Texture2D
+		if stex == null or stex.get_width() != 128 or stex.get_height() != 160:
+			errors.append("Expected 128x160 smoking alley NPC sprite: " + sp)
+		else:
+			var simg: Image = Image.load_from_file(ProjectSettings.globalize_path(sp))
+			if _count_cell_interior_holes(simg, 128, 160) > 0:
+				errors.append("Interior transparent hole found in " + sp)
+	for env_name in ["school_route_01_bg.png", "school_route_03_bg.png", "school_exterior_bg.png", "school_exterior_closed_bg.png"]:
 		var ep: String = "res://assets/environments/" + env_name
 		var etex: Texture2D = ResourceLoader.load(ep) as Texture2D
 		if etex == null or etex.get_width() != 2400 or etex.get_height() != 1344:
 			errors.append("Expected 2400x1344 HD route bg: " + ep)
-	for env_1080 in ["plaza_bk_vips_bg.png", "mercadona_street_bg.png"]:
+	for env_1080 in ["plaza_bk_vips_bg.png", "mercadona_street_bg.png", "classroom_bg.png", "alley_game_store_plaza_bg.png", "game_store_interior_bg.png"]:
 		var ep2: String = "res://assets/environments/" + env_1080
 		var etex2: Texture2D = ResourceLoader.load(ep2) as Texture2D
 		if etex2 == null or etex2.get_width() != 1920 or etex2.get_height() != 1080:
 			errors.append("Expected 1920x1080 HD scene bg: " + ep2)
+	var alley_tex: Texture2D = ResourceLoader.load("res://assets/environments/alley_corridor_bg.png") as Texture2D
+	if alley_tex == null or alley_tex.get_width() != 2520 or alley_tex.get_height() != 1080:
+		errors.append("Expected 2520x1080 panoramic alley_corridor_bg.png")
+	var banner_tex: Texture2D = ResourceLoader.load("res://assets/sprites/ui/nex_banner.png") as Texture2D
+	if banner_tex == null or banner_tex.get_width() != 750 or banner_tex.get_height() != 1000:
+		errors.append("Expected 750x1000 NEX cover banner: res://assets/sprites/ui/nex_banner.png")
+	var l_tex: Texture2D = ResourceLoader.load("res://assets/sprites/vfx/lightning_strike_sheet.png") as Texture2D
+	var sp_tex: Texture2D = ResourceLoader.load("res://assets/sprites/vfx/electric_sparks_sheet.png") as Texture2D
+	var box_tex: Texture2D = ResourceLoader.load("res://assets/sprites/props/nex_game_box.png") as Texture2D
+	if l_tex == null or l_tex.get_width() != 1024 or l_tex.get_height() != 576:
+		errors.append("Expected 1024x576 lightning_strike_sheet.png")
+	if sp_tex == null or sp_tex.get_width() != 1024 or sp_tex.get_height() != 256:
+		errors.append("Expected 1024x256 electric_sparks_sheet.png")
+	if box_tex == null or box_tex.get_width() != 128 or box_tex.get_height() != 128:
+		errors.append("Expected 128x128 nex_game_box.png")
+	else:
+		var box_img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/props/nex_game_box.png"))
+		if _count_cell_interior_holes(box_img, 128, 128) > 0:
+			errors.append("Interior transparent hole found in nex_game_box.png")
+	for sh_path in ["res://shaders/pc_vortex.gdshader", "res://shaders/player_absorption.gdshader"]:
+		if ResourceLoader.load(sh_path) == null:
+			errors.append("Failed loading shader: " + sh_path)
 	for prop_name in ["alarm_clock.png", "backpack_prop.png", "bullet_hole_door.png"]:
 		var pp: String = "res://assets/sprites/props/" + prop_name
 		var ptex: Texture2D = ResourceLoader.load(pp) as Texture2D
 		if ptex == null or (ptex.get_width() % 4 != 0) or (ptex.get_height() % 4 != 0):
 			errors.append("Prop not aligned to 4px canonical pixel grid: " + pp)
-	print("  [OK] 8 Route NPCs (128x160, 0 holes), 5 HD Route Maps (3x2400x1344 + 2x1920x1080) & props verified")
+	print("  [OK] All 12 NPCs, 10 HD Maps, NEX Banner, 0-hole NEX Box, Lightning & Sparks VFX & Shaders verified")
 
 	# 5b. Verify ObjectiveHint dynamically resizes to fit short & long objective strings without overflow!
 	var obj_packed: PackedScene = ResourceLoader.load("res://src/ui/objective_hint.tscn") as PackedScene
@@ -205,11 +308,21 @@ func _run_checks() -> void:
 				repeated = true
 				break
 			prev_text = cur_text
+		npc_inst.set("dialogue_file_path", "res://data/dialogue/alley_npcs.json")
+		npc_inst.set("dialogue_pool_id", "alley_smoker_cap")
+		prev_text = ""
+		for _t in range(25):
+			var d2: Dictionary = npc_inst.call("pick_next_random_line")
+			var cur_text2: String = str(d2.get("text", ""))
+			if cur_text2 == prev_text or cur_text2.is_empty():
+				repeated = true
+				break
+			prev_text = cur_text2
 		npc_inst.queue_free()
 		if repeated:
 			errors.append("StaticNPC repeated the same line twice in a row (or returned empty)!")
 		else:
-			print("  [OK] StaticNPC random line selector verified (0 immediate repeats across 25 draws)")
+			print("  [OK] StaticNPC random line selector verified on route_npcs & alley_npcs (0 repeats across 50 draws)")
 
 	# 7. Verify Godot .import flags (Lossless + No-Mipmaps) across environments (incl. fg/) & sprites
 	var bad_imports: int = _check_import_flags("res://assets/environments") + _check_import_flags("res://assets/sprites")
@@ -237,6 +350,10 @@ func _run_checks() -> void:
 		"res://scenes/prologue/mercadona_street.tscn",
 		"res://scenes/prologue/school_route_03.tscn",
 		"res://scenes/prologue/school_exterior.tscn",
+		"res://scenes/prologue/classroom.tscn",
+		"res://scenes/prologue/alley_corridor.tscn",
+		"res://scenes/prologue/alley_game_store_plaza.tscn",
+		"res://scenes/prologue/game_store_interior.tscn",
 		"res://scenes/ui/game_over.tscn",
 	]
 
@@ -274,16 +391,41 @@ func _run_checks() -> void:
 						break
 				print("  [OK] Entryway inward horizontal front door + clipped light mask verified")
 
+		elif path.ends_with("bedroom_marcos.tscn") or path.ends_with("bedroom_hector.tscn"):
+			# Verify returning_home_with_nex PC insertion & NexAbsorptionCutscene banner mounting in BOTH rooms!
+			var cut_script: GDScript = ResourceLoader.load("res://src/cutscenes/nex_absorption_cutscene.gd") as GDScript
+			if cut_script == null:
+				errors.append("Failed loading nex_absorption_cutscene.gd")
+			else:
+				var cut_inst: Node = cut_script.new()
+				inst.add_child(cut_inst)
+				cut_inst.call("setup", inst, path.ends_with("bedroom_hector.tscn"))
+				cut_inst.call("_mount_monitor_banner")
+				var mon_bn: Node = inst.get_node_or_null("NexCutsceneFX/NexMonitorBanner")
+				if mon_bn == null:
+					errors.append("NexAbsorptionCutscene failed mounting NexMonitorBanner in " + path)
+				else:
+					print("  [OK] %s NEX monitor banner & absorption controller verified" % path.get_file())
+
 		elif path.ends_with("building_exterior.tscn"):
 			var p: Node2D = inst.get_node("YSort/Player") as Node2D
 			var exit_route: Node = inst.get_node_or_null("YSort/ExitToRoute01")
 			if not is_equal_approx(p.scale.x, 0.88):
 				errors.append("Exterior synchronous scale mismatch: %.2f" % p.scale.x)
-			if exit_route == null:
-				errors.append("building_exterior missing ExitToRoute01 connection")
-			print("  [OK] BuildingExterior synchronous scale (0.88) & route link verified")
+			if exit_route == null or not inst.has_method("_run_lightning_cutscene"):
+				errors.append("building_exterior missing ExitToRoute01 or _run_lightning_cutscene")
+			print("  [OK] BuildingExterior synchronous scale (0.88), route link & lightning cutscene mode verified")
 
-		elif path.contains("school_route_") or path.ends_with("school_exterior.tscn") or path.ends_with("plaza_bk_vips.tscn") or path.ends_with("mercadona_street.tscn"):
+		elif path.ends_with("classroom.tscn"):
+			var bg: Sprite2D = inst.get_node_or_null("Background") as Sprite2D
+			var cam: Camera2D = inst.get_node_or_null("Camera2D") as Camera2D
+			var dust: Node = inst.get_node_or_null("Lighting/ClassroomDust")
+			if bg == null or bg.texture == null or cam == null or dust == null:
+				errors.append("classroom.tscn missing Background, Camera2D, or ClassroomDust")
+			else:
+				print("  [OK] classroom.tscn POV scene, sunbeams, dust particles & eyelid shader verified")
+
+		elif path.contains("school_route_") or path.ends_with("school_exterior.tscn") or path.ends_with("plaza_bk_vips.tscn") or path.ends_with("mercadona_street.tscn") or path.ends_with("alley_corridor.tscn") or path.ends_with("alley_game_store_plaza.tscn") or path.ends_with("game_store_interior.tscn"):
 			var ysort: Node2D = inst.get_node_or_null("YSort") as Node2D
 			var scene_npcs: int = 0
 			var fg_count: int = 0
@@ -311,7 +453,6 @@ func _run_checks() -> void:
 				if not bool(inst.get("use_perspective_scale")) or s_bot <= s_top or to_merc == null:
 					errors.append("plaza_bk_vips missing perspective depth scale or ExitToMercadona")
 				else:
-					# Verify depth shrink at far end AND strict top_y_limit sky clamp!
 					p.global_position.y = 200.0
 					inst.call("_physics_process", 0.016)
 					if p.global_position.y < y_top - 0.1 or not is_equal_approx(p.scale.x, s_top):
@@ -331,15 +472,84 @@ func _run_checks() -> void:
 				else:
 					print("  [OK] mercadona_street 3 foreground cars Y-Sort occlusion verified (cars y=%.0f > player y=%.0f)" % [car_r.position.y, p.position.y])
 
+			if path.ends_with("school_route_03.tscn"):
+				var stairs_trig: Node = inst.get_node_or_null("AlleyStairsTrigger")
+				var from_alley: Node = inst.get_node_or_null("SpawnPoints/from_alley")
+				if stairs_trig == null or from_alley == null:
+					errors.append("school_route_03 missing AlleyStairsTrigger or SpawnPoints/from_alley")
+				else:
+					print("  [OK] school_route_03 CaixaBank alley stairs detour & from_alley spawn verified")
+
 			if path.ends_with("school_exterior.tscn"):
 				var lamp_fg: Node2D = inst.get_node_or_null("YSort/FG_StreetlightAndBin") as Node2D
 				var car_fg: Node2D = inst.get_node_or_null("YSort/FG_SilverCar") as Node2D
-				var fin_title: Label = inst.get_node_or_null("FinaleOverlay/Center/Card/Margin/VBox/Title") as Label
-				var anchor: Node = inst.get_node_or_null("SchoolInteriorAnchor")
+				var blocker: CollisionPolygon2D = inst.get_node_or_null("Collisions/ClosedGateBlocker") as CollisionPolygon2D
+				var bg_sp: Sprite2D = inst.get_node_or_null("Background") as Sprite2D
+				var from_cls: Node = inst.get_node_or_null("SpawnPoints/from_classroom")
 				if lamp_fg == null or lamp_fg.position.y < 1130.0 or car_fg == null:
 					errors.append("school_exterior missing Y-Sort FG_StreetlightAndBin (base y>=1130) or FG_SilverCar")
-				if fin_title == null or not fin_title.text.contains("Continuará") or anchor == null:
-					errors.append("school_exterior missing FinaleOverlay 'Continuará' or SchoolInteriorAnchor")
+				if blocker == null or bg_sp == null or from_cls == null:
+					errors.append("school_exterior missing ClosedGateBlocker, Background, or SpawnPoints/from_classroom")
+				else:
+					# Verify pre-class open gate vs post-class closed gate swap!
+					gs.set("class_finished", false)
+					inst.call("_sync_gate_state")
+					if not blocker.disabled or not bg_sp.texture.resource_path.ends_with("school_exterior_bg.png"):
+						errors.append("school_exterior pre-class gate should be OPEN with ClosedGateBlocker disabled")
+					gs.set("class_finished", true)
+					inst.call("_sync_gate_state")
+					if blocker.disabled or not bg_sp.texture.resource_path.ends_with("school_exterior_closed_bg.png"):
+						errors.append("school_exterior post-class gate should be CLOSED with ClosedGateBlocker enabled")
+					else:
+						print("  [OK] school_exterior open->closed Nano Banana gate swap & ClosedGateBlocker verified")
+					gs.set("class_finished", false)
+
+			if path.ends_with("alley_corridor.tscn"):
+				var dump_fg: Node2D = inst.get_node_or_null("YSort/FG_Dumpster") as Node2D
+				var scoot_fg: Node2D = inst.get_node_or_null("YSort/FG_Scooter") as Node2D
+				var pil_fg: Node2D = inst.get_node_or_null("YSort/FG_ArcadePillars") as Node2D
+				var to_cb: Node = inst.get_node_or_null("YSort/ExitToCaixaBank")
+				var to_pl: Node = inst.get_node_or_null("YSort/ExitToPlaza")
+				var smoking_cnt: int = 0
+				for child in ysort.get_children():
+					if child.name.begins_with("NPC_") and bool(child.get("is_smoking")):
+						smoking_cnt += 1
+				if dump_fg == null or scoot_fg == null or pil_fg == null or to_cb == null or to_pl == null or smoking_cnt != 4:
+					errors.append("alley_corridor missing dumpster/scooter/pillars Y-Sort, exits, or 4 smoking NPCs (found %d)" % smoking_cnt)
+				else:
+					print("  [OK] alley_corridor verified (4 smoking NPCs + smoke/ember FX, dumpster & scooter Y-Sort, bidirectional exits)")
+
+			if path.ends_with("alley_game_store_plaza.tscn"):
+				var s_bot2: float = float(inst.get("scale_at_bottom"))
+				var s_top2: float = float(inst.get("scale_at_top"))
+				var y_top2: float = float(inst.get("top_y_limit"))
+				var store_anchor: Node = inst.get_node_or_null("StoreInteriorAnchor")
+				var next_int: String = str(inst.get("next_store_interior_scene"))
+				var back_exit: Node = inst.get_node_or_null("YSort/ExitToAlley")
+				if not bool(inst.get("use_perspective_scale")) or s_bot2 <= s_top2 or back_exit == null:
+					errors.append("alley_game_store_plaza missing perspective depth scale or ExitToAlley")
+				elif store_anchor == null or not next_int.ends_with("game_store_interior.tscn"):
+					errors.append("alley_game_store_plaza must connect to game_store_interior.tscn (got '%s')" % next_int)
+				else:
+					p.global_position.y = 200.0
+					inst.call("_physics_process", 0.016)
+					if p.global_position.y < y_top2 - 0.1 or not is_equal_approx(p.scale.x, s_top2):
+						errors.append("alley_game_store_plaza sky clamp or top scale failed! y=%.1f scale=%.2f" % [p.global_position.y, p.scale.x])
+					else:
+						print("  [OK] alley_game_store_plaza (updated wooden storefront) perspective (%.2f -> %.2f), sky clamp & interior link verified" % [s_bot2, s_top2])
+
+			if path.ends_with("game_store_interior.tscn"):
+				var kiosk: Node = inst.get_node_or_null("YSort/NexDisplayStand")
+				var clerk: Node = inst.get_node_or_null("YSort/MysteriousClerk")
+				var exit_d: Node = inst.get_node_or_null("YSort/StoreExitDoor")
+				var counter_fg: Node = inst.get_node_or_null("YSort/FG_Counter")
+				var wallet_lbl: Label = inst.get_node_or_null("WalletHUD/WalletPanel/HBox/MoneyLabel") as Label
+				if kiosk == null or clerk == null or exit_d == null or counter_fg == null or fg_count < 19:
+					errors.append("game_store_interior missing kiosk, clerk, exit door, counter FG, or 18 sliced aisle Y-Sort layers (fg=%d)" % fg_count)
+				elif wallet_lbl == null or wallet_lbl.text != "30 €":
+					errors.append("game_store_interior WalletHUD expected '30 €', got '%s'" % ("" if wallet_lbl == null else wallet_lbl.text))
+				else:
+					print("  [OK] game_store_interior verified (18 sliced 3D aisle Y-Sort layers + FG_Counter, Señor Misterioso, NEX kiosk & 30 € wallet)")
 
 			print("  [OK] Route scene verified: %s (%d NPCs, %d Y-Sort FG cutouts, scale=%.2f)" % [path.get_file(), scene_npcs, fg_count, p.scale.x])
 

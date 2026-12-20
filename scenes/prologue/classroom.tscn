@@ -1,0 +1,68 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/prologue/classroom.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environments/classroom_bg.png" id="2"]
+[ext_resource type="Shader" path="res://shaders/sunbeams.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/lights/radial_light.png" id="4"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sun_class"]
+shader = ExtResource("3")
+shader_parameter/beam_color = Color(1, 0.95, 0.78, 0.18)
+shader_parameter/angle = 0.42
+shader_parameter/density = 5.0
+shader_parameter/speed = 0.18
+shader_parameter/softness = 0.72
+
+[sub_resource type="ParticleProcessMaterial" id="PPM_dust_class"]
+emission_shape = 3
+emission_box_extents = Vector3(640, 480, 1)
+direction = Vector3(0.45, 0.15, 0)
+spread = 38.0
+initial_velocity_min = 6.0
+initial_velocity_max = 18.0
+gravity = Vector3(0, 2, 0)
+scale_min = 2.0
+scale_max = 4.0
+color = Color(1, 0.96, 0.84, 0.34)
+
+[node name="Classroom" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Background" type="Sprite2D" parent="."]
+texture_filter = 1
+centered = false
+texture = ExtResource("2")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.98, 0.97, 0.95, 1)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+zoom = Vector2(1.012, 1.012)
+limit_left = 0
+limit_top = 0
+limit_right = 1920
+limit_bottom = 1080
+
+[node name="Lighting" type="Node2D" parent="."]
+
+[node name="WindowMorningLight" type="PointLight2D" parent="Lighting"]
+position = Vector2(140, 440)
+color = Color(1, 0.95, 0.82, 1)
+energy = 0.28
+texture = ExtResource("4")
+texture_scale = 11.0
+
+[node name="SunbeamsClassroom" type="ColorRect" parent="Lighting"]
+z_index = 18
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_sun_class")
+
+[node name="ClassroomDust" type="GPUParticles2D" parent="Lighting"]
+z_index = 19
+position = Vector2(680, 500)
+amount = 32
+process_material = SubResource("PPM_dust_class")
+lifetime = 6.5

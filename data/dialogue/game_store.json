@@ -1,0 +1,106 @@
+{
+  "store_welcome": [
+    {
+      "speaker": "Señor Misterioso",
+      "voice": "npc",
+      "text": "Buenos días, bienvenido a la tienda retro."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Buenos días."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Tengo que encontrar NEX... Es mi juego favorito y por fin sale hoy."
+    }
+  ],
+  "store_pickup_nex": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Aquí está! NEX — Un mundo sostenido por el núcleo. Solo quedan estas copias... Voy a caja a pagarlo."
+    }
+  ],
+  "store_pickup_nex_already": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Ya tengo mi copia de NEX. Solo me falta pagarla en el mostrador."
+    }
+  ],
+  "store_mysterious_hint": [
+    {
+      "speaker": "Señor Misterioso",
+      "voice": "npc",
+      "text": "Si buscas el lanzamiento de hoy, lo tienes ahí mismo, en el expositor amarillo de 'Nuevo hoy'."
+    }
+  ],
+  "store_mysterious_pay": [
+    {
+      "speaker": "Señor Misterioso",
+      "voice": "npc",
+      "text": "Vaya... así que te llevas NEX. Son 30 euros exactos."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Justo los únicos 30 € que llevo en el bolsillo. Aquí tienes."
+    },
+    {
+      "speaker": "Señor Misterioso",
+      "voice": "npc",
+      "text": "Trátalo bien... En ese juego las cosas no siempre se quedan en la pantalla."
+    }
+  ],
+  "store_mysterious_after": [
+    {
+      "speaker": "Señor Misterioso",
+      "voice": "npc",
+      "text": "Disfrútalo, joven. No pierdas el tiempo en la calle."
+    }
+  ],
+  "store_exit_need_nex": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "No puedo irme todavía, ¡tengo que encontrar NEX!"
+    }
+  ],
+  "store_exit_need_pay": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Eh! Antes tengo que pagar NEX en caja."
+    }
+  ],
+  "store_prop_arcade": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Menudas recreativas clásicas... Ahora no tengo suelto, además me he gastado o reservado mis últimos 30 € en NEX."
+    }
+  ],
+  "store_prop_crt": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Un televisor de tubo conectado a consolas clásicas. Esta tienda parece salida de otra dimensión."
+    }
+  ],
+  "store_prop_shelves": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Estanterías repletas de joyas retro y ediciones de colección. Hoy solo tengo ojos para NEX."
+    }
+  ],
+  "store_prop_poster": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El póster oficial de NEX en la pared: cuatro islas flotantes girando en torno al Núcleo. ¡Es increíble!"
+    }
+  ]
+}

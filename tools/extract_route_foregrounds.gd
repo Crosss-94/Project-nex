@@ -20,6 +20,8 @@ func _init() -> void:
 	_extract_route_01_fg()
 	_extract_plaza_bk_vips_fg()
 	_extract_mercadona_street_fg()
+	_extract_alley_corridor_fg()
+	_extract_alley_plaza_fg()
 
 	print("[NEX ForegroundExtractor] Done!")
 	quit(0)
@@ -201,6 +203,170 @@ func _extract_mercadona_street_fg() -> void:
 	_extract_mercadona_car(bg, Rect2i(532, 676, 476, 404), 812, false).save_png(FG_DIR + "/mercadona_car_red.png")
 	_extract_mercadona_car(bg, Rect2i(1074, 676, 846, 404), 956, true).save_png(FG_DIR + "/mercadona_car_white.png")
 	print("  [OK] Extracted mercadona_street Y-Sort foreground cutouts (grey, red & white parked cars)")
+
+
+func _extract_alley_corridor_fg() -> void:
+	var bg: Image = _load_env("alley_corridor_bg.png")
+	if bg == null:
+		return
+
+	# 1. Green dumpster (x=1584..1704, y=878..998 -> 120x120), Y-Sort base y=984
+	var dump: Image = _keep_largest_component(_extract_outlined_prop(bg, Rect2i(1584, 878, 120, 120), true))
+	# Trim 3 tiny brick/curb edge nubs touching outside the dumpster frame
+	for py in range(120):
+		for px in range(120):
+			if py < 6 or (py > 82 and (px < 8 or px > 110)):
+				dump.set_pixel(px, py, Color(0, 0, 0, 0))
+	dump.save_png(FG_DIR + "/alley_dumpster.png")
+
+	# 2. Grey scooter (x=1754..1942, y=862..996 -> 188x134), Y-Sort base y=986
+	# Exact silhouette polygon + wheels measured from 3x gridded crop (0 interior holes, 0 brick wall!)
+	var scoot_crop: Image = bg.get_region(Rect2i(1754, 862, 188, 134))
+	var scoot: Image = _new_img(188, 134)
+	var body_poly: PackedVector2Array = PackedVector2Array([
+		Vector2(47, 21), Vector2(63, 21), Vector2(73, 28), Vector2(76, 12), Vector2(86, 12),
+		Vector2(86, 26), Vector2(75, 31), Vector2(84, 36), Vector2(82, 41), Vector2(68, 42),
+		Vector2(64, 65), Vector2(75, 92), Vector2(96, 92), Vector2(102, 72), Vector2(94, 66),
+		Vector2(94, 56), Vector2(101, 52), Vector2(126, 52), Vector2(138, 44), Vector2(168, 44),
+		Vector2(174, 54), Vector2(178, 60), Vector2(173, 70), Vector2(185, 88), Vector2(181, 95),
+		Vector2(173, 86), Vector2(166, 114), Vector2(109, 114), Vector2(101, 132), Vector2(95, 132),
+		Vector2(103, 114), Vector2(68, 114), Vector2(56, 98), Vector2(46, 84), Vector2(14, 81),
+		Vector2(14, 75), Vector2(22, 68), Vector2(34, 66), Vector2(36, 56), Vector2(48, 42),
+		Vector2(46, 35)
+	])
+	for py in range(134):
+		for px in range(188):
+			var pt: Vector2 = Vector2(float(px) + 0.5, float(py) + 0.5)
+			var in_front_wheel: bool = pt.distance_to(Vector2(31.0, 104.0)) <= 24.5
+			var in_rear_wheel: bool = pt.distance_to(Vector2(154.0, 104.0)) <= 24.5
+			var in_body: bool = Geometry2D.is_point_in_polygon(pt, body_poly)
+			if in_body or in_front_wheel or in_rear_wheel:
+				scoot.set_pixel(px, py, scoot_crop.get_pixel(px, py))
+	scoot.save_png(FG_DIR + "/alley_scooter.png")
+
+	# 3. All 9 vertical concrete arcade pillars sharing exact base y=942 (2520x220 strip covering y=724..944)
+	var pillars: Image = _new_img(2520, 220)
+	var pillar_xs: Array[Vector2i] = [
+		Vector2i(22, 54), Vector2i(174, 206), Vector2i(472, 504),
+		Vector2i(622, 654), Vector2i(774, 806),
+		Vector2i(2006, 2038), Vector2i(2158, 2190), Vector2i(2310, 2342), Vector2i(2460, 2492)
+	]
+	for px_range in pillar_xs:
+		for wy in range(728, 944):
+			for wx in range(px_range.x, px_range.y + 1):
+				pillars.set_pixel(wx, wy - 724, bg.get_pixel(wx, wy))
+	pillars.save_png(FG_DIR + "/alley_corridor_pillars.png")
+	print("  [OK] Extracted alley_corridor Y-Sort cutouts (dumpster, scooter & 9 arcade pillars)")
+
+
+func _keep_largest_component(img: Image) -> Image:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var comp: PackedInt32Array = PackedInt32Array()
+	comp.resize(w * h)
+	comp.fill(-1)
+	var best_id: int = -1
+	var best_size: int = 0
+	var cur_id: int = 0
+	var dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	for y in range(h):
+		for x in range(w):
+			if img.get_pixel(x, y).a < 0.5 or comp[y * w + x] != -1:
+				continue
+			var q: Array[Vector2i] = [Vector2i(x, y)]
+			comp[y * w + x] = cur_id
+			var head: int = 0
+			while head < q.size():
+				var p: Vector2i = q[head]
+				head += 1
+				for d in dirs:
+					var nx: int = p.x + d.x
+					var ny: int = p.y + d.y
+					if nx >= 0 and ny >= 0 and nx < w and ny < h:
+						var nidx: int = ny * w + nx
+						if comp[nidx] == -1 and img.get_pixel(nx, ny).a >= 0.5:
+							comp[nidx] = cur_id
+							q.append(Vector2i(nx, ny))
+			if q.size() > best_size:
+				best_size = q.size()
+				best_id = cur_id
+			cur_id += 1
+	var out: Image = _new_img(w, h)
+	for y in range(h):
+		for x in range(w):
+			if comp[y * w + x] == best_id:
+				out.set_pixel(x, y, img.get_pixel(x, y))
+	return out
+
+
+func _extract_alley_plaza_fg() -> void:
+	var bg: Image = _load_env("alley_game_store_plaza_bg.png")
+	if bg == null:
+		return
+
+	# Back arcade pillars framing arcade machine, retro window, and open VIDEOJUEGOS doorway (base y=840)
+	var pillars: Image = _new_img(1920, 208)
+	var pillar_xs: Array[Vector2i] = [
+		Vector2i(766, 796), Vector2i(904, 934), Vector2i(1172, 1202),
+		Vector2i(1312, 1342), Vector2i(1450, 1480)
+	]
+	for px_range in pillar_xs:
+		for wy in range(638, 842):
+			for wx in range(px_range.x, px_range.y + 1):
+				pillars.set_pixel(wx, wy - 636, bg.get_pixel(wx, wy))
+	pillars.save_png(FG_DIR + "/plaza_store_pillars.png")
+	print("  [OK] Extracted alley_game_store_plaza Y-Sort cutout (5 back arcade pillars)")
+
+
+func _extract_outlined_prop(bg: Image, rect: Rect2i, is_green_dumpster: bool) -> Image:
+	var crop: Image = bg.get_region(rect)
+	var w: int = crop.get_width()
+	var h: int = crop.get_height()
+	var visited: PackedByteArray = PackedByteArray()
+	visited.resize(w * h)
+	visited.fill(0)
+	var q: Array[Vector2i] = []
+	for x in range(w):
+		q.append(Vector2i(x, 0))
+		q.append(Vector2i(x, h - 1))
+	for y in range(h):
+		q.append(Vector2i(0, y))
+		q.append(Vector2i(w - 1, y))
+
+	var dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	var head: int = 0
+	while head < q.size():
+		var p: Vector2i = q[head]
+		head += 1
+		var idx: int = p.y * w + p.x
+		if visited[idx] == 1:
+			continue
+		var c: Color = crop.get_pixel(p.x, p.y)
+		var lum: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+		# Stop cleanly at dark charcoal pixel-art outline
+		if lum < 0.26:
+			continue
+		if is_green_dumpster:
+			# Also never penetrate sage/olive green dumpster body
+			if c.g > c.r + 0.02 and c.g > c.b + 0.015:
+				continue
+		else:
+			# Stop at red taillight on scooter
+			if c.r > 0.54 and c.g < 0.28 and c.b < 0.28:
+				continue
+			# Don't eat into bright chrome headlight or beige front fender once inside
+			var wy: int = rect.position.y + p.y
+			if wy < 896 and c.r > 0.72 and c.g > 0.70 and c.b > 0.65:
+				continue
+		visited[idx] = 1
+		crop.set_pixel(p.x, p.y, Color(0, 0, 0, 0))
+		for d in dirs:
+			var nx: int = p.x + d.x
+			var ny: int = p.y + d.y
+			if nx >= 0 and ny >= 0 and nx < w and ny < h and visited[ny * w + nx] == 0:
+				q.append(Vector2i(nx, ny))
+
+	return crop
 
 
 func _extract_mercadona_car(bg: Image, rect: Rect2i, curb_y: int, seed_right_edge: bool) -> Image:

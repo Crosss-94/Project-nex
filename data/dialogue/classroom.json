@@ -1,0 +1,36 @@
+{
+  "classroom_marcos": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Qué aburrimiento de clase... Parece que el reloj no avanza ni un minuto."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Mira que la integración por partes se me da bien en {course}, pero hoy es imposible concentrarse."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "A ver si suena el timbre de una vez y tiro por el callejón junto a CaixaBank a por el juego que sale hoy..."
+    }
+  ],
+  "classroom_hector": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Qué aburrimiento de clase... Se me están haciendo eternos estos últimos minutos."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Ni idea de por qué hoy nos están poniendo integración por partes en {course}, pero solo quiero salir ya."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "A ver si suena el timbre de una vez y me paso por el callejón de CaixaBank a pillar mi juego favorito que sale hoy..."
+    }
+  ]
+}

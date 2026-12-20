@@ -2,36 +2,44 @@ class_name StaticNPC
 extends Interactable
 
 const CONTACT_SHADOW_TEX: Texture2D = preload("res://assets/sprites/props/contact_shadow.png")
+const RADIAL_LIGHT_TEX: Texture2D = preload("res://assets/lights/radial_light.png")
 const ROUTE_NPCS_PATH: String = "res://data/dialogue/route_npcs.json"
 
-static var _npc_dialogues_cache: Dictionary = {}
+static var _npc_dialogues_by_path: Dictionary = {}
 
 @export var sprite_texture: Texture2D = null
+@export_file("*.json") var dialogue_file_path: String = ROUTE_NPCS_PATH
 @export var dialogue_pool_id: String = "neighbor_man"
 @export var npc_scale: float = 0.88
 @export var shadow_alpha: float = 0.78
 @export var flip_h: bool = false
 @export var breath_phase_offset: float = 0.0
+@export var is_smoking: bool = false
+@export var ember_offset: Vector2 = Vector2(-34.0, -80.0)
 
 var _visual_root: Node2D = null
 var _shadow: Sprite2D = null
 var _sprite: Sprite2D = null
 var _solid_body: StaticBody2D = null
+var _smoke_anchor: Node2D = null
+var _ember_light: PointLight2D = null
 var _last_line_index: int = -1
 var _breath_time: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-static func load_npc_dialogues() -> Dictionary:
-	if not _npc_dialogues_cache.is_empty():
-		return _npc_dialogues_cache
-	if not FileAccess.file_exists(ROUTE_NPCS_PATH):
-		push_warning("[StaticNPC] Missing dialogue pool file: " + ROUTE_NPCS_PATH)
+static func load_npc_dialogues(path: String = ROUTE_NPCS_PATH) -> Dictionary:
+	var resolved: String = ROUTE_NPCS_PATH if path.is_empty() else path
+	if _npc_dialogues_by_path.has(resolved):
+		return _npc_dialogues_by_path[resolved]
+	if not FileAccess.file_exists(resolved):
+		push_warning("[StaticNPC] Missing dialogue pool file: " + resolved)
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROUTE_NPCS_PATH))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(resolved))
 	if parsed is Dictionary:
-		_npc_dialogues_cache = parsed
-	return _npc_dialogues_cache
+		_npc_dialogues_by_path[resolved] = parsed
+		return parsed
+	return {}
 
 
 func _ready() -> void:
@@ -39,6 +47,8 @@ func _ready() -> void:
 	_rng.randomize()
 	_breath_time = breath_phase_offset
 	_build_visuals_and_collider()
+	if is_smoking:
+		_build_smoking_fx()
 
 	var pool: Dictionary = _get_pool()
 	var spk: String = str(pool.get("speaker", "Vecino"))
@@ -85,6 +95,53 @@ func _build_visuals_and_collider() -> void:
 	add_child(_solid_body)
 
 
+func _build_smoking_fx() -> void:
+	_smoke_anchor = Node2D.new()
+	_smoke_anchor.name = "SmokeAnchor"
+	_smoke_anchor.position = Vector2(-ember_offset.x if flip_h else ember_offset.x, ember_offset.y)
+	_smoke_anchor.z_index = 0
+	_visual_root.add_child(_smoke_anchor)
+
+	# Crisp pixel-art square smoke particles drifting gently upward from the lit joint tip
+	var particles: GPUParticles2D = GPUParticles2D.new()
+	particles.name = "SmokeParticles"
+	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	particles.amount = 14
+	particles.lifetime = 2.1
+	particles.preprocess = 1.0
+	particles.z_index = 0
+
+	var mat: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
+	mat.direction = Vector3(0.22, -1.0, 0.0)
+	mat.spread = 22.0
+	mat.initial_velocity_min = 10.0
+	mat.initial_velocity_max = 22.0
+	mat.gravity = Vector3(4.0, -6.0, 0.0)
+	mat.scale_min = 2.0
+	mat.scale_max = 5.0
+	var grad: Gradient = Gradient.new()
+	grad.set_offset(0, 0.0)
+	grad.set_color(0, Color(0.86, 0.88, 0.90, 0.42))
+	grad.add_point(0.55, Color(0.78, 0.80, 0.84, 0.24))
+	grad.set_offset(grad.get_point_count() - 1, 1.0)
+	grad.set_color(grad.get_point_count() - 1, Color(0.72, 0.75, 0.80, 0.0))
+	var grad_tex: GradientTexture1D = GradientTexture1D.new()
+	grad_tex.gradient = grad
+	mat.color_ramp = grad_tex
+	particles.process_material = mat
+	_smoke_anchor.add_child(particles)
+
+	# Subtle warm pulsing orange ember glow at the tip of the joint
+	_ember_light = PointLight2D.new()
+	_ember_light.name = "EmberLight"
+	_ember_light.texture = RADIAL_LIGHT_TEX
+	_ember_light.color = Color(1.0, 0.46, 0.12, 1.0)
+	_ember_light.energy = 0.28
+	_ember_light.texture_scale = 0.42
+	_smoke_anchor.add_child(_ember_light)
+
+
 func _process(delta: float) -> void:
 	if _sprite == null:
 		return
@@ -92,10 +149,15 @@ func _process(delta: float) -> void:
 	# Subtle grid-aligned 2px idle breath (snapped cleanly to canonical sprite texel!)
 	var breath_step: float = 2.0 if int(floor(_breath_time * 1.15)) % 2 == 1 else 0.0
 	_sprite.offset.y = -72.0 + breath_step
+	if _smoke_anchor != null:
+		_smoke_anchor.position.x = -ember_offset.x if _sprite.flip_h else ember_offset.x
+		_smoke_anchor.position.y = ember_offset.y + breath_step
+	if _ember_light != null:
+		_ember_light.energy = 0.22 + 0.16 * (0.5 + 0.5 * sin(_breath_time * 3.1))
 
 
 func _get_pool() -> Dictionary:
-	var all_pools: Dictionary = load_npc_dialogues()
+	var all_pools: Dictionary = load_npc_dialogues(dialogue_file_path)
 	if all_pools.has(dialogue_pool_id) and all_pools[dialogue_pool_id] is Dictionary:
 		return all_pools[dialogue_pool_id]
 	return {

@@ -348,5 +348,93 @@
       "voice": "spectral",
       "text": "(...Muy por encima de las antenas de Móstoles, un pulso invisible recorre el cielo despejado...)"
     }
+  ],
+  "school_gate_closed": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "La puerta del instituto ya está cerrada con cadena y candado. ¡Se acabó {course} por hoy! Ahora directo por el callejón de CaixaBank a por el juego."
+    }
+  ],
+  "caixabank_alley_locked": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Antes tengo que entrar al instituto, si no me quedo fuera de clase. Luego me paso por el callejón."
+    }
+  ],
+  "alley_dumpster": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El contenedor verde del callejón. Mejor seguir hacia el este sin entretenerse mucho."
+    }
+  ],
+  "alley_scooter": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Una scooter gris aparcada frente al grafiti. Por suerte queda hueco de sobra para pasar por detrás y por delante."
+    }
+  ],
+  "plaza_arcade_machine": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Una recreativa clásica encendida bajo los soportales! Pantalla CRT y palancas con solera... esta tienda tiene alma."
+    }
+  ],
+  "plaza_retro_window": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Consolas clásicas, monitores CRT y el cartel del lanzamiento de hoy brillando bajo el neón de VIDEOJUEGOS."
+    }
+  ],
+  "game_store_door_finale": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Por fin! Aquí está la tienda de videojuegos... y con la puerta abierta de par en par."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Después de aguantar {course}, ¡por fin voy a por mi copia del juego que sale hoy!"
+    },
+    {
+      "speaker": "???",
+      "voice": "spectral",
+      "text": "(...Muy por encima de las antenas de Móstoles, un pulso invisible recorre el cielo despejado...)"
+    }
+  ],
+  "home_return_with_nex": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Por fin en casa. Tengo unas ganas increíbles de jugar a NEX."
+    }
+  ],
+  "entryway_door_stay_home": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Ya estoy en casa, ¡no voy a volver a salir sin probar NEX!"
+    }
+  ],
+  "bedroom_nex_banner_react": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Por fin! Qué pasada de pantalla de inicio... «NEX — Un mundo sostenido por el núcleo»."
+    }
+  ],
+  "bedroom_lightning_shock": [
+    {
+      "speaker": "{player_name}",
+      "voice": "shout",
+      "style": "shout",
+      "text": "¡¿Qué ha sido ese ruido?! ¡¡Oye, el PC!!"
+    }
   ]
 }
