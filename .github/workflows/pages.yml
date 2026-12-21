@@ -1,0 +1,50 @@
+name: Exportar y publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  exportar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Godot 4.7 y plantillas web
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=4.7
+          base="https://github.com/godotengine/godot/releases/download/${version}-stable"
+          curl -fL --retry 3 "$base/Godot_v${version}-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v${version}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fL --retry 3 "$base/Godot_v${version}-stable_export_templates.tpz" -o /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/${version}.stable"
+          unzip -joq /tmp/templates.tpz 'templates/web_*' -d "$HOME/.local/share/godot/export_templates/${version}.stable"
+      - name: Importar recursos y exportar juego
+        run: |
+          mkdir -p build/web
+          godot --headless --editor --path . --import
+          godot --headless --path . --export-release Web build/web/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  publicar:
+    needs: exportar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
