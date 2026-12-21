@@ -32,7 +32,10 @@ Esa noche, con la tormenta eléctrica anunciada, el rayo alcanza la antena del t
 
 ## Capturas
 
-*Próximamente: dormitorio de Marcos, ruta por la acera del Mercadona y la tienda retro con el expositor de NEX.*
+| Despertador, escritorio y primer objetivo | Ruta real por la acera del Mercadona | La tienda retro y el expositor de NEX |
+| :---: | :---: | :---: |
+| [![Dormitorio de Marcos](docs/captura-dormitorio.png)](#historia) | [![Acera del Mercadona](docs/captura-mercadona.png)](#historia) | [![Tienda retro](docs/captura-tienda.png)](#historia) |
+| *Prompt E para apagar la alarma* | *Oclusión Y-Sort tras los coches aparcados* | *30 € exactos: los únicos que llevas* |
 
 ## Cómo se juega el prólogo
 
