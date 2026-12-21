@@ -1,5 +1,7 @@
 # NEX
 
+![NEX: un mundo sostenido por el Núcleo](docs/social.png)
+
 ### Un mundo sostenido por el Núcleo.
 
 [![Godot](https://img.shields.io/badge/Godot-4.7-478CBF?logo=godotengine&logoColor=white&style=for-the-badge)](https://godotengine.org/)
