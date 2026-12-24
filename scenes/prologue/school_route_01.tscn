@@ -179,7 +179,7 @@ position = Vector2(1646, 764)
 shape = SubResource("Rect_bin")
 
 [node name="Bin3" type="CollisionShape2D" parent="Collisions"]
-position = Vector2(1458, 948)
+position = Vector2(1458, 924)
 shape = SubResource("Rect_bin")
 
 [node name="Lamp1" type="CollisionShape2D" parent="Collisions"]

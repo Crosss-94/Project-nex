@@ -132,10 +132,12 @@ def batch_normalize_props() -> None:
 
 
 def fix_godot_imports() -> int:
-    """Enforces compress/mode=0 (Lossless) and mipmaps/generate=false on all pixel-art .import files."""
+    """Enforces Lossless, No-Mipmaps, and detect_3d/compress_to=0 on all 2D & 3D pixel-art .import files."""
     roots = [
         PROJECT_ROOT / "assets" / "environments",
         PROJECT_ROOT / "assets" / "sprites",
+        PROJECT_ROOT / "assets" / "textures_a1",
+        PROJECT_ROOT / "assets" / "world_a1",
     ]
     updated = 0
     for root in roots:
@@ -145,10 +147,13 @@ def fix_godot_imports() -> int:
             text = imp.read_text(encoding="utf-8")
             new_text = re.sub(r"(?m)^compress/mode=\d+$", "compress/mode=0", text)
             new_text = re.sub(r"(?m)^mipmaps/generate=\w+$", "mipmaps/generate=false", new_text)
+            new_text = re.sub(r"(?m)^detect_3d/compress_to=\d+$", "detect_3d/compress_to=0", new_text)
+            if imp.name in ("a1_splatmap.png.import", "a1_biome_splatmap.png.import"):
+                new_text = re.sub(r"(?m)^process/fix_alpha_border=\w+$", "process/fix_alpha_border=false", new_text)
             if new_text != text:
                 imp.write_text(new_text, encoding="utf-8")
                 updated += 1
-    print(f"  [OK] Enforced Lossless + No-Mipmaps across pixel-art .import files ({updated} updated)")
+    print(f"  [OK] Enforced Lossless + No-Mipmaps + detect_3d=0 across 2D/3D pixel-art .import files ({updated} updated)")
     return updated
 
 

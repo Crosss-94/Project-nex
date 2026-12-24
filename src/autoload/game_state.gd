@@ -26,6 +26,13 @@ var nex_paid: bool = false
 var returning_home_with_nex: bool = false
 var entered_home_with_nex_dialogue_done: bool = false
 var absorption_cutscene_done: bool = false
+var is_in_isla_a1: bool = false
+var a1_arrival_played: bool = false
+var window_lookout_seen: bool = false
+var unlocked_teleports: Array[String] = []
+var current_position_3d: Vector3 = Vector3.ZERO
+var play_time_seconds: float = 0.0
+var text_speed: String = "normal"
 var vertical_slice_completed: bool = false
 var marcos_door_knocks: int = 0
 
@@ -43,6 +50,24 @@ var _characters_cache: Dictionary = {}
 func _ready() -> void:
 	load_characters_catalog()
 	select_character("marcos")
+
+
+func _process(delta: float) -> void:
+	play_time_seconds += delta
+
+
+func unlock_teleport(tp_id: String) -> bool:
+	if tp_id.is_empty():
+		return false
+	if unlocked_teleports.has(tp_id):
+		return false
+	unlocked_teleports.append(tp_id)
+	emit_state_changed()
+	return true
+
+
+func is_teleport_unlocked(tp_id: String) -> bool:
+	return unlocked_teleports.has(tp_id)
 
 
 func load_characters_catalog() -> Dictionary:
@@ -141,12 +166,21 @@ func reset_new_game() -> void:
 	returning_home_with_nex = false
 	entered_home_with_nex_dialogue_done = false
 	absorption_cutscene_done = false
+	is_in_isla_a1 = false
+	a1_arrival_played = false
+	window_lookout_seen = false
+	unlocked_teleports.clear()
+	current_position_3d = Vector3.ZERO
+	play_time_seconds = 0.0
 	vertical_slice_completed = false
 	marcos_door_knocks = 0
 	pending_lightning_cutscene = false
 	returning_from_lightning_cutscene = false
 	current_scene_path = get_starting_bedroom_scene()
 	last_spawn_id = "bed_wakeup"
+	var obj_mgr: Node = get_node_or_null("/root/ObjectiveManager")
+	if obj_mgr != null and obj_mgr.has_method("reset"):
+		obj_mgr.call("reset")
 	emit_state_changed()
 
 
@@ -192,6 +226,12 @@ func set_flag(flag_name: String, value: bool) -> void:
 			entered_home_with_nex_dialogue_done = value
 		"absorption_cutscene_done":
 			absorption_cutscene_done = value
+		"is_in_isla_a1":
+			is_in_isla_a1 = value
+		"a1_arrival_played":
+			a1_arrival_played = value
+		"window_lookout_seen":
+			window_lookout_seen = value
 		"vertical_slice_completed":
 			vertical_slice_completed = value
 		_:
@@ -206,8 +246,12 @@ func emit_state_changed() -> void:
 
 
 func get_current_objective() -> String:
+	if is_in_isla_a1 or current_scene_path.begins_with("res://scenes/world_a1/"):
+		if current_scene_path.ends_with("ciudad_central_a1.tscn"):
+			return "Explora Ciudad Central y acércate a la Torre del Núcleo"
+		return "Dirígete a Ciudad Central y descubre el Núcleo"
 	if absorption_cutscene_done or vertical_slice_completed:
-		return "Fin de esta parte — Continuará"
+		return "Explora Isla A1 y descubre el secreto del Núcleo"
 	if returning_home_with_nex:
 		return "Ve a tu habitación e inserta NEX en el PC"
 	if not alarm_silenced:
@@ -279,9 +323,15 @@ func save_game() -> void:
 			"returning_home_with_nex": returning_home_with_nex,
 			"entered_home_with_nex_dialogue_done": entered_home_with_nex_dialogue_done,
 			"absorption_cutscene_done": absorption_cutscene_done,
+			"is_in_isla_a1": is_in_isla_a1,
+			"a1_arrival_played": a1_arrival_played,
+			"window_lookout_seen": window_lookout_seen,
 			"vertical_slice_completed": vertical_slice_completed,
 			"marcos_door_knocks": marcos_door_knocks,
 		},
+		"unlocked_teleports": unlocked_teleports,
+		"play_time_seconds": play_time_seconds,
+		"current_position_3d": [current_position_3d.x, current_position_3d.y, current_position_3d.z],
 		"current_scene_path": current_scene_path,
 		"last_spawn_id": last_spawn_id,
 	}
@@ -289,6 +339,14 @@ func save_game() -> void:
 	if file != null:
 		file.store_string(JSON.stringify(data, "  "))
 		file.close()
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if (
+		sm != null
+		and sm.has_method("save_game")
+		and (current_scene_path.begins_with("res://scenes/prologue/") or current_scene_path.begins_with("res://scenes/world_a1/"))
+		and not current_scene_path.ends_with("window_lookout.tscn")
+	):
+		sm.call("save_game", {"scene_path": current_scene_path, "spawn_id": last_spawn_id})
 
 
 func load_game() -> bool:
@@ -315,8 +373,20 @@ func load_game() -> bool:
 	returning_home_with_nex = bool(flags.get("returning_home_with_nex", false))
 	entered_home_with_nex_dialogue_done = bool(flags.get("entered_home_with_nex_dialogue_done", false))
 	absorption_cutscene_done = bool(flags.get("absorption_cutscene_done", false))
+	is_in_isla_a1 = bool(flags.get("is_in_isla_a1", false))
+	a1_arrival_played = bool(flags.get("a1_arrival_played", false))
+	window_lookout_seen = bool(flags.get("window_lookout_seen", false))
 	vertical_slice_completed = bool(flags.get("vertical_slice_completed", false))
 	marcos_door_knocks = int(flags.get("marcos_door_knocks", 0))
+	unlocked_teleports.clear()
+	var raw_tps: Variant = data.get("unlocked_teleports", [])
+	if raw_tps is Array:
+		for tp in raw_tps:
+			unlocked_teleports.append(str(tp))
+	play_time_seconds = float(data.get("play_time_seconds", 0.0))
+	var raw_p3: Variant = data.get("current_position_3d", [0.0, 0.0, 0.0])
+	if raw_p3 is Array and (raw_p3 as Array).size() >= 3:
+		current_position_3d = Vector3(float(raw_p3[0]), float(raw_p3[1]), float(raw_p3[2]))
 	current_scene_path = str(data.get("current_scene_path", get_starting_bedroom_scene()))
 	last_spawn_id = str(data.get("last_spawn_id", "bed_wakeup"))
 	emit_state_changed()

@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "objectives": {
+    "morning_routine": {
+      "id": "morning_routine",
+      "title": "RUTINA DE LA MAÑANA",
+      "total": 3,
+      "tasks": {
+        "alarm": "Apaga el despertador en el escritorio",
+        "dress": "Vístete en el armario blanco",
+        "go_entryway": "Baja al recibidor a por las zapatillas y la mochila",
+        "entryway_both": "Ponte las zapatillas y coge tu mochila de {course}",
+        "entryway_shoes": "Ponte tus zapatillas junto al salón",
+        "entryway_backpack": "Coge tu mochila de {course} en el recibidor",
+        "leave_home": "Sal por la puerta principal de casa"
+      }
+    },
+    "route_to_school": {
+      "id": "route_to_school",
+      "title": "CAMINO AL INSTITUTO",
+      "total": 0,
+      "scene_tasks": {
+        "building_corridor": "Llama al ascensor ORONA para bajar",
+        "building_exterior": "Sal por la puerta peatonal y sigue la acera a la izquierda",
+        "school_route_01": "Cruza el parque hacia el paso de cebra de C. Granada",
+        "plaza_bk_vips": "Cruza la plaza entre Burger King y VIPS",
+        "mercadona_street": "Recorre la acera del Mercadona hacia CaixaBank y el instituto",
+        "school_route_03": "Continúa por el paseo arbolado hasta el instituto",
+        "school_exterior": "Entra al instituto para empezar la clase de {course}",
+        "classroom": "Aguanta en clase de {course} hasta que suene el timbre",
+        "default": "Sigue el camino hasta el instituto"
+      }
+    },
+    "nex_launch": {
+      "id": "nex_launch",
+      "title": "EL LANZAMIENTO DE NEX",
+      "store_total": 2,
+      "tasks": {
+        "to_alley": "Ve al callejón junto a CaixaBank hacia la tienda de videojuegos",
+        "alley_corridor": "Avanza por el callejón hacia el este",
+        "alley_game_store_plaza": "Entra en la tienda de videojuegos",
+        "store_find_nex": "Encuentra NEX en el expositor amarillo",
+        "store_pay_nex": "Paga NEX en caja (30 €)",
+        "store_exit": "Sal de la tienda para volver a casa",
+        "return_home": "Ve a tu habitación e inserta NEX en el PC"
+      }
+    },
+    "isla_a1_core": {
+      "id": "isla_a1_core",
+      "title": "RUMBO AL NÚCLEO (ISLA A1)",
+      "total": 3,
+      "completed_task": "Explora libremente los puertos y cordilleras de Isla A1",
+      "steps": [
+        {
+          "key": "enter_ciudad_central",
+          "aliases": [
+            "ciudad_central",
+            "entered_ciudad_central",
+            "visit_ciudad_central"
+          ],
+          "task": "Explorar la Ciudad Central y descubrir el Núcleo"
+        },
+        {
+          "key": "visit_core_tower",
+          "aliases": [
+            "core_tower",
+            "torre_del_nucleo",
+            "tp_central",
+            "activate_central_teleport",
+            "central_teleport"
+          ],
+          "task": "Visitar la Torre del Núcleo y activar el Teleport Central"
+        },
+        {
+          "key": "explore_isla_a1",
+          "aliases": [
+            "talk_town_npcs",
+            "town_npcs",
+            "exterior_teleport",
+            "tp_exterior",
+            "activate_exterior_teleport",
+            "explore_exterior_teleport"
+          ],
+          "task": "Hablar con los habitantes o activar un Teleport exterior"
+        }
+      ]
+    }
+  }
+}

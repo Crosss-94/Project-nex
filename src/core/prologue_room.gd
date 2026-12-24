@@ -79,6 +79,12 @@ func _setup_atmosphere_overlay() -> void:
 
 
 func _setup_objective_hint() -> void:
+	if ResourceLoader.exists("res://src/ui/objective_card.tscn"):
+		var card_scene: PackedScene = ResourceLoader.load("res://src/ui/objective_card.tscn") as PackedScene
+		if card_scene != null:
+			objective_hint = card_scene.instantiate() as CanvasLayer
+			add_child(objective_hint)
+			return
 	objective_hint = OBJECTIVE_HINT_SCENE.instantiate()
 	add_child(objective_hint)
 

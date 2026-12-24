@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world_a1/isla_a1_overworld.gd" id="1_overworld"]
+[ext_resource type="Script" path="res://src/world_a1/isla_a1_terrain.gd" id="2_terrain"]
+
+[node name="IslaA1Overworld" type="Node3D"]
+script = ExtResource("1_overworld")
+
+[node name="IslaA1Terrain" type="Node3D" parent="."]
+script = ExtResource("2_terrain")
+world_scale_factor = 0.16
+chunk_subdivisions = 36
+terrace_step_m = 2.8
+terrace_strength = 0.76
+water_level_y = 0.0
+auto_build_on_ready = false
+build_vegetation = true
+
+[node name="LandmarksRoot" type="Node3D" parent="."]
+
+[node name="PlayerRoot" type="Node3D" parent="."]
+
+[node name="CutscenesRoot" type="Node" parent="."]

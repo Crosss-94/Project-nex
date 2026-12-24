@@ -1,0 +1,162 @@
+{
+  "guard_north": {
+    "speaker": "Guardia de la Puerta Norte",
+    "voice": "npc",
+    "lines": [
+      "Alto ahí, viajero... Ah, perdona, eres nuevo por Ciudad Central. Si cruzas hacia el norte, ten respeto a los pasos de la Cordillera Norte.",
+      "Más allá de las cumbres, pegada a la costa norte, hay una cabaña solitaria siempre cerrada a cal y canto. Nadie sabe quién la levantó.",
+      "El sendero del noroeste lleva hasta el puerto y las tierras fronterizas, pero hoy el viento trae chispas raras desde las montañas.",
+      "Mientras el haz del Núcleo Radiomanático siga firme a nuestras espaldas, ninguna sombra se atreverá a acercarse a la muralla."
+    ]
+  },
+  "guard_south": {
+    "speaker": "Guardia de la Puerta Sur",
+    "voice": "npc",
+    "lines": [
+      "Buen día, forastero. Si bajas por el camino del sur acabarás oliendo la salitre de Puerto Sur antes de que caiga la tarde.",
+      "Desde esta garita vigilamos los llanos meridionales. Últimamente los viajeros murmuran que se ven figuras encapuchadas merodeando cerca del perímetro.",
+      "Aquí en Isla A1 todavía se respira paz, pero no te confíes: más allá de las fronteras cuadradas solo aguarda el maná inestable.",
+      "Un consejo de guardia: activa cualquier obelisco de teletransporte que encuentres fuera de las murallas. Te ahorrará horas de caminata."
+    ]
+  },
+  "guard_east": {
+    "speaker": "Guardia de la Puerta Este",
+    "voice": "npc",
+    "lines": [
+      "Si tiras hacia el este, prepárate para subir: la Cordillera Oriental se alza como un muro antes de bajar hacia Puerto Este.",
+      "Anoche el aire venía tan seco desde la costa oriental que hasta las puntas de nuestras lanzas soltaban chispitas azules.",
+      "Los mensajeros del este dicen que han oído a agentes de Nocleo predicando tonterías en los cruces. Si ves a alguno, mejor mantén la distancia.",
+      "Las murallas circulares de Ciudad Central llevan generaciones intactas gracias al Núcleo. ¡Y así seguirán mientras hagamos guardia!"
+    ]
+  },
+  "guard_west": {
+    "speaker": "Guardia de la Puerta Oeste",
+    "voice": "npc",
+    "lines": [
+      "Tranquilo el horizonte hoy por el oeste... aunque cuando baja la niebla del mar siempre parece que algo observa desde lejos.",
+      "¿Ropa nueva o vienes de muy lejos? No solemos ver ese estilo por Isla A1, pero aquí en Ciudad Central recibimos a todo el que venga en son de paz.",
+      "Los viejos exploradores juran que más allá del perímetro cuadrado de veinticinco kilómetros vagan los Maníacos, criaturas nacidas del caos del maná.",
+      "Si sales a estirar las piernas por los senderos del oeste, no pierdas de vista la torre del Núcleo: es la mejor brújula de toda la isla."
+    ]
+  },
+  "blacksmith": {
+    "speaker": "Herrero",
+    "voice": "npc",
+    "lines": [
+      "¡Eh, cuidado con las chispas! En esta fragua se templa acero digno de los mejores artesanos enanos y humanos de Isla A1.",
+      "¿Espada a la espalda o un buen palo de madera? Mira, un arma responde según el pulso de quien la empuña... pero un buen filo nunca estorba.",
+      "Cuando el Núcleo Radiomanático brilla con fuerza, el carbón de la forja arde más limpio y parejo. No me preguntes por qué; es magia pura.",
+      "Si alguna vez te toca salir de Isla A1 hacia mares revueltos, pásate por aquí antes. Nadie sobrevive allá fuera con chatarra."
+    ]
+  },
+  "armorer": {
+    "speaker": "Armero",
+    "voice": "npc",
+    "lines": [
+      "Pasa y mira sin compromiso. Un buen peto de cuero o un escudo bien remachado salvan más pellejos que la suerte.",
+      "Muchos recién llegados se confían porque Ciudad Central es un remanso de calma, pero las rutas de montaña no perdonan un tropiezo.",
+      "Últimamente la guardia me encarga refuerzos extra. Entre los rumores sobre Nocleo y las tormentas raras en el borde, nadie quiere bajar la guardia.",
+      "¿Que si tengo algo a tu medida? En cuanto reabra el taller a pleno rendimiento te dejo equipado de pies a cabeza."
+    ]
+  },
+  "upgrade_artisan": {
+    "speaker": "Artesano de Mejoras",
+    "voice": "npc",
+    "lines": [
+      "Ah, un ojo curioso. Aquí no forjamos piezas nuevas: afinamos lo que ya llevas para que resuene en sintonía con el Núcleo.",
+      "Todo metal, madera o cristal de Isla A1 absorbe un eco del maná estable. Con paciencia y buen pulso, ese eco se puede despertar.",
+      "Qué vibración tan curiosa trae lo que llevas encima... Casi parece resonar con una frecuencia que no es de estas tierras.",
+      "Cuando consigas materiales raros de las cordilleras, tráemelos. Ninguna herramienta alcanza su verdadero potencial al primer intento."
+    ]
+  },
+  "alchemist": {
+    "speaker": "Alquimista",
+    "voice": "npc",
+    "lines": [
+      "¡Shhh, no respires muy fuerte sobre el alambique! Esta infusión de hierbas de la Cordillera Norte lleva tres horas estabilizándose.",
+      "El maná del Núcleo es una maravilla para los ungüentos, pero como entre una sola brizna de maná inestable, ¡pum!, adiós caldero.",
+      "Los elfos del consejo siempre dicen que la paciencia destila mejores remedios que el fuego alto. Claro, ellos no tienen a medio gremio pidiendo tónicos.",
+      "Si piensas patear los bosques y costas de Isla A1, recuerda hidratarte bien y no toques plantas que brillen en tonos violetas raros."
+    ]
+  },
+  "guild_receptionist": {
+    "speaker": "Recepcionista del Gremio",
+    "voice": "npc",
+    "lines": [
+      "¡Bienvenido al Gremio de Aventureros de Ciudad Central! ¿Es tu primer día en Isla A1? Se te nota en la cara de asombro.",
+      "Por ahora los encargos mayores están en espera mientras se inspeccionan los caminos fronterizos, pero explorar la isla entera ya es un gran comienzo.",
+      "Un consejo de oro del Gremio: registra todos los obeliscos de teletransporte que veas. Así podrás volver a la plaza en un parpadeo.",
+      "Si durante tus paseos oyes algo extraño sobre el culto Nocleo o notas grietas de maná, avísanos enseguida."
+    ]
+  },
+  "innkeeper": {
+    "speaker": "Posadero",
+    "voice": "npc",
+    "lines": [
+      "¡Adelante, pasa a la Posada del Núcleo! Guiso caliente, camas mullidas y el mejor techo de toda Ciudad Central.",
+      "Aquí se juntan marineros, mercaderes y hombres bestia recién bajados de las montañas. Si buscas noticias de Isla A1, este es tu sitio.",
+      "Esta mañana un viajero juraba haber visto una luz azul atravesar el cielo sin una sola nube. Habrá sido un reflejo del Núcleo... ¿o no?",
+      "Descansa siempre que puedas, chaval. Las grandes travesías se ganan tanto durmiendo bien como caminando."
+    ]
+  },
+  "market_vendor_1": {
+    "speaker": "Mercader de Víveres",
+    "voice": "npc",
+    "lines": [
+      "¡Pan recién horneado, miel de la Cordillera Norte y pescado traído esta misma mañana de Puerto Este! ¡Que se me lo quitan de las manos!",
+      "Aquí en el mercado central encuentras de todo: especias, fruta fresca y provisiones que aguantan días en la mochila.",
+      "Desde que los barcos hacia las islas exteriores andan parados, nos apañamos de maravilla con lo que da nuestra Isla A1.",
+      "Tienes pinta de haber corrido una buena maratón para llegar aquí. ¡Un bollo caliente y vuelves a estar como nuevo!"
+    ]
+  },
+  "market_vendor_2": {
+    "speaker": "Vendedor de Curiosidades",
+    "voice": "npc",
+    "lines": [
+      "¡Acércate, joven! Mapas antiguos, brújulas de cuarzo y figuritas talladas a mano. ¿Sabías que desde las nubes toda Isla A1 tiene forma de zorro blanco acurrucado?",
+      "Tengo grabados que cuentan cómo las cuatro anclas de maná sostienen el horizonte cuadrado contra la tormenta exterior. Pura historia viva.",
+      "Un cliente raro pasó hace semanas buscando baratijas de cristal y pagó con monedas que no llevaban sello de ningún reino. ¡Qué misterios trae el viento!",
+      "Todo el mundo mira hacia arriba al Núcleo, pero los mejores secretos de la isla suelen esconderse en los rincones más callados de la costa."
+    ]
+  },
+  "nuclearis_acolyte": {
+    "speaker": "Acólito de Nuclearis",
+    "voice": "npc",
+    "lines": [
+      "Que la serenidad del Núcleo Radiomanático ilumine tus pasos. En Nuclearis velamos por el equilibrio que mantiene vivo este mundo.",
+      "Sin el Núcleo ni las cuatro anclas que sostienen el perímetro, el maná inestable de fuera nos devoraría en un suspiro.",
+      "No prestes oído a los susurros de Nocleo... Quienes ansían romper el orden no comprenden el caos que desatarían sobre todas las razas.",
+      "Qué aura tan singular traes contigo, viajero... Como si el propio Núcleo hubiera tendido un puente para traerte hasta Isla A1."
+    ]
+  },
+  "town_citizen_1": {
+    "speaker": "Habitante de Ciudad Central",
+    "voice": "npc",
+    "lines": [
+      "No hay vista comparable a pasear por la avenida circular al atardecer, cuando el brillo cian del Núcleo tiñe todos los tejados.",
+      "Mi abuelo siempre decía que mientras las murallas redondas sigan en pie y el Núcleo cante suave, Ciudad Central nunca caerá.",
+      "A veces me da escalofríos pensar en los Maníacos que rondan más allá del perímetro... Menos mal que aquí estamos a salvo.",
+      "¿Has probado ya a subir a alguna loma fuera de la ciudad? Ver el anillo entero de murallas desde arriba te deja sin palabras."
+    ]
+  },
+  "town_citizen_2": {
+    "speaker": "Vecina de la Plaza",
+    "voice": "npc",
+    "lines": [
+      "Qué bonito ver a humanos, elfos, enanos y hombres bestia conviviendo en la misma plaza como vecinos de toda la vida.",
+      "Oye, perdona que te lo diga, pero nunca había visto unas prendas como las tuyas por aquí. ¡Te quedan genial, parecen de otro mundo!",
+      "Entre tú y yo, últimamente la gente anda un poco nerviosa con esos rumores del culto Nocleo. Ojalá solo sean habladurías de taberna.",
+      "Si vas hacia la costa norte ten cuidado: dicen que cerca de aquella casa cerrada el aire huele a tormenta incluso en los días de sol."
+    ]
+  },
+  "harbor_sailor": {
+    "speaker": "Marinero del Puerto",
+    "voice": "npc",
+    "lines": [
+      "¡Ah del muelle! Oler esta brisa marina es lo mejor de Isla A1, aunque nos tenga a todos los marineros con ganas de soltar amarras.",
+      "Las rutas hacia las otras islas siguen cerradas hasta que amainen las corrientes de maná inestable. Más vale esperar en puerto que tentar a la marea.",
+      "Los viejos lobos de mar cuentan que, si te alejas demasiado hacia el borde del cuadrado, se oyen aullidos de Maníacos entre la bruma.",
+      "Cuando por fin abran la travesía marítima, volveremos a cruzar el horizonte. Mientras tanto, disfruta de la vista desde los muelles, grumete."
+    ]
+  }
+}

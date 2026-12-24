@@ -3,38 +3,38 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Mmmgh... qué sueño más raro... ¿Un zorro blanco? ¿Cuatro torres...?"
+      "text": "Mmmgh... qué sueño más raro... ¿Un zorro blanco? ¿Cuatro torres y una luz azul vibrando en el cielo...?"
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Agh, el despertador! ¡Son las 7:45 ya! Como no lo apague voy a despertar a todo el bloque."
+      "text": "¡Agh, el despertador! ¡Son las 7:45 ya! Como no lo apague voy a despertar a toda la quinta planta."
     }
   ],
   "bedroom_alarm_stop": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Uff, qué paz. Por fin es viernes... ¡y hoy sale el juego por fin!"
+      "text": "Uff, bendito silencio. Por fin es viernes... ¡y hoy sale NEX por fin!"
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Primero toca sobrevivir a {course}, y luego directo a la tienda de videojuegos. Venga, a vestirse en el armario."
+      "text": "Primero toca sobrevivir a {course} y luego, directo al callejón de CaixaBank a por mi copia. Venga, a vestirse en el armario."
     }
   ],
   "bedroom_alarm_done": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Las 7:45. Si me doy un poco de prisa llego de sobra al instituto."
+      "text": "Las 7:45. Si no me duermo en los laureles, llego de sobra al instituto."
     }
   ],
   "bedroom_wardrobe_dress": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Listo! Pijama fuera y ropa puesta. Ahora toca bajar al recibidor a por las zapatillas y la mochila."
+      "text": "¡Listo! Pijama fuera y ropa de calle puesta. Ahora toca bajar al recibidor a por mis {shoe_name} y la mochila."
     }
   ],
   "bedroom_wardrobe_done": [
@@ -55,77 +55,77 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¿En pijama a {course}? Ni loco. Tengo que cambiarme en el armario primero."
+      "text": "¿Aparecer en pijama en {course}? Ni loco. Antes tengo que cambiarme en el armario."
     }
   ],
   "bedroom_pc": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El PC y el escritorio listos. Esta noche cuando vuelva con el juego esto va a echar humo."
+      "text": "El PC y el escritorio a punto. Esta tarde, en cuanto vuelva con NEX, estos ventiladores van a despegar."
     }
   ],
   "bedroom_bed": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Cinco minutitos más en la cama... no, hoy no puedo dormirme ni loco."
+      "text": "Cinco minutitos más bajo el edredón... No, hoy no me quedo dormido ni por todo el oro del mundo."
     }
   ],
   "bedroom_dumbbells": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Un par de mancuernas de 5 kg. Ya haré una serie cuando vuelva del instituto."
+      "text": "Un par de mancuernas de 5 kg mirándome con cara de reproche. Hoy entrenan los pulgares con NEX; mañana ya si eso hacemos bíceps."
     }
   ],
   "bedroom_stereo": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La cadena de música y los altavoces encima de la cómoda. Perfectos para poner la banda sonora a todo volumen."
+      "text": "La cadena de música y los altavoces bien afinados. Perfectos para poner la banda sonora de NEX a todo volumen."
     }
   ],
   "bedroom_window": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Qué mañanita más despejada hace en Móstoles. Aunque en las noticias dijeron que para la noche venía tormenta eléctrica..."
+      "text": "Las grúas de las obras ya están en marcha y la pista de abajo reluce al sol. Qué mañana tan despejada en Móstoles... aunque en el aire se nota una estática rarísima."
     }
   ],
   "bedroom_poster": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Mi póster favorito. Cada vez que lo miro me entran ganas de empezar una buena aventura."
+      "text": "Mi póster favorito. Cada vez que lo miro me entran unas ganas locas de empezar una buena aventura."
     }
   ],
   "bedroom_hector_penguin": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El peluche gigante de pingüino vigila la habitación como siempre. ¡Hasta luego, campeón!"
+      "text": "El peluche gigante de pingüino vigila la habitación como un guardián implacable. ¡Cuídame el cuarto mientras estoy en clase, campeón!"
     }
   ],
   "bedroom_hector_shelves": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Funkos, Poké Balls, el mapamundi y mis libros en la estantería. Habrá que hacer sitio para la edición del juego esta tarde."
+      "text": "Funkos, Poké Balls, el mapamundi y mis libros en la estantería. Esta tarde habrá que hacerle un hueco de honor a la caja de NEX."
     }
   ],
   "hallway_bathroom": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "No tengo tiempo para entrar al baño ahora, llego tardísimo."
+      "text": "El baño. Ya me lavé la cara antes; ahora si me entretengo pierdo el ritmo."
     }
   ],
   "hallway_hector_door_closed": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La puerta de Héctor está cerrada. Mejor le dejo tranquilo y tiro hacia la entrada."
+      "text": "La puerta de Héctor está cerrada. Mejor le dejo a su bola y tiro hacia la entrada."
     }
   ],
   "hallway_marcos_shout_1": [
@@ -156,35 +156,35 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El radiador todavía está tibio. Afuera seguro que refresca un poco a estas horas."
+      "text": "El radiador todavía está tibio... ¡Au! Acaba de darme un calambrito seco al rozarlo."
     }
   ],
   "entryway_shoes_equip": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Perfecto! Zapatillas puestas y atadas. Cómodas y limpias para patear Móstoles hoy."
+      "text": "¡Perfecto! Las {shoe_name} puestas y bien atadas. Cómodas y limpias para patear medio Móstoles hoy."
     }
   ],
   "entryway_shoes_done": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Ya llevo puestas mis zapatillas. El resto se quedan aquí ordenadas."
+      "text": "Ya llevo puestas mis {shoe_name}. El resto se quedan aquí bien ordenadas."
     }
   ],
   "entryway_backpack_take": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Mochila a la espalda: apuntes de {course}, estuche... y sitio libre para la caja del juego esta tarde."
+      "text": "Mochila al hombro: apuntes de {course}, estuche... y sitio reservado para la caja de NEX esta tarde."
     }
   ],
   "entryway_front_door_need_shoes": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Eh, que salgo al rellano en calcetines! Tengo que ponerme las zapatillas junto a la puerta del salón."
+      "text": "¡Eh, que salgo al rellano en calcetines! Tengo que ponerme las {shoe_name} junto a la puerta del salón."
     }
   ],
   "entryway_front_door_need_backpack": [
@@ -198,162 +198,162 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El rascador del gato. Hoy se ha escondido en el salón echando la siesta mañanera."
+      "text": "El rascador del gato. Hoy se ha atrincherado en el salón echando la siesta mañanera."
     }
   ],
   "entryway_console": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Llaves de casa en el bolsillo, abono transporte y el dinero ahorrado para el lanzamiento del juego. ¡Todo listo!"
+      "text": "Llaves de casa, abono transporte y mis últimos 30 € bien guardados para el lanzamiento de hoy. ¡Todo controlado!"
     }
   ],
   "entryway_living_room": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Las puertas de cristal del salón. Hoy no tengo tiempo para pararme a ver la tele."
+      "text": "Las puertas acristaladas del salón. Hoy no hay tiempo ni para encender la tele cinco minutos."
     }
   ],
   "entryway_closet": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El armario empotrado del recibidor. No hace falta abrigo grueso hoy."
+      "text": "El armario empotrado del recibidor. Con el sol que hace fuera no necesito abrigo gordo hoy."
     }
   ],
   "entryway_study": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El estudio. Aquí están los libros, la impresora y los apuntes de reserva. Hoy ya llevo lo que necesito."
+      "text": "El estudio. Libros, la impresora y pilas de apuntes de reserva. Hoy ya llevo encima lo justo y necesario."
     }
   ],
   "entryway_kitchen": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La cocina. Ya desayuné rápido antes, ahora toca salir antes de perder el ritmo."
+      "text": "La cocina. Ya desayuné a toda prisa antes; si paro a picar algo más no llego a primera hora."
     }
   ],
   "corridor_neighbor": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Puerta cerrada y silencio total. Los vecinos de la 5.ª planta todavía deben de estar desayunando."
+      "text": "Puerta cerrada y silencio absoluto. Los vecinos de la quinta planta todavía estarán con el café."
     }
   ],
   "corridor_extinguisher": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Extintor de incendios en regla. Todo impecable en el rellano."
+      "text": "Extintor en su vitrina y con la revisión al día. Todo en orden en el rellano."
     }
   ],
   "corridor_bin": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La papelera metálica junto al ascensor. Nada más que un par de folletos de publicidad."
+      "text": "La papelera metálica junto al ascensor. Solo hay un par de folletos del súper."
     }
   ],
   "corridor_elevator_call": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Genial, el ORONA ya estaba en la quinta planta! Bajando a la calle..."
+      "text": "¡Qué suerte, el ORONA ya estaba esperando en la quinta! Bajando a la calle..."
     }
   ],
   "exterior_arrival": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Qué gusto da el aire fresco de la urbanización por la mañana. Toca salir por la puerta peatonal y tirar hacia el instituto."
+      "text": "Qué gusto da el aire fresco de la urbanización por la mañana... aunque hoy se nota el cielo como cargado de corriente. Venga, salgo por la puerta peatonal hacia el instituto."
     }
   ],
   "exterior_booth": [
     {
       "speaker": "Conserje",
       "voice": "npc",
-      "text": "¡Buenos días, {player_name}! Madrugando para el instituto, ¿eh? ¡Que tengas muy buen viernes!"
+      "text": "¡Buenos días, {player_name}! Qué ritmo llevas hoy, ¿eh? Ten ojo con el tiempo esta tarde, que tengo los pelos del brazo de punta de tanta estática."
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Buenos días! Igualmente, ¡hasta la tarde!"
+      "text": "¡Buenos días! Seguro que pasa de largo. ¡Que tenga buen viernes!"
     }
   ],
   "exterior_pitch": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La pista de fútbol de la urbanización. Cuántas tardes de pachanga nos hemos pegado aquí."
+      "text": "La pista de fútbol de la urbanización. Cuántas tardes de pachanga eterna nos hemos pegado aquí."
     }
   ],
   "exterior_pool": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La piscina reluce con el sol de la mañana. Qué ganas de que llegue el verano {summer_note}."
+      "text": "El agua de la piscina reluce con el sol de la mañana. Qué ganas de verano {summer_note} y de olvidarse del despertador."
     }
   ],
   "route_burger_king": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El Burger King en la esquina con la calle Granada. Pasando entre aquí y el VIPS ya salgo directo a la Avenida Olímpica."
+      "text": "El Burger King en la esquina con la calle Granada. Pasando entre aquí y el VIPS salgo directo a la Avenida Olímpica."
     }
   ],
   "route_vips": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El VIPS con la terraza ya preparada. A la izquierda está el Mercadona siguiendo por la Avenida Olímpica."
+      "text": "El VIPS con la terraza ya montada. Si giro hacia la izquierda por la Avenida Olímpica ya llego al Mercadona."
     }
   ],
   "route_mercadona": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El Mercadona a la derecha de la calle. Ya solo queda cruzar el paso de cebra y girar a la izquierda hacia el instituto."
+      "text": "El Mercadona a la derecha de la acera. Ya solo queda bajar hacia CaixaBank y el paseo arbolado del instituto."
     }
   ],
   "route_caixabank": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Ya estoy pasando CaixaBank y el paseo arbolado. ¡A nada de llegar a la puerta del Manuel de Falla!"
+      "text": "CaixaBank y las escaleras junto al muro de hiedra. Dicen que al fondo de ese callejón han abierto una tienda retro rarísima... En cuanto acabe clase me paso."
     }
   ],
   "route_bulletin_board": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El tablón de anuncios del I.E.S. Manuel de Falla: horarios de exámenes de {course}, excursiones y avisos de tutoría."
+      "text": "El tablón del I.E.S. Manuel de Falla: calendario de exámenes de {course}, excursiones y avisos de tutoría."
     }
   ],
   "school_gate_finale": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Uff, llegué justo a tiempo al I.E.S. Manuel de Falla! Todavía no ha sonado el timbre de primera hora."
+      "text": "¡Por los pelos! He llegado al I.E.S. Manuel de Falla antes de que suene el timbre de primera hora."
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Un último día de {course}, luego directo a la tienda de videojuegos... y esta noche a sumergirse en otro mundo."
+      "text": "Un empujón más en {course}, luego el callejón detrás de CaixaBank... y esta tarde a perderse en NEX."
     },
     {
       "speaker": "???",
       "voice": "spectral",
-      "text": "(...Muy por encima de las antenas de Móstoles, un pulso invisible recorre el cielo despejado...)"
+      "text": "(...Muy por encima de las antenas de Móstoles, el aire seco crepita con un pulso azul imperceptible...)"
     }
   ],
   "school_gate_closed": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "La puerta del instituto ya está cerrada con cadena y candado. ¡Se acabó {course} por hoy! Ahora directo por el callejón de CaixaBank a por el juego."
+      "text": "La puerta del instituto ya está cerrada. ¡Se acabó {course} por hoy! Ahora directo por el callejón de CaixaBank a por el juego."
     }
   ],
   "caixabank_alley_locked": [
@@ -367,45 +367,45 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "El contenedor verde del callejón. Mejor seguir hacia el este sin entretenerse mucho."
+      "text": "El contenedor verde del callejón. Mejor seguir hacia el este sin entretenerse."
     }
   ],
   "alley_scooter": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Una scooter gris aparcada frente al grafiti. Por suerte queda hueco de sobra para pasar por detrás y por delante."
+      "text": "Una scooter gris aparcada frente al grafiti. Por suerte queda espacio de sobra para pasar."
     }
   ],
   "plaza_arcade_machine": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Una recreativa clásica encendida bajo los soportales! Pantalla CRT y palancas con solera... esta tienda tiene alma."
+      "text": "¡Una recreativa clásica encendida bajo los soportales! Pantalla CRT y palancas con solera... Esta tienda tiene un aura especial."
     }
   ],
   "plaza_retro_window": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Consolas clásicas, monitores CRT y el cartel del lanzamiento de hoy brillando bajo el neón de VIDEOJUEGOS."
+      "text": "Consolas míticas, televisores de tubo y el brillo azul del lanzamiento de hoy bajo el neón de VIDEOJUEGOS."
     }
   ],
   "game_store_door_finale": [
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Por fin! Aquí está la tienda de videojuegos... y con la puerta abierta de par en par."
+      "text": "¡Por fin! Aquí está la tienda retro del callejón... y el neón vibra como si me estuviera llamando."
     },
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "Después de aguantar {course}, ¡por fin voy a por mi copia del juego que sale hoy!"
+      "text": "Después de aguantar {course}, ¡por fin voy a por mi copia de NEX!"
     },
     {
       "speaker": "???",
       "voice": "spectral",
-      "text": "(...Muy por encima de las antenas de Móstoles, un pulso invisible recorre el cielo despejado...)"
+      "text": "(...Sobre los tejados de Móstoles, una chispa azul cruza el cielo despejado sin emitir sonido...)"
     }
   ],
   "home_return_with_nex": [
@@ -426,7 +426,7 @@
     {
       "speaker": "{player_name}",
       "voice": "player",
-      "text": "¡Por fin! Qué pasada de pantalla de inicio... «NEX — Un mundo sostenido por el núcleo»."
+      "text": "¡Guau! Qué barbaridad de pantalla de inicio... «NEX — Un mundo sostenido por el núcleo». ¡Por fin!"
     }
   ],
   "bedroom_lightning_shock": [

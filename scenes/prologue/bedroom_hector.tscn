@@ -119,7 +119,7 @@ position = Vector2(812, 996)
 metadata/facing = "up"
 
 [node name="from_hallway" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(564, 686)
+position = Vector2(564, 718)
 metadata/facing = "right"
 
 [node name="YSort" type="Node2D" parent="."]

@@ -3,34 +3,34 @@
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "...Silencio. ¿Percibes ese latido al otro lado de la oscuridad?"
+      "text": "...Escucha. Incluso aquí, entre sombras, el Núcleo sigue latiendo al otro lado del velo."
     },
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Cuatro anclas sostienen un horizonte de veinticinco kilómetros... y en el centro, el Núcleo aún duerme bajo la forma de un zorro blanco."
+      "text": "Cuatro anclas sostienen un horizonte de veinticinco kilómetros contra el caos... y en su corazón duerme una isla con forma de zorro blanco."
     },
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Pronto, una chispa rasgará el cielo de tu mundo. Antes de que el velo ceda... elige quién despierta hoy."
+      "text": "Antes de que caiga la chispa que rasgará vuestro cielo, acércate a la luz y elige quién despierta hoy."
     }
   ],
   "outro": [
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Así que serás tú, {player_name}... Un reflejo nítido. Tus pasos ya resuenan al otro lado."
+      "text": "Así que serás tú, {player_name}... Qué eco tan nítido. Tu nombre ya resuena al otro lado."
     },
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "No olvides quién eres cuando el relámpago alcance lo más alto de tu tejado."
+      "text": "Recuerda quién eres cuando el relámpago alcance lo más alto de tu tejado."
     },
     {
       "speaker": "Ente Espectral",
       "voice": "spectral",
-      "text": "Ahora... despierta, {player_name}. Hoy es el día que llevabas tanto tiempo esperando."
+      "text": "Ahora... despierta, {player_name}. El reloj ya marca la hora y hoy llega el día que llevabas tanto tiempo esperando."
     }
   ]
 }

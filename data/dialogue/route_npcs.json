@@ -1,82 +1,82 @@
 {
   "neighbor_man": {
     "speaker": "Vecino",
-    "voice": "narrator",
+    "voice": "npc",
     "lines": [
-      "¡Buenos días! Menuda mañana más buena hace hoy por Móstoles, ¿eh? Aprovecha, que luego por la tarde dicen que se nubla.",
-      "¿Otra vez corriendo al instituto? Si es que los chavales apuráis la alarma hasta el último segundo.",
-      "Oye, vaya ruido hicieron ayer los de las obras de la esquina... No había quien echara la siesta.",
-      "Anda, tira, que como llegues tarde a primera hora te toca quedarte fuera esperando al cambio de clase."
+      "¡Buenos días! Menuda mañana más limpia hace en Móstoles, aunque el cielo tiene una electricidad seca rarísima.",
+      "¿Otra vez apurando el despertador hasta el último segundo? Como todos los viernes, a la carrera al instituto.",
+      "Esta mañana me ha dado calambre hasta el buzón del portal. Algo gordo se está cargando en el aire de Madrid hoy.",
+      "Oye, ¿has visto esa tienda retro nueva escondida en el callejón de CaixaBank? Dicen que la lleva un tipo que no se quita la capucha ni a mediodía."
     ]
   },
   "elderly_woman": {
     "speaker": "Señora mayor",
-    "voice": "narrator",
+    "voice": "npc",
     "lines": [
-      "¡Uy, qué prisas llevas, hijo! Cuidado al cruzar por el parque, que por las mañanas pasan los de las bicis como locos.",
-      "Voy a aprovechar ahora que no hace calor para acercarme al Mercadona antes de que se llene la pescadería.",
-      "Qué mayores os hacéis todos... Parece que fue ayer cuando ibais con la mochila más grande que vosotros.",
-      "Llévate algo de abrigo para luego, que aunque salga el sol a estas horas refresca un poquito."
+      "¡Uy, qué prisas llevas, hijo! Ten cuidado al cruzar el parque, que las bicis bajan a toda pastilla.",
+      "Voy a darme prisa hacia el Mercadona antes de que se llene la pescadería... ¡y antes de que estalle esa tormenta que me barruntan las rodillas!",
+      "Ayer pasé junto a CaixaBank y vi a un encapuchado abriendo un local de maquinitas al fondo del callejón. Qué pintas más misteriosas, madre mía.",
+      "Qué rápido crecéis... Hace nada ibais con la mochila arrastrando y mírate ahora, camino de clase hecho un pincel."
     ]
   },
   "commuter_woman": {
     "speaker": "Vecina",
-    "voice": "narrator",
+    "voice": "npc",
     "lines": [
-      "Qué rabia, acabo de ver pasar el autobús por la avenida y me va a tocar esperar diez minutos al siguiente.",
-      "¿Estás en {course}, verdad? Mucho ánimo con los exámenes de esta evaluación, que pasan volando.",
-      "Entre el café de la mañana y las llamadas del trabajo, hoy no me da la vida. ¡Suerte en clase!",
-      "Si vas hacia la Avenida Olímpica, ten ojo en el paso de cebra del Burger King, que algunos coches ni frenan."
+      "Qué rabia, se me acaba de escapar el autobús por diez segundos... y encima la radio del móvil no para de hacer interferencias hoy.",
+      "¿Estudiando {course}, verdad? Mucho ánimo con esta evaluación, que el viernes ya es tuyo en cuanto suene el timbre.",
+      "¿No notas el pelo como erizado? Con este solazo y el ambiente tan cargado de estática... esta tarde cae una tormenta de campeonato.",
+      "Ten ojo en el paso de cebra del Burger King hacia la Avenida Olímpica, que a esta hora los coches pasan despistados."
     ]
   },
   "jogger": {
     "speaker": "Transeúnte",
-    "voice": "narrator",
+    "voice": "npc",
     "lines": [
-      "Uff... nada como dar un par de vueltas por el parque antes de las nueve para despejar la cabeza.",
-      "A ese paso que llevas te haces la ruta al instituto en tiempo récord. ¡No te olvides de estirar!",
-      "¿Has notado el aire un poco raro hoy? Como cargado de electricidad... igual cae tormenta esta tarde.",
-      "Me encanta pasar por aquí temprano, antes de que el sol pegue fuerte en el descampado."
+      "Uff... dos vueltas por el parque antes de las nueve y despejas la cabeza mejor que con tres cafés.",
+      "A ese ritmo que llevas llegas al Manuel de Falla batiendo marca. ¡No te olvides de recuperar el aliento!",
+      "Llevo media hora corriendo y el aire huele como a ozono, igual que justo antes de un relámpago... y eso que no hay ni una nube.",
+      "Me han dicho que un tipo encapuchado ha montado una tienda retro detrás de CaixaBank con juegos que no aparecen ni por internet. Qué curioso, ¿no?"
     ]
   },
   "student_boy": {
     "speaker": "Estudiante",
-    "voice": "player",
+    "voice": "npc",
     "lines": [
-      "Tío, ¿tú también vas pillado de hora? Me he quedado jugando hasta las dos y casi no oigo el despertador.",
-      "Dicen que hoy sale por fin el juego nuevo en la tienda del centro... Como haya cola esta tarde me muero.",
-      "¿Qué tal llevas {course}? Yo tengo un examen de mates a tercera y todavía no sé ni qué tema entra.",
-      "En el recreo voy a bajar corriendo a la cafetería antes de que se acaben los bocadillos de tortilla."
+      "Tío, ¿tú también vas con la hora pegada al cuello? Me quedé mirando tráilers de NEX hasta las dos y casi no oigo la alarma.",
+      "Dicen que el único sitio del barrio donde ya tienen copias físicas de NEX es la tienda rara del callejón de CaixaBank. ¡Como se agoten me da algo!",
+      "¿Qué tal llevas {course}? Yo tengo examen a tercera y todavía no sé ni por qué página empieza el tema.",
+      "En el recreo voy a bajar en esprint a la cafetería antes de que vuelen los bocadillos de tortilla."
     ]
   },
   "student_girl": {
     "speaker": "Estudiante",
-    "voice": "player",
+    "voice": "npc",
     "lines": [
-      "¡Corre, que todavía llegamos antes de que suene el timbre de primera hora!",
-      "Ayer pasé por el VIPS con los de clase y estuvimos hablando toda la tarde del lanzamiento de hoy. ¡Qué ganas!",
-      "A ver si en {course} nos dejan respirar un poco esta semana, que llevamos tres trabajos seguidos.",
-      "Menos mal que ya estamos en la puerta del Manuel de Falla, pensaba que no llegaba ni loca."
+      "¡Aligera, que todavía entramos antes de que cierren la verja del instituto!",
+      "Ayer en el VIPS no hablábamos de otra cosa que del lanzamiento de hoy. ¡Y dicen que el dueño de la tienda del callejón da hasta un poco de yuyu!",
+      "A ver si en {course} nos dejan respirar un poco este finde, que llevamos una semana sin parar.",
+      "¿Has tocado alguna barandilla hoy? ¡Me han saltado dos chispazos seguidos! El cielo de Madrid está rarísimo."
     ]
   },
   "teacher": {
     "speaker": "Profesor",
-    "voice": "narrator",
+    "voice": "npc",
     "lines": [
-      "Buenos días. Venga, aligerando el paso, que en nada cerramos la verja del instituto.",
-      "A ver si los de {course} venís hoy despiertos, que a primera hora siempre parecéis zombis.",
-      "Hoy el cielo tiene una luz muy curiosa... Bueno, vamos para dentro antes de que suene el timbre.",
-      "Espero que hayas traído los apuntes en esa mochila y no solo el almuerzo."
+      "Buenos días. Venga, buen paso, que en un par de minutos cerramos la verja del Manuel de Falla.",
+      "A ver si los de {course} venís hoy despiertos, que los viernes a primera hora parecéis almas en pena.",
+      "Curiosa la luz que tiene el cielo esta mañana... tan brillante y sin embargo el ambiente vibra como antes de una tormenta eléctrica.",
+      "Espero que esa mochila pese por los libros y no por algún videojuego recién salido, ¿eh?"
     ]
   },
   "teen_headphones": {
     "speaker": "Transeúnte",
-    "voice": "player",
+    "voice": "npc",
     "lines": [
-      "¿Eh? Perdona, llevaba los cascos a tope. Si vas al Manuel de Falla, sigue todo recto por esta acera.",
-      "Qué pereza madrugar un día así... Por suerte luego por la tarde toca vicio del bueno.",
-      "He parado un momento aquí junto al Mercadona a pillar agua, que hoy promete ser un día larguísimo.",
-      "Oye, ¿has oído que anuncian tormenta eléctrica para esta tarde en Madrid? Con este solazo no lo parece."
+      "¿Eh? Perdona, llevaba los cascos a tope... aunque no paran de chasquear con estática hoy, qué movida.",
+      "Si vas al Manuel de Falla, tira todo recto por esta acera. Luego por la tarde toca vicio del bueno para olvidar el madrugón.",
+      "Ayer me asomé al callejón detrás de CaixaBank y vi a un tío con túnica oscura colgando un póster azul enorme. Pensé que era publicidad de algún juego nuevo.",
+      "Me acabo de pillar agua junto al Mercadona porque hace un calor seco rarísimo... como si el cielo estuviera a punto de soltar un rayo."
     ]
   }
 }

@@ -1,0 +1,122 @@
+{
+  "a1_arrival_marcos": [
+    {
+      "speaker": "Marcos",
+      "voice": "player",
+      "text": "Agh... ¿Me he caído de la silla o...? Espera un segundo. ¿Qué es esta hierba? ¿Y por qué me veo las manos... como un personaje chibi de 16 bits?!"
+    },
+    {
+      "speaker": "Marcos",
+      "voice": "player",
+      "text": "¡Llevo una gema cian brillándome en el pecho y una espada atada a la espalda! No me digas que el rayo me ha metido de verdad dentro de NEX..."
+    },
+    {
+      "speaker": "Marcos",
+      "voice": "player",
+      "text": "Esas murallas circulares de ahí delante tienen que ser Ciudad Central... y ese pilar de luz azul partiendo el cielo es el Núcleo. Vale, respira: toca acercarse y descubrir dónde he caído."
+    }
+  ],
+  "a1_arrival_hector": [
+    {
+      "speaker": "Héctor",
+      "voice": "player",
+      "text": "¡Ay, mi cabeza! ¿Dónde narices está mi cuarto? ¡Oye, que parezco un muñeco chibi de consola retro!"
+    },
+    {
+      "speaker": "Héctor",
+      "voice": "player",
+      "text": "Sigo con mi camiseta negra de las tres rayas... pero ahora tengo un bate de madera en la mano. En fin, menos da una piedra si de verdad he acabado dentro de NEX."
+    },
+    {
+      "speaker": "Héctor",
+      "voice": "player",
+      "text": "¡Hala, flipa con esas murallas circulares y el rayo azul gigante que sube hasta las nubes! Esa tiene que ser Ciudad Central... Vamos a echar un ojo antes de que me dé algo."
+    }
+  ],
+  "a1_enter_ciudad_central": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Increíble! Calles empedradas, herrerías, mercado y gente por todas partes... Ciudad Central respira de verdad, esto no es ningún menú de inicio."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Si alguien sabe cómo funciona este mundo —o cómo volver a Móstoles—, seguro que lo encuentro cerca de esa torre del Núcleo."
+    }
+  ],
+  "a1_core_tower_inspect": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "El Núcleo Radiomanático... Al acercarme noto exactamente el mismo zumbido eléctrico que sentía en el aire de Móstoles antes del relámpago."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Su haz cian sostiene toda Isla A1 y mantiene a raya el horizonte. De cerca impresiona todavía más que en la portada."
+    },
+    {
+      "speaker": "???",
+      "voice": "spectral",
+      "text": "(...Un pulso cálido resuena desde el cristal suspendido, como si reconociera tu llegada...)"
+    }
+  ],
+  "a1_teleport_discovered": [
+    {
+      "speaker": "Obelisco de Teletransporte",
+      "voice": "spectral",
+      "text": "Las runas cian despiertan al notar tu paso. Punto de enlace sintonizado con la red del Núcleo."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "¡Qué pasada! Con este obelisco activado podré saltar aquí al instante cuando recorra Isla A1."
+    }
+  ],
+  "a1_teleport_fast_travel": [
+    {
+      "speaker": "Obelisco de Teletransporte",
+      "voice": "spectral",
+      "text": "El cristal vibra con un destello azul limpio. Elige un destino vinculado de Isla A1 para desplazarte al instante."
+    }
+  ],
+  "a1_teleport_need_more": [
+    {
+      "speaker": "Obelisco de Teletransporte",
+      "voice": "spectral",
+      "text": "Este enlace ya responde a tu pulso, pero aún no has sintonizado ningún otro obelisco en Isla A1."
+    }
+  ],
+  "a1_mysterious_house_door": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Cerrado a cal y canto... Huele a polvo antiguo, ozono y a plástico de consola retro. ¿Cómo es posible?"
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Es exactamente el mismo olor que había en la tienda del callejón... ¿Qué hace una casa así escondida en la costa norte de Isla A1?"
+    }
+  ],
+  "a1_civilization_placeholder": [
+    {
+      "speaker": "",
+      "voice": "npc",
+      "text": "Territorio fronterizo en exploración. Los caminos hacia esta civilización abrirán pronto."
+    }
+  ],
+  "a1_port_inspect": [
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "Un puerto de madera asomado al mar abierto de Isla A1. Las barcas se mecen esperando permiso para zarpar hacia las islas lejanas."
+    },
+    {
+      "speaker": "{player_name}",
+      "voice": "player",
+      "text": "De momento las rutas marítimas siguen cerradas por el maná inestable del horizonte, pero algún día habrá que cruzar ese mar."
+    }
+  ]
+}

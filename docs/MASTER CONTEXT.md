@@ -27,9 +27,9 @@ Actúa como **director técnico, arquitecto sénior de Godot 4 (GDScript), artis
 ## 1. FICHA GENERAL DEL VIDEOJUEGO
 
 * **Título:** **`NEX`**
-  * En la **pantalla de título**: mostrar **únicamente `NEX`** (sin subtítulos).
+  * En la **pantalla de título** (actualizada en la Gran Actualización): fondo panorámico 1080p de **Isla A1** (Marcos en el acantilado mirando a Ciudad Central y el haz del Núcleo), logotipo dorado **`NEX`** con gema azul pulsante, menú interactivo en español (**`PULSA ENTER PARA COMENZAR`**, **`NUEVA PARTIDA`**, **`CONTINUAR`** [habilitado si existe partida en `SaveManager`], **`OPCIONES`**, **`CRÉDITOS`**, **`SALIR`**) y pie `VER. 1.0.0 (ALPHA BUILD)` / `© 2026 NEX DEV TEAM • TODOS LOS DERECHOS RESERVADOS`. *(Sustituye definitivamente la regla antigua de "solo NEX sin texto".)*
   * En la **portada/banner del juego dentro del juego** (el que compra el protagonista): **`NEX — UN MUNDO SOSTENIDO POR EL NÚCLEO`** (pie de póster: *`ARTE DE CONCEPTO • UN VIDEOJUEGO DE AVENTURA Y MAGIA`*).
-* **Género:** **RPG / JRPG 2D *pixel art* de aventura e *isekai***.
+* **Género:** **RPG / JRPG 2D (prólogo en Móstoles) + 2.5D HD-2D (mundo de fantasía `Isla A1`) *pixel art* de aventura e *isekai***.
 * **Inspiraciones visuales y de juego:**
   * Claridad, expresividad y carisma de **Pokémon** (estética refinada tipo DS / HD-2D).
   * Atmósfera, iluminación y contraste cromático de **Radiant Historia**.
@@ -77,8 +77,11 @@ Actúa como **director técnico, arquitecto sénior de Godot 4 (GDScript), artis
 * Subir del **nivel 1 al nivel 50** avanzando de **`Isla A1`** a **`Isla A5`**, mantener/reparar/defender las **cuatro anclas de maná**, navegar el conflicto **`Nuclearis` vs. `Nocleo`** y **derrotar al mago arcano en `Isla A5`** para restaurar el equilibrio del maná.
 
 ### 2.5. Alcance actual de desarrollo
-* **Implementado / en construcción activa:** **Todo el prólogo del mundo real**, desde la pantalla de título hasta que el protagonista es absorbido dentro de su PC y aparece la pantalla **`"Fin de esta parte — Continuará"`**.
-* **Pendiente (NO diseñado todavía):** Toda la parte jugable dentro de las islas de fantasía (`A1–A5` y `S1–S4`), sistema de combate, estadísticas, habilidades, magias, equipamiento, inventario general, misiones, guardado/carga y banda sonora.
+* **Implementado y verificado:**
+  1. **Nueva pantalla de título interactiva 1080p** con **`SaveManager`** (`user://save_slot_0.json` + `user://settings.cfg`), **`OptionsMenu`** (volúmenes, pantalla completa, profundidad de campo DoF, niebla volumétrica, velocidad de texto, FPS), **`CreditsPanel`** y **`FpsOverlay`**.
+  2. **Prólogo completo en Móstoles (16 etapas)** con guion narrativo elevado, nuevo HUD **`ObjectiveCard`** (`ObjectiveManager` + `data/quests/objectives.json`), **mirador desde la ventana del dormitorio** (`window_lookout.tscn`), reparación integral de agujeros en Héctor/Marcos y *clipping* de góndolas en la tienda retro, y **cinemáticas ×100** (despertar, rayo prolongado en 3 actos ~3,3 s, sobrecarga/vórtice de 3 capas y absorción directa hacia Isla A1).
+  3. **`Isla A1` completamente explorable en 2.5D HD-2D (`6,25 × 7,50 km`)**: llegada cinematográfica 3D (`IslaA1ArrivalCutscene`), **rework chibi 16-bit** exclusivo de Isla A1 (`Player25D` con ataque `[J]`/`[F]` de espada/bate + arco cian), terreno escalonado en 30 *chunks* (`1000 × 1200 m`, `WORLD_SCALE_FACTOR = 0.16`, picos hasta 1650 m, 10 cascadas, ríos, océano y 5.510 instancias de flora), **`Ciudad Central` rediseñada** (`Ø 1,25 km`, 1 única posada emblemática, 10 comercios/servicios, 4 plazas ajardinadas, `Torre del Núcleo`, 16 `NPC25D`, 4 puertas cardinales), **3 puertos** (`Puerto Noroeste`, `Puerto Este`, `Puerto Sur`), **3 zonas fronterizas neutras `Civilización (Por determinar)`**, **4 obeliscos de teletransporte** con viaje rápido, **`Casa del Ser Misterioso`** en el cabo NE, **mapa interactivo `[M]`** con km/altitud reales y **minimapa HD-2D**.
+* **Pendiente (NO diseñado todavía):** Islas exteriores **`A2–A5`** y sectores **`S1–S4`**, canon definitivo de las 3 zonas **`Civilización (Por determinar)`** y de la **`Casa del Ser Misterioso`**, sistema de combate completo (daño, enemigos, niveles 1–50), habilidades/magias, equipamiento, economía/tiendas funcionales, inventario general y banda sonora definitiva.
 
 ---
 
@@ -98,7 +101,10 @@ El antiguo sistema de personalización (género, piel, pelo, ojos, ropa y zapati
 | Puerta del otro personaje | Puerta de Héctor: **CERRADA** (`"La puerta de Héctor está cerrada."`) | Puerta de Marcos: **CERRADA** (dispara **Easter Egg** de 3 llamadas) |
 
 * **Paridad narrativa total:** Quitando nombre/sprite, la variable **`{course}`**, habitación inicial, estado abierto/cerrado de las puertas del pasillo, leve ajuste en el monólogo de clase y el *easter egg* de Marcos, **el resto de la historia es exactamente idéntico** elijas a Marcos o a Héctor.
-* **Regla crítica de `{course}`:** Cuando el jugador es **`Héctor`**, **todos** los textos (diálogos, pistas, monólogo, NPCs) deben decir **`2.º de la ESO`** — jamás `"2.º de Bachillerato"`.
+* **Regla crítica de `{course}`:** Cuando el jugador es **`Héctor`**, **todos** los textos (diálogos, pistas, monólogo, NPCs, `objectives.json`) deben decir **`2.º de la ESO`** — jamás `"2.º de Bachillerato"`.
+* **Separación visual estricta (Móstoles vs. Isla A1):**
+  * **Mundo real (Móstoles, `scenes/prologue/`):** Sprites realistas `128×160` (`assets/sprites/characters/{marcos,hector}/`, `Player` 2D, 0 agujeros interiores reparados vía `tools/fix_hector_holes.gd`). **NO sustituir por chibi.**
+  * **Mundo de fantasía (`Isla A1`, `scenes/world_a1/`):** Sprites **chibi 16-bit** (`assets/sprites/characters_a1/{marcos,hector}/`, celda `48×64` = `24×32` texels × 2, `walk_sheet.png` 4×4 + `idle_*` + `ready.png` + `attack.png`) en `Player25D` (`CharacterBody3D` + `AnimatedSprite3D`, `pixel_size = 0.025` → **`20,0 texels/m`**). **Marcos** lleva detalle cian en el pecho y **espada** (con funda a la espalda y arco de tajo cian); **Héctor** lleva su camiseta deportiva negra con franjas azul claro y **bate de madera** (con arco cian). Accionable con **`[J]` / `[F]` / clic izquierdo** como *showcase* de ataque.
 
 ### 3.2. Estados de vestimenta (mutuamente excluyentes)
 ```gdscript
@@ -138,9 +144,10 @@ Gestionado con `GameState.marcos_door_knocks: int = 0` (se resetea al reiniciar 
 > **Nota de privacidad:** El mapa del prólogo está inspirado en calles y locales reales de **Móstoles (Madrid)** (`C. Granada`, `Av. Olímpica`, `Burger King`, `VIPS`, `Mercadona`, `CaixaBank`, puerta `5F`, ascensor `ORONA`). Si el proyecto se publica o comparte en abierto, valorar sustituir nombres reales de calle/puerta según prefiera el equipo.
 
 ### Etapa 1 — Pantalla de Título (`scenes/title/title_screen.tscn`)
-* Fondo **1920×1080** de un **núcleo de energía** radiomanático (esfera/anillos ciano, blanco incandescente, azul-violeta, arcos eléctricos y cristales flotando sobre vacío oscuro), potenciado con `title_core.gdshader`, `GPUParticles2D` (chispas, motas orbitales, pulsos), `PointLight2D` respirando, bloom sutil y *parallax* suave con el ratón.
-* **Texto obligatorio:** **ÚNICAMENTE `NEX`**. **PROHIBIDO** poner subtítulos o texto secundario debajo (nada de `"Móstoles"`, `"El núcleo"`, etc.).
-* Cualquier tecla o clic → `arcane_transition.gdshader` → selección de personaje.
+* Fondo panorámico **1920×1080** (`assets/environments/title_screen_a1_bg.png`, limpiado con Nano Banana 3): Marcos sobre el acantilado contemplando Ciudad Central circular y el haz cian del Núcleo bajo el logotipo dorado **`NEX`** con gema azul central.
+* Efectos vivos en tiempo real: *parallax* suave con el ratón (`±18 px X`, `±10 px Y`, fondo escalado `1.03`), `PointLight2D` pulsante en el haz del Núcleo y la gema de `NEX`, `GPUParticles2D` ascendentes y estrellas fugaces periódicas.
+* Menú interactivo 1080p en español (`es-ES`): banner pulsante **`PULSA ENTER PARA COMENZAR`**, **`NUEVA PARTIDA`**, **`CONTINUAR`** (deshabilitado en gris sin guardado; activo con `SaveManager` para reanudar escenas 2D o 3D), **`OPCIONES`** (`OptionsMenu`), **`CRÉDITOS`** (`CreditsPanel`), **`SALIR`**, y pie `VER. 1.0.0 (ALPHA BUILD)` / `© 2026 NEX DEV TEAM • TODOS LOS DERECHOS RESERVADOS`.
+* **`NUEVA PARTIDA`** → `arcane_transition.gdshader` → selección de personaje.
 
 ### Etapa 2 — Selección de Personaje (`character_select.tscn` / `spectral_creation.tscn`)
 * `Ente Espectral` + 2 tarjetas grandes y nítidas a 1080p: **`Marcos`** y **`Héctor`** (retrato *pixel art* de busto recortado de sus láminas + vista previa animada *idle*/*walk*).
@@ -153,7 +160,7 @@ Gestionado con `GameState.marcos_door_knocks: int = 0` (se resetea al reiniciar 
 * **Derecha:** **puerta abierta** al pasillo (arriba) y **armario corredero blanco** (abajo).
 * **Suelo:** dos mancuernas oscuras **`5kg`**.
 * **Abajo:** cama de madera horizontal, almohada oscura izquierda y edredón azul estampado con kanjis **`悟`** y emblemas rojo/amarillo.
-* **Prop añadido:** despertador digital animado (`alarm_clock.png`, `alarm_pulse.gdshader`, pitido en bucle) sobre el escritorio.
+* **Prop añadido:** despertador digital animado (`alarm_clock.png`, `alarm_pulse.gdshader`, pitido en bucle) sobre el escritorio + interacción **`[E] Mirar por la ventana`** (`WindowProp`) que abre **`scenes/prologue/window_lookout.tscn`** (vista panorámica de Móstoles con grúas torre y pista de fútbol, *parallax* `±10 px`, nubes/pájaros, brisa procedural y reacción de Marcos/Héctor).
 * **Mañana:** despierta en `PAJAMAS`, salta de la cama, silencia alarma (opcional), interactúa con armario corredero → `DRESSED_NO_SHOES`, sale por arriba derecha (bloqueado en pijama).
 * **Retorno con `NEX`:** NO dispara despertar ni alarma; habilita **`[E] Insertar NEX en el PC`**.
 
@@ -161,7 +168,7 @@ Gestionado con `GameState.marcos_door_knocks: int = 0` (se resetea al reiniciar 
 * Suelo de madera, paredes crema.
 * **Izquierda:** **puerta con póster anime** (tipo Jujutsu Kaisen) en cara interior y manilla plateada (arriba) + **armario corredero blanco** (abajo). *(Nota sobre la mochila negra en el suelo de la referencia: borrarla con Nano Banana 3 o tratarla como decorativa `"Esa es otra mochila vieja, la del instituto la dejé en la entrada."` para no confundir con la mochila real de `entryway.tscn`).*
 * **Arriba:** mapamundi, escritorio de madera con estantería superior blanca (libros, cajas Funko, figuritas, Poké Balls), monitor, teclado, ratón, torre PC negra y silla *gaming* roja/negra.
-* **Derecha:** estantería alta blanca (libros, coche rojo, juguetes), cuadro pequeño, ventana y radiador blanco debajo.
+* **Derecha:** estantería alta blanca (libros, coche rojo, juguetes), cuadro pequeño, ventana (`[E] Mirar por la ventana` → `window_lookout.tscn`) y radiador blanco debajo.
 * **Suelo / abajo derecha:** peluche grande de **pingüino**, cama con edredón azul de rombos y almohada azul oscura.
 * **Prop añadido:** despertador digital en el escritorio. Mismo flujo de mañana y retorno con `NEX` que Marcos.
 
@@ -249,36 +256,42 @@ Gestionado con `GameState.marcos_door_knocks: int = 0` (se resetea al reiniciar 
   4. Pagar en caja al `Señor Misterioso` → **`money_eur = 0`**, **`nex_paid = true`**, sonido de caja registradora (*cha-ching!*), advertencia críptica.
   5. Salir por la puerta (bloqueada sin cogerlo y sin pagarlo) → `returning_home_with_nex = true` → transición directa a **`entryway.tscn`** dentro de `5F`.
 
-### Etapa 16 — Clímax Final: Banner `NEX` → Rayo → Chispas → Absorción
+### Etapa 16 — Clímax del Prólogo ×100: Banner `NEX` → Rayo (3 Actos) → Chispas → Absorción → Isla A1
 1. Caminar desde `entryway.tscn` → `hallway.tscn` → habitación propia (`bedroom_marcos.tscn` o `bedroom_hector.tscn`).
 2. Interactuar con el PC → oculta HUD, bloquea input, orienta al personaje mirando al monitor (`up`), sonido de lector/arranque PC.
-3. Muestra el **banner de `NEX`** (portada *`"UN MUNDO SOSTENIDO POR EL NÚCLEO"`*) en la(s) pantalla(s) del PC con `PointLight2D` cian, breve zoom/acercamiento y frase de emoción.
-4. Corte rápido a **`building_exterior.tscn`** (`cutscene_lightning = true`): cielo oscuro tormenta → **rayo cian-blanco ultra rápido (~0,12 s / 2–3 frames)** cae sobre el tejado/azotea → trueno, flash, chispas, `PointLight2D` fuerte y *screen shake* (~1,4–1,8 s).
-5. Regreso a la habitación (parpadeo eléctrico): salto/recoil del personaje + icono **`¡!`** + grito (`"¡¿Qué ha sido ese ruido?! ¡¡Oye, el PC!!"`).
-6. **Sobrecarga del PC:** chispas/arcos eléctricos sobre monitor y torre + zumbido creciente + *screen shake* + **vórtice ciano-blanco-violeta** (`pc_vortex.gdshader`) abriéndose en la pantalla.
-7. **Absorción completa** (mediante clon visual para no corromper el `Player` al reiniciar): elevación, sombra reduciéndose, estiramiento en espiral/borde luminoso hacia el centro del monitor hasta desaparecer (**0 px fuera**) → flash expansivo (`arcane_transition.gdshader`) → fundido a negro: **`NEX` / `"Fin de esta parte — Continuará"`** + botones **`Volver al título`** y **`Reiniciar`** (reseteo total de `GameState`).
+3. Muestra el **banner de `NEX`** en la(s) pantalla(s) del PC con luz cian y zoom progresivo + diálogo de emoción.
+4. Corte cinematográfico a **`building_exterior.tscn`** (`cutscene_lightning = true`): **secuencia prolongada en 3 actos (~3,3 s)** con *letterbox*, nubes tormentosas oscureciéndose, presagio eléctrico con chisporroteo en la azotea, **3 impactos reales de rayo en cascada** (`play_thunder_epic()`), destellos en balcones/placas solares, *hitstop* + *screen shake* y estela de humo/ozono.
+5. Regreso a la habitación: apagón y parpadeo eléctrico, salto/recoil del personaje + icono **`¡!`** + grito de reacción.
+6. **Sobrecarga del PC ×100:** chispas/arcos eléctricos, **vórtice de 3 capas** (`pc_vortex.gdshader` + anillos + partículas) y *screen shake* creciente.
+7. **Absorción completa** (mediante clon visual para no corromper el `Player` al reiniciar) hacia el centro del monitor → flash cian-blanco expansivo (`arcane_transition.gdshader`) → **transición directa a `scenes/world_a1/isla_a1_overworld.tscn`** (guardado automático al aterrizar; ya no termina en pantalla "Continuará").
+
+### Etapa 17 — `Isla A1` Overworld 2.5D HD-2D (`scenes/world_a1/isla_a1_overworld.tscn`)
+* **Llegada cinematográfica (`IslaA1ArrivalCutscene`):** apertura de párpados en el claro mirador al sur de Ciudad Central, órbita de cámara 3D revelando la muralla circular y el haz cian de la Torre del Núcleo, diálogo de asombro, presentación del `ObjectiveCard` (`RUMBO AL NÚCLEO (ISLA A1)`) y auto-guardado en `SaveManager`.
+* **Escala y topografía fiel al mapa de elevación (`6,25 × 7,50 km`):** `WORLD_WIDTH_M = 1000.0`, `WORLD_HEIGHT_M = 1200.0` (`WORLD_SCALE_FACTOR = 0.16`), 30 *chunks* (`5×6`) de mesetas y acantilados escalonados HD-2D (`0–1650 m`), `Cordillera Norte`, `Cordillera Oriental`, océano perimetral, ríos, **10 cascadas animadas** y **5.510 instancias `MultiMesh`** de flora.
+* **Hitos construidos (`A1LandmarksBuilder`):**
+  * **Muralla circular exterior de Ciudad Central (`Ø = 200 m` = `1,25 km`)** con 4 puertas cardinales bidireccionales (`Norte`, `Sur`, `Este`, `Oeste`) hacia `ciudad_central_a1.tscn`.
+  * **3 Puertos costeros** (`Puerto Noroeste`, `Puerto Este`, `Puerto Sur`) con muelles de madera, veleros, mirador y marinero `NPC25D` (rutas marítimas cerradas temporalmente por maná inestable).
+  * **3 Zonas fronterizas neutras `Civilización (Por determinar)`** (plaza con cartel y estandartes neutros — **sin inventar canon**).
+  * **3 Obeliscos de teletransporte exteriores** (`tp_noroeste`, `tp_este`, `tp_sur`) con sintonización, guardado automático y viaje rápido en **`IslaA1Map` (`[M]` / `[Tab]`)**.
+  * **`Casa del Ser Misterioso`** en el cabo noreste (puerta cerrada con llave y diálogo misterioso — **sin inventar identidad secreta**).
+* **HUD 2.5D:** `ObjectiveCard` arriba izquierda, telemetría de región/km/altitud abajo izquierda, **`IslaA1Minimap`** HD-2D abajo derecha (sobre barra de controles) y mapa interactivo completo **`[M]` / `[Tab]`** con viaje rápido clicable.
+
+### Etapa 18 — `Ciudad Central` 2.5D Rediseñada (`scenes/world_a1/ciudad_central_a1.tscn`)
+* Plan urbano documentado en **`docs/ciudad_central_plan.md`** (`Ø = 200 m` interior): **eliminadas las 3 posadas redundantes** del borrador conceptual en favor de **1 única posada emblemática** (**`Posada & Taberna "El Descanso del Viajero"`**, con descanso + guardado en `SaveManager`).
+* **Avenidas amplias de `10–14 m`** (2 ejes cardinales + 2 anillos concéntricos respirables), **4 plazas ajardinadas con fuentes**, árboles en flor y farolas, y **10 servicios/comercios diferenciados**: `Torre del Núcleo` + `Teletransporte Central (tp_central)`, `Posada & Taberna "El Descanso del Viajero"`, `Mercado Central`, `Forja & Creación de Armas`, `Armería Central`, `Taller de Mejoras`, `Tienda de Pociones`, `Gremio de Aventureros` (tablón), `Biblioteca Arcana` (4 tomos de lore) y `Puesto de la Guardia` (informe de Isla A1).
+* **16 `NPC25D`** con 16 *pools* de diálogos en `data/dialogue/isla_a1_npcs.json` y **4 puertas cardinales** de regreso a `isla_a1_overworld.tscn`.
 
 ---
 
-## 5. `GameState` Y PROGRESIÓN DE `objective_hint`
+## 5. `GameState`, `SaveManager`, `ObjectiveManager` Y `ObjectiveCard`
 
-Variables persistentes principales (todas restaurables en `reset_state()`):
-* `selected_character`: `"marcos"` | `"hector"`
-* `player_name`: `"Marcos"` | `"Héctor"`
-* `course`: `"2.º de Bachillerato"` | `"2.º de la ESO"`
-* `outfit_state`: `OutfitState` (`PAJAMAS`, `DRESSED_NO_SHOES`, `DRESSED_WITH_SHOES`)
-* `has_backpack: bool = false`
-* `alarm_silenced: bool = false`
-* `marcos_door_knocks: int = 0`
-* `class_finished: bool = false`
-* `money_eur: int = 30`
-* `has_nex_game: bool = false`
-* `nex_paid: bool = false`
-* `returning_home_with_nex: bool = false`
-* `entered_home_with_nex_dialogue_done: bool = false`
-* `absorption_cutscene_done: bool = false`
+**6 Autoloads registrados en `project.godot`:** `GameState`, `AudioManager`, `DialogueManager`, `SceneManager`, `SaveManager`, `ObjectiveManager`.
 
-**Pista de objetivo (`objective_hint`):** actualizarla siempre **de forma síncrona al cargar cada escena** (ocultándola en las cutscenes finales): despertar/armario → bajar por pasillo → zapatillas/mochila/puerta principal → ascensor `ORONA` → salir por puerta peatonal → parque/`C. Granada` → `Burger King`/`VIPS` → `Mercadona` → instituto (`"Entra al instituto para empezar la clase"`) → post-clase (`"Ve al callejón junto a CaixaBank hacia la tienda de videojuegos"`) → callejón → tienda → recoger `NEX` → pagar 30 € → volver a casa → insertar `NEX` en el PC.
+Variables persistentes principales en `GameState` (guardadas/restauradas vía `SaveManager` en `user://save_slot_0.json` y reseteadas en `reset_new_game()`):
+* `selected_character`: `"marcos"` | `"hector"`, `player_name`, `course` (`"2.º de Bachillerato"` | `"2.º de la ESO"`), `outfit_state` (`OutfitState`), `has_backpack`, `alarm_silenced`, `window_lookout_seen`, `marcos_door_knocks`, `class_finished`, `visited_alley`, `money_eur` (`30 → 0`), `has_nex_game`, `nex_paid`, `returning_home_with_nex`, `entered_home_with_nex_dialogue_done`, `absorption_cutscene_done`, `is_in_isla_a1`, `a1_arrival_played`, `unlocked_teleports` (`Array[String]`), `current_position_3d` (`Vector3`), `play_time_seconds`, `text_speed`.
+
+**Nuevo cartel de objetivo (`ObjectiveCard` + `ObjectiveManager` + `data/quests/objectives.json`):**
+* Marco *pixel art* azul pizarra con esquinas cobrizas, gema cian, cabecera **`✦ OBJETIVO ✦`**, título dorado en mayúsculas (`RUTINA DE LA MAÑANA`, `CAMINO AL INSTITUTO`, `EL LANZAMIENTO DE NEX`, `RUMBO AL NÚCLEO (ISLA A1)`), casilla `□/☑`, subtarea blanca adaptable a cualquier longitud y contador cian `[X/Y]`. Sincronizado automáticamente con `GameState.state_changed` y serializado en `SaveManager`.
 
 ---
 
@@ -288,8 +301,9 @@ Variables persistentes principales (todas restaurables en `reset_state()`):
 * **Renderer:** `Forward+` (`WorldEnvironment` con Glow/Bloom calibrado para no quemar píxeles).
 * **Viewport:** **`1920 × 1080`** nativo (verificar `window/size/window_width_override` y `height_override` para que la ventana de depuración no se quede atrapada en `1280×720` ni `640×360`).
 * **Stretch:** `mode = "canvas_items"`, `aspect = "keep"`.
-* **Nítidez dual:**
-  * Sprites, fondos y props *pixel art*: **`default_texture_filter = 0` (`Nearest`)**, importación **`compress/mode = 0` (`Lossless`)**, **`mipmaps/generate = false`**, `snap_2d_transforms_to_pixel = true`, `snap_2d_vertices_to_pixel = true`.
+* **Nítidez dual (2D y 2.5D HD-2D):**
+  * Sprites, fondos, texturas 3D y props *pixel art*: **`Nearest` / `filter_nearest`**, importación **`compress/mode = 0` (`Lossless`)**, **`mipmaps/generate = false`** y **`detect_3d/compress_to = 0`** (obligatorio en Godot 4 para que las texturas 3D no sufran compresión VRAM con pérdida).
+  * **Densidad de *texel* 3D unificada (`ISLA_A1_ARCHITECTURE.md`):** **`TEXELS_PER_METER = 20.0`** → sprites chibi/NPC/props `2×2` con **`pixel_size = 0.025`**, texturas 3D `64×64` con **`WORLD_UV_SCALE = 0.3125`** (cero *mixels*).
   * Textos y UI vectorial: renderizado nítido a **1080p** (fuente/tamaño nativo alto, nunca `Label` pequeño ampliado con `scale`).
 
 ### 6.2. Árbol de carpetas (`res://`)
@@ -336,8 +350,8 @@ res://
 ```
 
 ### 6.3. Shaders, Controles, Cámara y Audio
-* **Shaders (`res://shaders/`):** `title_core.gdshader`, `arcane_transition.gdshader`, `spectral_entity.gdshader`, `eyelid_wakeup.gdshader`, `room_transition.gdshader`, `sunbeams.gdshader`, `alarm_pulse.gdshader`, `atmosphere_vignette.gdshader`, `pc_vortex.gdshader`.
-* **Controles:** `WASD` + **Flechas** (`Shift` trote/carrera), interacción **`E` / `Space` / `Enter`**, avance de diálogo centrado **`Space` / `Enter` / `E` / clic** (mismo botón completa *typewriter* o avanza sin re-disparar la interacción el mismo frame), **`F3`** toggle debug de colisiones/`Y-Sort` (apagado por defecto).
+* **Shaders (`res://shaders/` y `res://shaders/world_3d/`):** 2D (`title_core`, `arcane_transition`, `spectral_entity`, `eyelid_wakeup`, `room_transition`, `sunbeams`, `alarm_pulse`, `atmosphere_vignette`, `pc_vortex`) + 5 shaders espaciales HD-2D (`terrain_pixel_triplanar`, `water_pixel_hd2d`, `waterfall_pixel_hd2d`, `core_beam_hd2d`, `foliage_billboard_hd2d`) y gestor `HD2DEnvironment` (`OVERWORLD_SUNLIT`, `CIUDAD_CENTRAL`, `MOUNTAIN_HIGHLAND`, sincronizado con `SaveManager` para DoF y niebla volumétrica).
+* **Controles:** `WASD` + **Flechas** (`Shift` trote/carrera), interacción **`E` / `Space` / `Enter`**, avance de diálogo centrado **`Space` / `Enter` / `E` / clic**, ataque *showcase* en Isla A1 **`J` / `F` / clic**, mapa interactivo de Isla A1 **`M` / `Tab`**, cámara 3D **`Q` / `R` / rueda ratón**, opciones **`Esc`**, debug de colisiones 2D **`F3`**.
 * **Cámara:** `Camera2D` con `position_smoothing`, límites exactos al mapa (cero franjas negras) y **`reset_smoothing()`** tras cada cambio de escena o teletransporte.
 * **Audio procedural (`AudioStreamWAV`):** alarma, voces/blips (Ente vs. protagonista), clics UI, ropa, calzado, cremallera, pasos por superficie (madera, terrazo, losa/asfalto, tierra), puertas, portero automático/chirrido metálico de valla, `ORONA` (botón, *ding*, motor), golpes violentos y disparo, timbre de instituto (~1,5 s), campanilla de tienda retro, caja registradora (*cha-ching!*), lector/ventilador PC, trueno/rayo, cortocircuito/chispas, implosión etérea.
 
@@ -369,8 +383,11 @@ res://
 ## 8. LISTA NEGRA DE ERRORES YA SUFRIDOS (NO REPETIR JAMÁS)
 
 1. **Baja resolución o `1280×720` por *override*:** Mantener `1920×1080` real y UI nítida.
-2. **Subtítulos en la pantalla de título:** Mostrar solo **`NEX`**.
+2. **Botones/textos *baked-in* en el fondo de la pantalla de título o `CONTINUAR` habilitado sin guardado:** Usar el fondo limpio `title_screen_a1_bg.png` y controlar `CONTINUAR` exclusivamente vía `SaveManager.has_save()`.
 3. **Residuos del personalizador eliminado:** Cero referencias a `data/customization/`, *swatches*, *tinting* de Nike Dunk, etc.
+4. **Mezclar sprites chibi con Móstoles o realistas con Isla A1:** Móstoles usa estrictamente `assets/sprites/characters/`, e Isla A1 usa estrictamente `assets/sprites/characters_a1/`.
+5. **Compresión VRAM o *mixels* en 2.5D HD-2D:** Exigir siempre `TEXELS_PER_METER = 20.0`, `pixel_size = 0.025`, `WORLD_UV_SCALE = 0.3125`, `filter_nearest`, `compress/mode=0`, `mipmaps/generate=false` y `detect_3d/compress_to=0`.
+6. **Tres posadas redundantes en Ciudad Central o inventar canon para `Civilización (Por determinar)` / `Casa del Ser Misterioso`:** Mantener **1 única posada** (`Posada & Taberna "El Descanso del Viajero"`) y plazas fronterizas estrictamente neutras.
 4. **Habitaciones mal nombradas:** Izquierda de entrada = **`Estudio`**; abajo derecha de entrada = **`Cocina`**; derecha del pasillo frente a Marcos = **`Baño`**.
 5. **Héctor mostrado como `2.º de Bachillerato`:** Siempre **`2.º de la ESO`** usando `{course}`.
 6. **Personaje diminuto en habitaciones o pasillo / encogimiento dinámico en `hallway.tscn`:** Mantener escala estática realista en `hallway.tscn` y proporcional en ambos cuartos.
@@ -396,24 +413,27 @@ res://
 
 * **Personalizador de personaje** (género, piel, peinado, ojos, camiseta, sudadera, pantalones, tintado por zonas de Nike Dunk) → **Descartado.** Sustituido por `Marcos` / `Héctor`.
 * **Consola como dispositivo que absorbe al protagonista** → **Descartado.** Es el **PC** de su habitación.
-* **Subtítulo bajo `NEX` en la pantalla de título** → **Descartado.** Solo `NEX`.
-* **Escalado dinámico de profundidad en `hallway.tscn`** → **Descartado.** Escala **estática** realista.
-* **Cierre de demo en acera de urbanización / entrada del instituto / puerta morada de la tienda** → **Descartado.** El cierre actual es **tras la absorción dentro del PC** en la habitación propia.
+* **Pantalla de título mínima sin menú ("solo NEX")** → **Sustituida** por la nueva pantalla panorámica interactiva de Isla A1 (`NUEVA PARTIDA` / `CONTINUAR` / `OPCIONES` / `CRÉDITOS` / `SALIR`).
+* **Cierre de demo en `"Fin de esta parte — Continuará"` tras la absorción en el PC** → **Sustituido** por transición directa y llegada cinematográfica a **`Isla A1` en 2.5D HD-2D** (`isla_a1_overworld.tscn` + `ciudad_central_a1.tscn`).
+* **3 posadas repetidas en Ciudad Central** → **Descartadas.** Unificadas en **1 única posada emblemática** (`Posada & Taberna "El Descanso del Viajero"`).
 
 ---
 
 ## 10. SISTEMAS PENDIENTES DE DISEÑO (NO ASUMIR COMO DECIDIDOS)
 
-* Secuencia de aterrizaje en **`Isla A1`** tras la absorción.
-* Diseño visual y mapas detallados de las islas **`A1–A5`** y sectores **`S1–S4`** (aclarar también `S1/A2/S3/S4` vs. `S1/S2/S3/S4`).
-* Sistema de combate (por turnos vs. tiempo real), fórmulas de daño/experiencia (niveles 1–50), habilidades, magias, equipamiento, inventario completo, sistema de misiones y guardado/carga.
-* Banda sonora / música definitiva (en el prólogo solo se usa audio procedural).
-* Papel futuro del **`Señor Misterioso`** dentro del mundo de **`NEX`**.
+* Diseño detallado de las islas **`A2–A5`** y sectores **`S1–S4`** (aclarar también `S1/A2/S3/S4` vs. `S1/S2/S3/S4`).
+* Canon definitivo de las 3 zonas **`Civilización (Por determinar)`** de Isla A1 y papel/identidad secreta del **`Señor Misterioso`** (`Casa del Ser Misterioso`).
+* Sistema de combate completo (daño, enemigos/Maníacos, progresión niveles 1–50), habilidades, magias, equipamiento, tiendas funcionales e inventario general.
+* Banda sonora / música definitiva (actualmente se usa audio procedural `AudioStreamWAV`).
 
 ---
 
 ## 11. PROTOCOLO DE VERIFICACIÓN OBLIGATORIO EN CADA PASE
 
-1. Ejecutar `godot --headless --path . --quit` y `verify_project.gd`: exigir **0 errores de parser, 0 errores de tipos y 0 recursos rotos**.
-2. Comprobar que existen/funcionan las pruebas clave según la tarea: `Nearest` + `Lossless` en PNGs *pixel art*, ausencia de agujeros interiores en sprites, `Marcos` (`2.º de Bachillerato`) vs. `Héctor` (`2.º de la ESO`), puertas dinámicas del pasillo + Easter Egg de las 3 llamadas, capas del ascensor `ORONA`, apertura lateral de puerta principal, valla exterior animada, `depth_scale` + `top_y_limit` en ambas plazas, oclusión detrás de coches en `Mercadona`, `class_finished` y puerta cerrada del instituto, NPCs del callejón, flujo `30 € → 0 €` en tienda retro, y cutscene rayo → chispas → absorción.
-3. Al finalizar cualquier cambio, informar con claridad: **causa raíz** si se arregló un bug, **archivos modificados/creados/eliminados**, **parámetros clave** (escalas, límites, FPS) y qué PNGs quedaron pendientes en **`docs/nano_banana_prompts.md`** si no había acceso directo a Nano Banana 3.
+1. Ejecutar la suite completa de 4 comprobaciones y exigir **0 errores**:
+   - `python3 tools/audit_sprite_holes.py` (0 agujeros interiores y 0 píxeles semitransparentes).
+   - `python3 tools/audit_texel_density.py` (`TEXELS_PER_METER = 20.0`, `Lossless`, sin *mipmaps*, `detect_3d/compress_to=0`, `1920×1080`, 6 autoloads).
+   - `HOME=/tmp godot --headless --path . --script res://tools/verify_project.gd` (prólogo + título + `SaveManager` + `ObjectiveCard` + `WindowLookout` + cinemáticas + `Player25D` + `Isla A1` + `Ciudad Central` + mapa/minimapa).
+   - `HOME=/tmp godot --headless --path . --quit`.
+2. Verificar siempre ausencia de regresiones en `Marcos` (`2.º de Bachillerato`) vs. `Héctor` (`2.º de la ESO`), `Estudio`/`Cocina`/`Baño`, ascensor `ORONA`, puerta principal, valla exterior, tienda retro sin *clipping*, separación estricta de sprites Móstoles vs. Isla A1, y `docs/lore/` intacto.
+3. Al finalizar cualquier cambio, informar con claridad de causas raíz, archivos tocados, métricas verificadas y mantener actualizados `docs/nano_banana_prompts.md` y **`docs/MASTER CONTEXT.md`**.

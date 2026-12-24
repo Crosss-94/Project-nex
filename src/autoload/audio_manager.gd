@@ -10,6 +10,9 @@ var _alarm_player: AudioStreamPlayer = null
 var _ambient_player: AudioStreamPlayer = null
 var _streams: Dictionary = {}
 var _current_ambient: String = ""
+var _sfx_volume_linear: float = 0.9
+var _music_volume_linear: float = 0.8
+var _ambient_base_db: float = -21.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -32,6 +35,20 @@ func _ready() -> void:
 	_build_all_sounds()
 
 
+func _exit_tree() -> void:
+	for p in _sfx_pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	if _alarm_player != null and is_instance_valid(_alarm_player):
+		_alarm_player.stop()
+		_alarm_player.stream = null
+	if _ambient_player != null and is_instance_valid(_ambient_player):
+		_ambient_player.stop()
+		_ambient_player.stream = null
+	_streams.clear()
+
+
 func _build_all_sounds() -> void:
 	_streams["ui_hover"] = _make_tone(640.0, 740.0, 0.045, 0.22, "sine")
 	_streams["ui_confirm"] = _make_chord([523.25, 659.25, 783.99], 0.14, 0.26)
@@ -50,6 +67,8 @@ func _build_all_sounds() -> void:
 	_streams["step_wood"] = _make_noise_perc(0.055, 0.22, 0.62)
 	_streams["step_tile"] = _make_noise_perc(0.040, 0.20, 0.88)
 	_streams["step_stone"] = _make_noise_perc(0.050, 0.24, 0.72)
+	_streams["step_grass"] = _make_noise_perc(0.070, 0.16, 0.35)
+	_streams["step_sand"] = _make_noise_perc(0.085, 0.18, 0.25)
 	_streams["door_open"] = _make_door_sfx()
 	_streams["cloth_rustle"] = _make_noise_perc(0.18, 0.18, 0.45)
 	_streams["backpack_zip"] = _make_tone(500.0, 1250.0, 0.14, 0.18, "saw")
@@ -65,9 +84,17 @@ func _build_all_sounds() -> void:
 	_streams["lightning_thunder"] = _make_lightning_thunder_sfx()
 	_streams["electric_overload"] = _make_electric_overload_sfx()
 	_streams["vortex_absorb"] = _make_vortex_absorb_sfx()
+	_streams["sword_slash"] = _make_weapon_slash_sfx(true)
+	_streams["bat_swing"] = _make_weapon_slash_sfx(false)
+	_streams["teleport_warp"] = _make_teleport_warp_sfx()
+	_streams["objective_complete"] = _make_chord([523.25, 659.25, 783.99, 1046.5], 0.42, 0.26)
+	_streams["thunder_epic"] = _make_thunder_epic_sfx()
 	_streams["alarm_loop"] = _make_alarm_loop()
 	_streams["ambient_void"] = _make_ambient_pad([110.0, 164.81, 220.0, 329.63], 2.5, 0.11)
 	_streams["ambient_morning"] = _make_ambient_pad([196.0, 246.94, 293.66], 2.5, 0.06)
+	_streams["ambient_isla_wind"] = _make_ambient_pad([146.83, 220.0, 293.66, 440.0], 3.0, 0.08)
+	_streams["ambient_ciudad_central"] = _make_ambient_pad([196.0, 246.94, 293.66, 392.0], 3.0, 0.08)
+	_streams["ambient_core_hum"] = _make_ambient_pad([130.81, 196.0, 261.63, 523.25], 2.5, 0.10)
 
 
 func _pcm_to_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
@@ -432,6 +459,66 @@ func _make_vortex_absorb_sfx() -> AudioStreamWAV:
 	return _pcm_to_wav(buf)
 
 
+func _make_weapon_slash_sfx(is_sword: bool) -> AudioStreamWAV:
+	var duration: float = 0.24
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var lp: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = sec / duration
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, n, 0.45 if is_sword else 0.22)
+		var whoosh: float = lp * sin(t * PI) * 0.42
+		var ring: float = 0.0
+		if is_sword:
+			ring = (sin(TAU * lerpf(1680.0, 920.0, t) * sec) * 0.22 + sin(TAU * 2450.0 * sec) * 0.10) * exp(-t * 4.5)
+		else:
+			ring = sin(TAU * lerpf(420.0, 180.0, t) * sec) * 0.24 * exp(-t * 5.0)
+		buf[i] = clampf(whoosh + ring, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_teleport_warp_sfx() -> AudioStreamWAV:
+	var duration: float = 0.92
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var phase: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var t: float = sec / duration
+		var f: float = lerpf(320.0, 1480.0, pow(t, 1.6))
+		phase += TAU * f / float(SAMPLE_RATE)
+		var shimmer: float = sin(phase) * 0.35 + sin(phase * 1.5) * 0.24 + sin(TAU * 880.0 * sec) * 0.18
+		var env: float = sin(t * PI) * pow(1.0 - t * 0.25, 1.2)
+		buf[i] = clampf(shimmer * env * 0.52, -0.95, 0.95)
+	return _pcm_to_wav(buf)
+
+
+func _make_thunder_epic_sfx() -> AudioStreamWAV:
+	# Multi-crack high-voltage strike + extended deep rolling canyon thunder (~3.1s)
+	var duration: float = 3.10
+	var count: int = int(duration * float(SAMPLE_RATE))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(count)
+	var lp1: float = 0.0
+	var lp2: float = 0.0
+	for i in range(count):
+		var sec: float = float(i) / float(SAMPLE_RATE)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		var crack1: float = n * exp(-sec * 15.0) * 0.95
+		var crack2: float = (n * exp(-(sec - 0.13) * 18.0) * 0.72) if sec >= 0.13 else 0.0
+		var crack3: float = (n * exp(-(sec - 0.25) * 20.0) * 0.55) if sec >= 0.25 else 0.0
+		lp1 = lerpf(lp1, n, 0.05)
+		lp2 = lerpf(lp2, lp1, 0.07)
+		var mod: float = 0.62 + 0.38 * sin(sec * 8.5) * cos(sec * 3.7)
+		var rumble: float = (lp2 * 3.2 + sin(TAU * 44.0 * sec) * 0.50) * exp(-sec * 0.85) * mod
+		buf[i] = clampf((crack1 + crack2 + crack3 + rumble) * 0.80, -0.98, 0.98)
+	return _pcm_to_wav(buf)
+
+
 func _make_alarm_loop() -> AudioStreamWAV:
 	# Authentic digital bedside alarm: 4 sharp beeps + brief pause (1.0s loop)
 	var duration: float = 1.0
@@ -471,20 +558,49 @@ func _make_ambient_pad(freqs: Array, duration: float, amp: float) -> AudioStream
 	return _pcm_to_wav(buf, true)
 
 
+func _volume_db_offset(linear_val: float) -> float:
+	if linear_val <= 0.001:
+		return -80.0
+	return linear_to_db(clampf(linear_val, 0.001, 1.5))
+
+
+func apply_volume_settings(master_vol: float, sfx_vol: float, music_vol: float) -> void:
+	var master_idx: int = AudioServer.get_bus_index("Master")
+	if master_idx >= 0:
+		var clamped_m: float = clampf(master_vol, 0.0, 1.0)
+		AudioServer.set_bus_mute(master_idx, clamped_m <= 0.001)
+		AudioServer.set_bus_volume_db(master_idx, -80.0 if clamped_m <= 0.001 else linear_to_db(clamped_m))
+	set_sfx_volume(sfx_vol)
+	set_music_volume(music_vol)
+
+
+func set_sfx_volume(sfx_vol: float) -> void:
+	_sfx_volume_linear = clampf(sfx_vol, 0.0, 1.0)
+	if _alarm_player != null:
+		_alarm_player.volume_db = -9.0 + _volume_db_offset(_sfx_volume_linear)
+
+
+func set_music_volume(music_vol: float) -> void:
+	_music_volume_linear = clampf(music_vol, 0.0, 1.0)
+	if _ambient_player != null:
+		_ambient_player.volume_db = _ambient_base_db + _volume_db_offset(_music_volume_linear)
+
+
 func _play_sfx(key: String, volume_db: float = -4.0, pitch_scale: float = 1.0) -> void:
-	if not _streams.has(key):
+	if not _streams.has(key) or _sfx_volume_linear <= 0.001:
 		return
+	var scaled_db: float = volume_db + _volume_db_offset(_sfx_volume_linear)
 	for p in _sfx_pool:
 		if not p.playing:
 			p.stream = _streams[key]
-			p.volume_db = volume_db
+			p.volume_db = scaled_db
 			p.pitch_scale = pitch_scale
 			p.play()
 			return
 	# Fallback reuse first player
 	var first: AudioStreamPlayer = _sfx_pool[0]
 	first.stream = _streams[key]
-	first.volume_db = volume_db
+	first.volume_db = scaled_db
 	first.pitch_scale = pitch_scale
 	first.play()
 
@@ -548,6 +664,10 @@ func play_footstep(surface: String = "wood") -> void:
 			key = "step_tile"
 		"stone":
 			key = "step_stone"
+		"grass":
+			key = "step_grass"
+		"sand":
+			key = "step_sand"
 		_:
 			key = "step_wood"
 	_play_sfx(key, -11.0, _rng.randf_range(0.88, 1.14))
@@ -613,13 +733,33 @@ func play_vortex_absorb() -> void:
 	_play_sfx("vortex_absorb", -1.5, 1.0)
 
 
+func play_sword_slash() -> void:
+	_play_sfx("sword_slash", -3.0, _rng.randf_range(0.95, 1.06))
+
+
+func play_bat_swing() -> void:
+	_play_sfx("bat_swing", -3.0, _rng.randf_range(0.94, 1.06))
+
+
+func play_teleport_warp() -> void:
+	_play_sfx("teleport_warp", -2.5, 1.0)
+
+
+func play_objective_complete() -> void:
+	_play_sfx("objective_complete", -4.0, 1.0)
+
+
+func play_thunder_epic() -> void:
+	_play_sfx("thunder_epic", 0.0, 1.0)
+
+
 func start_alarm_loop() -> void:
 	if _alarm_player == null or not _streams.has("alarm_loop"):
 		return
 	if _alarm_player.playing:
 		return
 	_alarm_player.stream = _streams["alarm_loop"]
-	_alarm_player.volume_db = -9.0
+	_alarm_player.volume_db = -9.0 + _volume_db_offset(_sfx_volume_linear)
 	_alarm_player.play()
 
 
@@ -635,8 +775,20 @@ func set_ambient(mode: String) -> void:
 	if mode == "none" or mode.is_empty():
 		_ambient_player.stop()
 		return
-	var key: String = "ambient_void" if mode == "void" else "ambient_morning"
+	var key: String = "ambient_morning"
+	match mode:
+		"void":
+			key = "ambient_void"
+		"isla_wind":
+			key = "ambient_isla_wind"
+		"ciudad_central":
+			key = "ambient_ciudad_central"
+		"core_hum":
+			key = "ambient_core_hum"
+		_:
+			key = "ambient_morning"
 	if _streams.has(key):
 		_ambient_player.stream = _streams[key]
-		_ambient_player.volume_db = -18.0 if mode == "void" else -22.0
+		_ambient_base_db = -17.0 if mode in ["void", "core_hum"] else -21.0
+		_ambient_player.volume_db = _ambient_base_db + _volume_db_offset(_music_volume_linear)
 		_ambient_player.play()

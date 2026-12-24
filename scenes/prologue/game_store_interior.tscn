@@ -122,31 +122,31 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="BackWallAndShelves" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(456, 0, 1284, 0, 1284, 594, 1142, 594, 1142, 588, 456, 588)
+polygon = PackedVector2Array(456, 0, 1284, 0, 1284, 606, 1138, 606, 1138, 594, 456, 594)
 
 [node name="LeftWallAndArcades" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(0, 0, 468, 0, 468, 616, 336, 678, 258, 802, 182, 888, 110, 976, 0, 1020)
 
 [node name="CounterSolid" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(1276, 460, 1720, 460, 1720, 722, 1422, 722, 1342, 702, 1276, 562)
+polygon = PackedVector2Array(1270, 460, 1720, 460, 1720, 728, 1420, 728, 1336, 706, 1270, 566)
 
 [node name="RightWall" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(1708, 0, 1920, 0, 1920, 1080, 1854, 1080, 1834, 902, 1708, 636)
 
 [node name="BottomWall" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(0, 1066, 1920, 1066, 1920, 1096, 0, 1096)
+polygon = PackedVector2Array(0, 1078, 1920, 1078, 1920, 1108, 0, 1108)
 
 [node name="LeftEdge" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(-20, 960, 14, 960, 14, 1080, -20, 1080)
 
 [node name="AisleLeftCollider" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(516, 708, 618, 708, 502, 992, 380, 992)
+polygon = PackedVector2Array(502, 696, 630, 696, 520, 988, 368, 988, 368, 830, 416, 748)
 
 [node name="AisleCenterCollider" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(780, 708, 880, 708, 844, 992, 718, 992)
+polygon = PackedVector2Array(768, 696, 894, 696, 860, 988, 704, 988, 708, 850, 736, 756)
 
 [node name="AisleRightCollider" type="CollisionPolygon2D" parent="Collisions"]
-polygon = PackedVector2Array(1042, 708, 1134, 708, 1200, 992, 1064, 992)
+polygon = PackedVector2Array(1026, 696, 1148, 696, 1192, 764, 1214, 854, 1214, 988, 1046, 988)
 
 [node name="SpawnPoints" type="Node2D" parent="."]
 
@@ -163,136 +163,136 @@ position = Vector2(1612, 848)
 
 [node name="FG_AisleL_0" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 754)
+position = Vector2(372, 728)
 texture = ExtResource("9")
 centered = false
-offset = Vector2(0, -252)
+offset = Vector2(0, -226)
 
 [node name="FG_AisleL_1" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 803)
+position = Vector2(372, 777)
 texture = ExtResource("10")
 centered = false
-offset = Vector2(0, -301)
+offset = Vector2(0, -275)
 
 [node name="FG_AisleL_2" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 851)
+position = Vector2(372, 825)
 texture = ExtResource("11")
 centered = false
-offset = Vector2(0, -349)
+offset = Vector2(0, -323)
 
 [node name="FG_AisleL_3" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 899)
+position = Vector2(372, 873)
 texture = ExtResource("12")
 centered = false
-offset = Vector2(0, -397)
+offset = Vector2(0, -371)
 
 [node name="FG_AisleL_4" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 948)
+position = Vector2(372, 922)
 texture = ExtResource("13")
 centered = false
-offset = Vector2(0, -446)
+offset = Vector2(0, -420)
 
 [node name="FG_AisleL_5" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(372, 996)
+position = Vector2(372, 970)
 texture = ExtResource("14")
 centered = false
-offset = Vector2(0, -494)
+offset = Vector2(0, -468)
 
 [node name="FG_AisleC_0" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 754)
+position = Vector2(710, 728)
 texture = ExtResource("15")
 centered = false
-offset = Vector2(0, -252)
+offset = Vector2(0, -226)
 
 [node name="FG_AisleC_1" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 803)
+position = Vector2(710, 777)
 texture = ExtResource("16")
 centered = false
-offset = Vector2(0, -301)
+offset = Vector2(0, -275)
 
 [node name="FG_AisleC_2" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 851)
+position = Vector2(710, 825)
 texture = ExtResource("17")
 centered = false
-offset = Vector2(0, -349)
+offset = Vector2(0, -323)
 
 [node name="FG_AisleC_3" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 899)
+position = Vector2(710, 873)
 texture = ExtResource("18")
 centered = false
-offset = Vector2(0, -397)
+offset = Vector2(0, -371)
 
 [node name="FG_AisleC_4" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 948)
+position = Vector2(710, 922)
 texture = ExtResource("19")
 centered = false
-offset = Vector2(0, -446)
+offset = Vector2(0, -420)
 
 [node name="FG_AisleC_5" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(710, 996)
+position = Vector2(710, 970)
 texture = ExtResource("20")
 centered = false
-offset = Vector2(0, -494)
+offset = Vector2(0, -468)
 
 [node name="FG_AisleR_0" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 754)
+position = Vector2(1034, 728)
 texture = ExtResource("21")
 centered = false
-offset = Vector2(0, -252)
+offset = Vector2(0, -226)
 
 [node name="FG_AisleR_1" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 803)
+position = Vector2(1034, 777)
 texture = ExtResource("22")
 centered = false
-offset = Vector2(0, -301)
+offset = Vector2(0, -275)
 
 [node name="FG_AisleR_2" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 851)
+position = Vector2(1034, 825)
 texture = ExtResource("23")
 centered = false
-offset = Vector2(0, -349)
+offset = Vector2(0, -323)
 
 [node name="FG_AisleR_3" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 899)
+position = Vector2(1034, 873)
 texture = ExtResource("24")
 centered = false
-offset = Vector2(0, -397)
+offset = Vector2(0, -371)
 
 [node name="FG_AisleR_4" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 948)
+position = Vector2(1034, 922)
 texture = ExtResource("25")
 centered = false
-offset = Vector2(0, -446)
+offset = Vector2(0, -420)
 
 [node name="FG_AisleR_5" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1034, 996)
+position = Vector2(1034, 970)
 texture = ExtResource("26")
 centered = false
-offset = Vector2(0, -494)
+offset = Vector2(0, -468)
 
 [node name="FG_Counter" type="Sprite2D" parent="YSort"]
 texture_filter = 1
-position = Vector2(1278, 724)
+position = Vector2(1278, 718)
 texture = ExtResource("27")
 centered = false
-offset = Vector2(0, -260)
+offset = Vector2(0, -254)
 
 [node name="NexDisplayStand" type="Area2D" parent="YSort"]
 position = Vector2(1208, 608)

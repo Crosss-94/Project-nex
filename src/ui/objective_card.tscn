@@ -1,0 +1,203 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/ui/objective_card.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/objective_card_frame.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/objective_sparkle.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/objective_checkbox_empty.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/objective_gem_glow.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/objective_cyan_gem.png" id="6"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_card"]
+content_margin_left = 26.0
+content_margin_top = 10.0
+content_margin_right = 34.0
+content_margin_bottom = 20.0
+texture = ExtResource("2")
+texture_margin_left = 64.0
+texture_margin_top = 54.0
+texture_margin_right = 64.0
+texture_margin_bottom = 32.0
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[node name="ObjectiveCard" type="CanvasLayer" groups=["objective_card"]]
+layer = 40
+script = ExtResource("1")
+
+[node name="SlideContainer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 460.0
+offset_bottom = 176.0
+mouse_filter = 2
+
+[node name="CardPanel" type="PanelContainer" parent="SlideContainer"]
+texture_filter = 1
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 0
+offset_right = 440.0
+offset_bottom = 148.0
+size_flags_horizontal = 0
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_card")
+
+[node name="ContentVBox" type="VBoxContainer" parent="SlideContainer/CardPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="HeaderBar" type="CenterContainer" parent="SlideContainer/CardPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HeaderHBox" type="HBoxContainer" parent="SlideContainer/CardPanel/ContentVBox/HeaderBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="SparkleLeft" type="TextureRect" parent="SlideContainer/CardPanel/ContentVBox/HeaderBar/HeaderHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeaderLabel" type="Label" parent="SlideContainer/CardPanel/ContentVBox/HeaderBar/HeaderHBox"]
+texture_filter = 2
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.941176, 0.768627, 0.360784, 1)
+theme_override_colors/font_shadow_color = Color(0.0392157, 0.0588235, 0.0901961, 0.85)
+theme_override_colors/font_outline_color = Color(0.054902, 0.0784314, 0.109804, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "OBJETIVO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SparkleRight" type="TextureRect" parent="SlideContainer/CardPanel/ContentVBox/HeaderBar/HeaderHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeaderSpacer" type="Control" parent="SlideContainer/CardPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BodyVBox" type="VBoxContainer" parent="SlideContainer/CardPanel/ContentVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="MissionTitleLabel" type="Label" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94902, 0.788235, 0.368627, 1)
+theme_override_colors/font_shadow_color = Color(0.0392157, 0.0588235, 0.0901961, 0.85)
+theme_override_colors/font_outline_color = Color(0.054902, 0.0784314, 0.109804, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 23
+text = "RUTINA DE LA MAÑANA"
+vertical_alignment = 1
+
+[node name="SubtaskRow" type="HBoxContainer" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="CheckboxIcon" type="TextureRect" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox/SubtaskRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4")
+stretch_mode = 3
+
+[node name="TaskLabel" type="Label" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox/SubtaskRow"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.960784, 0.980392, 1)
+theme_override_colors/font_shadow_color = Color(0.0392157, 0.0588235, 0.0901961, 0.8)
+theme_override_colors/font_outline_color = Color(0.054902, 0.0784314, 0.109804, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 21
+text = "Apaga el despertador en el escritorio"
+vertical_alignment = 1
+
+[node name="CounterSpacer" type="Control" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox/SubtaskRow"]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CounterLabel" type="Label" parent="SlideContainer/CardPanel/ContentVBox/BodyVBox/SubtaskRow"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.392157, 0.901961, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.027451, 0.0784314, 0.117647, 0.85)
+theme_override_colors/font_outline_color = Color(0.0470588, 0.101961, 0.145098, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 21
+text = "[0/3]"
+vertical_alignment = 1
+
+[node name="GemGlow" type="TextureRect" parent="SlideContainer"]
+material = SubResource("CanvasItemMaterial_add")
+layout_mode = 0
+offset_left = 394.0
+offset_top = -26.0
+offset_right = 466.0
+offset_bottom = 46.0
+pivot_offset = Vector2(36, 36)
+mouse_filter = 2
+texture = ExtResource("5")
+stretch_mode = 3
+
+[node name="CornerGem" type="TextureRect" parent="SlideContainer"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 416.0
+offset_top = -4.0
+offset_right = 444.0
+offset_bottom = 24.0
+pivot_offset = Vector2(14, 14)
+mouse_filter = 2
+texture = ExtResource("6")
+stretch_mode = 3

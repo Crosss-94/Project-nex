@@ -6,6 +6,7 @@ signal dialogue_finished(dialogue_id: String)
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://src/ui/dialogue_box.tscn")
 
 var is_active: bool = false
+var text_speed: String = "normal"
 var _entries: Dictionary = {}
 var _canvas_layer: CanvasLayer = null
 var _dialogue_box: Control = null
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_load_dialogue_file("res://data/dialogue/prologue.json")
 	_load_dialogue_file("res://data/dialogue/classroom.json")
 	_load_dialogue_file("res://data/dialogue/game_store.json")
+	_load_dialogue_file("res://data/dialogue/isla_a1_story.json")
 
 	_canvas_layer = CanvasLayer.new()
 	_canvas_layer.layer = 60
@@ -28,6 +30,13 @@ func _ready() -> void:
 	_canvas_layer.add_child(_dialogue_box)
 	_dialogue_box.visible = false
 	_dialogue_box.advance_requested.connect(_on_advance_requested)
+
+
+func set_text_speed(speed: String) -> void:
+	text_speed = "fast" if speed.to_lower() == "fast" else "normal"
+	var gs: Node = get_node_or_null("/root/GameState")
+	if gs != null:
+		gs.set("text_speed", text_speed)
 
 
 func _load_dialogue_file(path: String) -> void:

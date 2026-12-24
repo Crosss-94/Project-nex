@@ -1,0 +1,95 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/player_3d/player_25d.gd" id="1_player25d"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.34
+height = 1.28
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
+radius = 2.6
+
+[node name="Player25D" type="CharacterBody3D" groups=["player_25d"]]
+collision_layer = 2
+collision_mask = 1
+floor_stop_on_slope = true
+floor_block_on_wall = true
+floor_max_angle = 0.907571
+floor_snap_length = 0.65
+script = ExtResource("1_player25d")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="."]
+offset = Vector2(0, 28)
+pixel_size = 0.025
+billboard = 2
+shaded = true
+alpha_cut = 1
+alpha_scissor_threshold = 0.5
+texture_filter = 0
+
+[node name="ContactShadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+cast_shadow = 0
+
+[node name="GroundRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+target_position = Vector3(0, -2.2, 0)
+collision_mask = 1
+
+[node name="SprintDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+emitting = false
+amount = 18
+lifetime = 0.42
+local_coords = false
+
+[node name="SlashLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.8, 0.15)
+light_color = Color(0.26, 0.92, 1, 1)
+light_energy = 0.0
+omni_range = 4.8
+omni_attenuation = 1.5
+
+[node name="SlashSparks" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.8, 0)
+emitting = false
+amount = 12
+lifetime = 0.28
+one_shot = true
+explosiveness = 0.92
+local_coords = false
+
+[node name="InteractArea3D" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractArea3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("SphereShape3D_interact")
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+
+[node name="CameraYaw" type="Node3D" parent="CameraRig"]
+
+[node name="CameraPitch" type="Node3D" parent="CameraRig/CameraYaw"]
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 0, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/CameraYaw/CameraPitch"]
+collision_mask = 1
+spring_length = 14.5
+margin = 0.35
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/CameraYaw/CameraPitch/SpringArm3D"]
+current = true
+fov = 36.0
+near = 0.2
+far = 2600.0
+
+[node name="PromptLayer" type="CanvasLayer" parent="."]
+layer = 35

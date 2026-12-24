@@ -11,6 +11,7 @@ enum TransitionStyle {
 	IRIS,
 	FADE,
 	ARCANE,
+	TELEPORT_CYAN,
 }
 
 const ROOM_SHADER: Shader = preload("res://shaders/room_transition.gdshader")
@@ -19,6 +20,8 @@ const ARCANE_SHADER: Shader = preload("res://shaders/arcane_transition.gdshader"
 var is_transitioning: bool = false
 var pending_spawn_id: String = "default"
 var pending_facing: String = ""
+var pending_position_3d: Vector3 = Vector3.ZERO
+var use_pending_position_3d: bool = false
 
 var _canvas_layer: CanvasLayer = null
 var _room_rect: ColorRect = null
@@ -64,10 +67,37 @@ func change_scene(
 	is_transitioning = true
 	pending_spawn_id = spawn_id
 	pending_facing = facing
+	use_pending_position_3d = false
 	transition_started.emit()
 
-	if style == TransitionStyle.ARCANE:
-		await _transition_arcane(scene_path, spawn_id)
+	if style == TransitionStyle.ARCANE or style == TransitionStyle.TELEPORT_CYAN:
+		await _transition_arcane(scene_path, spawn_id, style == TransitionStyle.TELEPORT_CYAN)
+	else:
+		await _transition_room(scene_path, spawn_id, style)
+
+	is_transitioning = false
+	transition_finished.emit()
+
+
+func change_scene_3d(
+	scene_path: String,
+	spawn_id: String = "default",
+	pos_3d: Vector3 = Vector3.ZERO,
+	use_pos: bool = false,
+	style: int = TransitionStyle.FADE,
+	facing: String = "down"
+) -> void:
+	if is_transitioning:
+		return
+	is_transitioning = true
+	pending_spawn_id = spawn_id
+	pending_facing = facing
+	pending_position_3d = pos_3d
+	use_pending_position_3d = use_pos
+	transition_started.emit()
+
+	if style == TransitionStyle.ARCANE or style == TransitionStyle.TELEPORT_CYAN:
+		await _transition_arcane(scene_path, spawn_id, style == TransitionStyle.TELEPORT_CYAN)
 	else:
 		await _transition_room(scene_path, spawn_id, style)
 
@@ -76,17 +106,23 @@ func change_scene(
 
 
 func _commit_scene_metadata(scene_path: String, spawn_id: String) -> void:
-	if scene_path.begins_with("res://scenes/prologue/"):
+	if scene_path.begins_with("res://scenes/prologue/") or scene_path.begins_with("res://scenes/world_a1/"):
 		GameState.current_scene_path = scene_path
 		GameState.last_spawn_id = spawn_id
+		GameState.is_in_isla_a1 = scene_path.begins_with("res://scenes/world_a1/")
+		if use_pending_position_3d:
+			GameState.current_position_3d = pending_position_3d
 		GameState.emit_state_changed()
 		GameState.save_game()
 
 
-func _transition_arcane(scene_path: String, spawn_id: String) -> void:
+func _transition_arcane(scene_path: String, spawn_id: String, is_teleport: bool = false) -> void:
 	_arcane_rect.visible = true
 	_arcane_mat.set_shader_parameter("progress", 0.0)
-	AudioManager.play_arcane_swell()
+	if is_teleport and AudioManager.has_method("play_teleport_warp"):
+		AudioManager.call("play_teleport_warp")
+	else:
+		AudioManager.play_arcane_swell()
 
 	var tw_in: Tween = create_tween()
 	tw_in.tween_method(

@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/world_a1/ciudad_central_a1.gd" id="1_controller"]
+[ext_resource type="Script" path="res://src/world_a1/hd2d_environment.gd" id="2_hd2d_env"]
+[ext_resource type="Script" path="res://src/world_a1/ciudad_central_builder.gd" id="3_builder"]
+[ext_resource type="PackedScene" path="res://src/player_3d/player_25d.tscn" id="4_player25d"]
+
+[node name="CiudadCentralA1" type="Node3D"]
+script = ExtResource("1_controller")
+
+[node name="HD2DEnvironment" type="Node3D" parent="." groups=["hd2d_environment"]]
+script = ExtResource("2_hd2d_env")
+preset = 1
+enable_dust_motes = true
+sun_shadow_max_distance = 175.0
+follow_target_path = NodePath("../PlayerRoot/Player25D")
+
+[node name="CiudadCentralBuilder" type="Node3D" parent="."]
+script = ExtResource("3_builder")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="from_overworld_south" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 92)
+
+[node name="from_overworld_north" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -92)
+
+[node name="from_overworld_east" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 92, 0, 0)
+
+[node name="from_overworld_west" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -92, 0, 0)
+
+[node name="tp_central" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
+
+[node name="PlayerRoot" type="Node3D" parent="."]
+
+[node name="Player25D" parent="PlayerRoot" instance=ExtResource("4_player25d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 92)
+default_surface = "stone"
+
+[node name="NPCs" type="Node3D" parent="."]

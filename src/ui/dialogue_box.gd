@@ -110,7 +110,8 @@ func _process(delta: float) -> void:
 		body_frame.position.x = 0.0
 
 	if _is_typing:
-		var rate: float = CHARS_PER_SEC * (1.35 if _is_shout else 1.0)
+		var speed_mult: float = 1.9 if DialogueManager.text_speed == "fast" else 1.0
+		var rate: float = CHARS_PER_SEC * speed_mult * (1.35 if _is_shout else 1.0)
 		_visible_chars += rate * delta
 		var current_int: int = mini(int(_visible_chars), _full_text.length())
 		text_label.visible_characters = current_int

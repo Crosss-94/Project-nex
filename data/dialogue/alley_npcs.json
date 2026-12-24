@@ -3,40 +3,40 @@
     "speaker": "Chaval de la gorra",
     "voice": "npc",
     "lines": [
-      "Ey, tranqui chaval, aquí de chill bajo los soportales. Si vas a la tienda de videojuegos, tira recto hacia el este.",
-      "Hoy hace un día raro de narices... hace solazo pero el aire huele como a tormenta eléctrica.",
-      "Desde primera hora ya había peña mirando el escaparate de la plaza. Algo tocho sale hoy, ¿no?",
-      "Qué paz hay por este callejón comparado con la Avenida Olímpica, tío."
+      "Ey, tranqui, aquí de chill bajo los soportales. Si buscas la tienda de videojuegos, tira recto al fondo, que el neón se ve desde lejos.",
+      "Hoy el aire está rarísimo, tío... hace solazo pero huele a ozono y me ha dado calambre hasta el mechero.",
+      "Desde primera hora lleva pasando peña hacia la plaza de atrás. Ese juego que sacan hoy debe de ser la hostia, ¿no?",
+      "Qué paz se respira en este callejón comparado con el tráfico de la Avenida Olímpica."
     ]
   },
   "alley_smoker_denim": {
     "speaker": "Tío de la vaquera",
     "voice": "npc",
     "lines": [
-      "¿Qué pasa, bro? ¿Acabas de salir del Manuel de Falla? A mí todavía me dan escalofríos las mates.",
-      "La tienda del fondo lleva toda la semana con el cartel de neón a tope. Seguro que hoy lo petan.",
-      "Un par de caladas aquí en el cierre y a ver qué hacemos esta tarde... pásalo bien con el vicio.",
-      "Cuidado al pasar junto al contenedor y la moto, que este tramo del callejón siempre está apretado."
+      "¿Qué pasa, bro? ¿Recién salido del Manuel de Falla? A mí todavía me dan pesadillas las pizarras de mates.",
+      "La tienda del fondo de la plaza lleva toda la semana con el cartel de neón zumbando. Y el tío de la capucha que la lleva no sale nunca a la luz.",
+      "Un par de caladas aquí apoyado en el cierre y a ver qué sale esta tarde... dale caña al vicio cuando llegues a casa.",
+      "Pasa despacio entre el contenedor y la moto, que este tramo siempre se estrecha más de la cuenta."
     ]
   },
   "alley_smoker_bomber": {
     "speaker": "Chica de la bomber",
     "voice": "npc",
     "lines": [
-      "Buenas. Si buscas la plaza de la tienda de videojuegos, sigue todo recto al fondo a la derecha.",
-      "Antes me pasé a echar una partida rápida en la recreativa de fuera, ¡ese CRT sigue funcionando como nuevo!",
-      "Mola este grafiti nuevo del callejón, aunque el dueño del local casi le da un infarto cuando lo vio.",
-      "Date prisa si vas a por algún lanzamiento, que los viernes por la tarde vuelan las copias."
+      "Buenas. Si vas a la plaza de la tienda retro, sigue todo recto hacia el este y te topas de frente con el neón de VIDEOJUEGOS.",
+      "Antes me eché una partidilla en la recreativa de fuera. ¡Ese monitor CRT brilla que parece nuevo, aunque hoy chisporroteaba un poco raro!",
+      "Mola el grafiti del callejón, ¿eh? Aunque juro que esta mañana el dueño encapuchado se quedó mirándolo sin parpadear ni una vez.",
+      "Date vidilla si vas a por el lanzamiento de hoy, que los viernes las copias vuelan."
     ]
   },
   "alley_smoker_beanie": {
     "speaker": "Chico del gorro",
     "voice": "npc",
     "lines": [
-      "Qué pasa, máquina. Ya casi estás en la plaza, gira en cuanto salgas de estos soportales.",
-      "Aquí echando un cigarrito de la risa antes de comer. El sol da de lleno ahí en medio pero aquí se está de lujo.",
-      "Me han dicho que el juego que sale hoy es una locura... disfruta el finde, que te lo has ganado tras clase.",
-      "Oye, ¿no notas como un zumbido rarísimo viniendo de las antenas del bloque? Igual son cosas mías..."
+      "Qué pasa, máquina. Ya estás a dos pasos de la plaza: sal de los soportales y verás el letrero brillando al fondo.",
+      "Aquí echando un cigarrito de la risa antes de comer. A la sombra se está de lujo mientras no caiga la tormenta.",
+      "Me han soplado que la tienda esa tiene un juego llamado NEX que es una auténtica locura. Disfruta el finde, que tras clase te lo has ganado.",
+      "Oye, ¿no escuchas un zumbido fino viniendo de las antenas del bloque? Igual es paranoia mía, pero hoy todo suena eléctrico..."
     ]
   }
 }

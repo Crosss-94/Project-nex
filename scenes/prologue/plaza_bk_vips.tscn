@@ -115,7 +115,7 @@ position = Vector2(960, 956)
 metadata/facing = "up"
 
 [node name="from_mercadona" type="Marker2D" parent="SpawnPoints"]
-position = Vector2(1010, 654)
+position = Vector2(1118, 668)
 metadata/facing = "down"
 
 [node name="YSort" type="Node2D" parent="."]

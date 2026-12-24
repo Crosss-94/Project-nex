@@ -1,6 +1,6 @@
 # NEX — Nano Banana 3 Asset Pipeline & Canonical HD Pixel Grid Reference
 
-> **Estado actual:** TODOS los *assets* solicitados han sido generados/rediseñados directamente con **Nano Banana 3**, normalizados a la **cuadrícula HD de `5.Edificio exterior.jpg` (`2×2` px por texel en exteriores)** y verificados con **0 agujeros transparentes** y **0 errores** en Godot 4.7.2. No queda ningún PNG pendiente de sustitución manual.
+> **Estado actual:** TODOS los *assets* solicitados (prólogo de Móstoles **y** Gran Actualización de **Isla A1 2.5D HD-2D**) han sido generados/rediseñados directamente con **Nano Banana 3**, normalizados a sus cuadrículas canónicas (`2×2` px en exteriores 2D y **`20,0 texels/m`** en 2.5D HD-2D) y verificados con **0 agujeros transparentes** en personajes/NPCs, `Lossless`, sin *mipmaps*, `detect_3d/compress_to=0` y **0 errores** en Godot 4.7.2. No queda ningún PNG pendiente de sustitución manual.
 
 ---
 
@@ -29,8 +29,20 @@ HOME=/tmp godot --headless --script res://tools/extract_route_foregrounds.gd
 # Extraer VFX Nano Banana 3 (rayo, chispas PC, caja física NEX) y 19 recortes Y-Sort de la tienda retro:
 HOME=/tmp godot --headless --script res://tools/extract_vfx_and_store.gd
 
-# Forzar Lossless + sin mipmaps en todos los .import pixel art:
+# Forzar Lossless + sin mipmaps + detect_3d/compress_to=0 en todos los .import pixel art (2D y 3D):
 python3 tools/normalize_pixel_grid.py --fix-imports
+
+# Extraer sprites chibi 16-bit de Isla A1 (Marcos y Héctor, 4x4 walk 48x64 + idle/ready/attack, 0 agujeros):
+HOME=/tmp godot --headless --script res://tools/extract_chibi_a1.gd
+
+# Extraer los 8 NPCs de Ciudad Central (64x64) y los 8 props/vegetación HD-2D (128x128) de Nano Banana 3:
+HOME=/tmp godot --headless --script res://tools/extract_a1_npcs_props.gd
+
+# Generar las 13 texturas pixel-art 3D sin costuras (64x64, WORLD_UV_SCALE = 0.3125 -> 20.0 texels/m):
+HOME=/tmp godot --headless --script res://tools/generate_a1_textures.gd
+
+# Extraer mapas de elevación, splatmap de biomas y máscara de ríos de Isla A1 (6,25 x 7,50 km):
+python3 tools/extract_a1_heightmap.py
 ```
 
 ---
@@ -58,3 +70,23 @@ python3 tools/normalize_pixel_grid.py --fix-imports
 | `assets/sprites/characters/hector/*.png` | `1280×640` (`10×4`) | `2×2` px | 2 `idle` + **8 frames reales de caminata** intactos (`pajamas` limpio, `dressed_no_shoes` con calcetines sombreados, `dressed_with_shoes`, `dressed_with_shoes_backpack` precompuesto en `z_index=0`). |
 | `assets/sprites/npcs/npc_01.png` .. `npc_08.png` | `128×160` | `2×2` px | 8 NPCs cotidianos sin agujeros, escalados coherentemente en cada tramo. |
 | `assets/sprites/npcs/alley_smoker_01.png` .. `alley_smoker_04.png` | `128×160` | `2×2` px | **4 NPCs urbanos fumando porros (Nano Banana 3)**: gorra negra hacia atrás, cazadora vaquera, bomber verde oliva con moño y sudadera burdeos con gorro; **0 agujeros transparentes**, partículas pixel-art de humo y brasa naranja pulsante sincronizadas en cada punta. |
+
+---
+
+## 3. Inventario de la Gran Actualización (Título, Mirador, `ObjectiveCard` e Isla A1 2.5D HD-2D)
+
+* **Estándar unificado 2.5D HD-2D:** `TEXELS_PER_METER = 20.0` (0 *mixels* entre terreno, edificios, props y personajes):
+  * Sprites `2×2` en `Sprite3D`/`AnimatedSprite3D`: `pixel_size = 0.025`, `TEXTURE_FILTER_NEAREST`, `BILLBOARD_FIXED_Y`, `ALPHA_CUT_DISCARD`, `shaded = true`.
+  * Texturas 3D sin costuras (`64×64`): `WORLD_UV_SCALE = 20.0 / 64.0 = 0.3125`, `filter_nearest`, `.import` con `compress/mode=0`, `mipmaps/generate=false`, `detect_3d/compress_to=0`.
+
+| Ruta en `res://` | Resolución | Cuadrícula / Escala | Descripción |
+| :--- | :--- | :--- | :--- |
+| `assets/environments/title_screen_a1_bg.png` | `1920×1080` | `2×2` px | **Nueva pantalla de título (Nano Banana 3)**: limpieza del arte panorámico de Marcos sobre acantilado observando Ciudad Central y el haz del Núcleo bajo el logotipo dorado `NEX`, sin botones/textos *baked-in*. |
+| `assets/environments/window_lookout_bg.png` | `1960×1470` | `2×2` px | **Mirador de ventana (`window_lookout.tscn`)**: vista de Móstoles desde el dormitorio (grúas torre, pista de fútbol, bloques y árboles) con margen extra para *parallax* `±10 px`. |
+| `assets/world_a1/isla_a1_map_ui.png` | `1200×1600` | `2×2` px | Mapa ilustrado de Isla A1 para el modal interactivo `[M]` y el minimapa HD-2D. |
+| `assets/world_a1/a1_{heightmap,biome_splatmap,rivers_mask}.png` | `512×614` | Lossless | Mapas de altura (`0–1650 m`), biomas (`process/fix_alpha_border=false` en `a1_biome_splatmap`) y cauces fluviales extraídos del mapa de elevación de Isla A1 (`6,25 × 7,50 km`). |
+| `assets/sprites/ui/objective_*.png` (6 assets) | Pixel art | `2×2` px | Marco 9-patch azul pizarra con esquinas cobrizas, gema cian, destello y casillas `□/☑` del nuevo `ObjectiveCard`. |
+| `assets/sprites/characters_a1/{marcos,hector}/*.png` (14 assets) | `192×256` (`4×4`×`48×64`), `48×64`, `64×64` | `2×2` px (`pixel_size=0.025`) | **Rework chibi 16-bit exclusivo de Isla A1**: ciclo de caminar 4 direcciones × 4 frames + `idle_*` + `ready` + `attack` (espada + arco cian para Marcos; bate de madera + arco cian para Héctor). **0 agujeros interiores.** |
+| `assets/sprites/npcs_a1/npc_a1_01..08.png` | `64×64` | `2×2` px (`pixel_size=0.025`) | **8 NPCs 2.5D de Ciudad Central y puertos (Nano Banana 3)**: guardia, herrero, mercader, alquimista, recepcionista del gremio, posadero, pescador/aldeano y acólito de Nuclearis. **0 agujeros interiores.** |
+| `assets/sprites/props_a1/prop_*.png` (8 assets) | `128×128` | `2×2` px (`pixel_size=0.025`) | **8 props y vegetación HD-2D (Nano Banana 3)**: pino, árbol rosa en flor, farola, obelisco de teletransporte, puesto de mercado, fuente de piedra, rocas/flores y velero costero. |
+| `assets/textures_a1/*.png` (13 tiles) | `64×64` | `1×1` lógico (`WORLD_UV_SCALE=0.3125`) | 13 texturas *pixel art* sin costuras: hierba, pradera alta, camino de tierra, arena costera, roca de acantilado, roca montañosa, pico alpino, adoquines de Ciudad Central, muralla, fachadas cálidas, tejado terracota, tablones de muelle y piedra rúnica del Núcleo. |
