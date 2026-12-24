@@ -1,0 +1,419 @@
+# MASTER CONTEXT & BIBLIA TÉCNICA COMPLETA — "NEX" (GODOT 4)
+
+Actúa como **director técnico, arquitecto sénior de Godot 4 (GDScript), artista técnico de *shaders*, especialista en *pixel art* 2D y diseñador narrativo de RPGs**. Este documento contiene **todo el contexto conocido** del proyecto **`NEX`** para que entiendas al 100 % el juego, su historia, su estética, su arquitectura, el estado de desarrollo, las reglas que no puedes romper y los errores que no debes repetir.
+
+---
+
+## 0. REGLAS INNEGOCIABLES PARA TRABAJAR EN ESTE PROYECTO
+
+1. **Inspecciona siempre el repositorio antes de editar:** El proyecto vive en un repo local de **Godot 4 estándar** (`project.godot`, `src/`, `scenes/`, `shaders/`, `assets/`, `data/`, `tools/`, `verify_project.gd`). Varios bloques descritos abajo ya están implementados y otros pueden estar pendientes o en revisión según la última ejecución; **verifica el estado real en disco antes de asumir nada**.
+2. **Prohibiciones estrictas:**
+   - **NO** uses C# / .NET / Mono (solo **GDScript tipado**).
+   - **NO** modifiques ni borres `docs/lore/` (donde puede vivir documentación enlazada desde Obsidian).
+   - **NO** ejecutes `git push`.
+   - **NO** toques ni reescribas las **animaciones de caminar** ya aprobadas de `Marcos` y `Héctor` salvo orden explícita del usuario.
+   - **NO** reintroduzcas sistemas descartados (ver Sección 9).
+   - **NO** inventes canon sobre sistemas aún no diseñados (combate, estadísticas, árboles de habilidades, interior de las islas `A1–A5`, identidad secreta del `Señor Misterioso`, etc.); consúltalo o déjalo modular.
+3. **Idioma:**
+   - Toda la **UI, diálogos, carteles, pistas de objetivo y textos visibles** en **español de España natural (`es-ES`)**.
+   - Todo el **código, nombres de archivos, carpetas, escenas, clases y variables** en **inglés (`snake_case` / `PascalCase`)**.
+4. **Proyecto personal:** No hay restricciones comerciales ni de copyright para referencias reales o icónicas dentro del juego (`ORONA`, `Nintendo Switch`, `Nike Dunk`, estilo `Adidas`, `Dragon Ball` kanji `悟`, `Jujutsu Kaisen`, `Poké Balls`, `Funko`, `Burger King`, `VIPS`, `Mercadona`, `CaixaBank`, `Discord`).
+5. **Política de generación de imágenes (`Nano Banana 3`):**
+   - Si dispones de acceso directo a **Nano Banana 3**: úsalo para fondos, retratos, *props* estáticos y ediciones concretas de escenario, y normaliza cada PNG con el *pipeline* del repo (`tools/normalize_pixel_grid.py`).
+   - Si **NO** tienes acceso directo a Nano Banana 3 desde tu entorno: **no finjas haberlo usado ni rellenes con rectángulos o primitivas planas.** Documenta los prompts exactos, dimensiones, cuadrícula de píxeles, paleta de referencia y rutas destino en `docs/nano_banana_prompts.md` (fuera de `docs/lore/`), dejando escenas, scripts, colisiones y animaciones ya enlazados a esas rutas.
+
+---
+
+## 1. FICHA GENERAL DEL VIDEOJUEGO
+
+* **Título:** **`NEX`**
+  * En la **pantalla de título**: mostrar **únicamente `NEX`** (sin subtítulos).
+  * En la **portada/banner del juego dentro del juego** (el que compra el protagonista): **`NEX — UN MUNDO SOSTENIDO POR EL NÚCLEO`** (pie de póster: *`ARTE DE CONCEPTO • UN VIDEOJUEGO DE AVENTURA Y MAGIA`*).
+* **Género:** **RPG / JRPG 2D *pixel art* de aventura e *isekai***.
+* **Inspiraciones visuales y de juego:**
+  * Claridad, expresividad y carisma de **Pokémon** (estética refinada tipo DS / HD-2D).
+  * Atmósfera, iluminación y contraste cromático de **Radiant Historia**.
+* **Motor actual:** **Godot 4 estándar** (verificado recientemente en **Godot 4.7**, renderer **Vulkan Forward+**).
+* **Contexto de repositorio:** GitHub privado/personal `Project-nex`, carpeta local de trabajo habitual `~/Projects/Code/Rpg` (con `.gitignore` excluyendo `.godot/`, cachés y `docs/lore`).
+* **Exploración multiplataforma futura (solo referencia):** En conversaciones iniciales se exploró la posibilidad lejana de portar `NEX` a **Nintendo 3DS** (valorando *homebrew*, falta de trofeos globales en la consola y motores ligeros como Lua/LÖVE, C++/Raylib o TypeScript/Phaser 3). **El desarrollo activo es en Godot 4 a 1080p**; basta con mantener los datos y la lógica bien desacoplados del render (`JSON`/`Resource`).
+
+---
+
+## 2. HISTORIA, LORE Y MUNDO DE FANTASÍA (`NEX`)
+
+### 2.1. Premisa y arranque (Mundo real → *Isekai*)
+* El protagonista (**`Marcos`** o **`Héctor`**, estudiante residente en un barrio modelado a partir de **Móstoles, Madrid**) se despierta tarde el día de lanzamiento de su videojuego favorito: **`NEX`**.
+* Pasa por su rutina matinal (vestirse, zapatillas, mochila, bajar en el ascensor `ORONA`, salir de la urbanización), camina por el barrio hasta el instituto, asiste a una clase aburrida, y al sonar el timbre se desvía por un callejón junto a `CaixaBank` hasta una **tienda retro de videojuegos** regentada por el **`Señor Misterioso`**, donde compra la copia de **`NEX`** con sus últimos **30 €**.
+* Regresa a casa, inserta el juego en su **PC** *(en borradores iniciales se planteó usar una consola, pero se cambió a **PC** porque encaja con el *setup* de la habitación y permite mayor ambición visual)*.
+* Justo cuando carga el banner de inicio de **`NEX`**, **un rayo cae sobre la antena/tejado del edificio**, provoca una sobrecarga eléctrica brutal en el ordenador y **absorbe físicamente al protagonista dentro del videojuego**, transportándolo a un mundo medieval mágico.
+
+### 2.2. Geografía del mundo de fantasía (post-absorción)
+* **Área habitable:** Un **cuadrado de 25 × 25 km**, estabilizado frente al caos exterior por un **Núcleo Radiomanático** flotante en el centro.
+* **Isla central (`Isla A1`):** Con **forma de zorro blanco acurrucado**; alberga el **Núcleo Radiomanático** y funciona como zona inicial (**niveles 0–10**).
+* **Islas de progresión (`A1 → A5`):**
+  * Progresión geográfica de nivel **1 a 50** avanzando de **`A1` → `A2` → `A3` → `A4` → `A5`**.
+  * **`Isla A5` (nivel 50):** Destino final, residencia del **mago arcano** causante del descontrol del maná.
+* **Cuatro Torres / Anclas de maná:**
+  * Estructuras estratégicas que sostienen el perímetro cuadrado habitable frente al **maná inestable exterior**.
+  * Hay misiones para reparar o defender estas cuatro anclas.
+  * *Nota sobre pequeña discrepancia entre notas antiguas:* Un primer resumen listó los sectores como **`S1, A2, S3, S4`**, mientras que el lore posterior los refiere como sectores secundarios **`S1, S2, S3, S4`**. **Verificar contra `docs/lore/`** antes de fijar sus nombres definitivos en el código.
+* **Exterior del perímetro:** Zona de **maná inestable** plagada de **`Maníacos`** (criaturas/monstruos corruptos nacidos de ese maná).
+
+### 2.3. Facciones y razas
+* **Facciones enfrentadas:**
+  * **`Nuclearis`:** Religión/facción protectora del Núcleo.
+  * **`Nocleo`:** Culto antagonista que busca el caos / desestabilizar el Núcleo.
+* **Razas confirmadas:**
+  * **Humanos**
+  * **Elfos**
+  * **Enanos**
+  * **Demonios** (**casi extintos**)
+  * **Hombres Bestia**
+  * **Arcanos**
+  * **Maníacos** (surgidos del maná inestable)
+  * **Monstruos** (fauna hostil del mundo de fantasía)
+
+### 2.4. Objetivo principal del juego completo
+* Subir del **nivel 1 al nivel 50** avanzando de **`Isla A1`** a **`Isla A5`**, mantener/reparar/defender las **cuatro anclas de maná**, navegar el conflicto **`Nuclearis` vs. `Nocleo`** y **derrotar al mago arcano en `Isla A5`** para restaurar el equilibrio del maná.
+
+### 2.5. Alcance actual de desarrollo
+* **Implementado / en construcción activa:** **Todo el prólogo del mundo real**, desde la pantalla de título hasta que el protagonista es absorbido dentro de su PC y aparece la pantalla **`"Fin de esta parte — Continuará"`**.
+* **Pendiente (NO diseñado todavía):** Toda la parte jugable dentro de las islas de fantasía (`A1–A5` y `S1–S4`), sistema de combate, estadísticas, habilidades, magias, equipamiento, inventario general, misiones, guardado/carga y banda sonora.
+
+---
+
+## 3. PERSONAJES, ESTADOS DE VESTIMENTA Y NPCs
+
+### 3.1. Selección de protagonista (NO existe personalización)
+El antiguo sistema de personalización (género, piel, pelo, ojos, ropa y zapatillas Nike Dunk tintables) fue **eliminado por completo**. Actualmente se elige entre **2 personajes predefinidos** configurados en **`data/characters/characters.json`**:
+
+| Atributo | **`Marcos`** | **`Héctor`** |
+| :--- | :--- | :--- |
+| Rol en ficha | `MAIN CHARACTER / PROTAGONISTA` | `AMIGO / SECUNDARIO` |
+| Curso (`{course}`) | **`2.º de Bachillerato`** | **`2.º de la ESO`** |
+| Aspecto de calle | Pelo negro corto despuntado, ojos oscuros, chaqueta negra abierta sobre camiseta blanca, pantalón cargo negro, zapatillas negras/oscuras con *swoosh* y suela blanca (estilo Nike Dunk) | Pelo castaño claro rizado/ondulado, sonrisa, cadenita plateada fina, camiseta negra deportiva con 3 franjas azul claro en hombros y logo pequeño azul claro (estilo Adidas), pantalón negro recto, zapatillas negras con 3 rayas blancas |
+| Aspecto en pijama | Pijama de rayas azules | Pijama propio (distinto a la ropa de calle) |
+| Habitación inicial | `bedroom_marcos.tscn` | `bedroom_hector.tscn` |
+| Puerta en `hallway.tscn` | Puerta izquierda **cercana** (manilla plateada): **ABIERTA** | Puerta izquierda **al fondo** (pasado el radiador): **ABIERTA** |
+| Puerta del otro personaje | Puerta de Héctor: **CERRADA** (`"La puerta de Héctor está cerrada."`) | Puerta de Marcos: **CERRADA** (dispara **Easter Egg** de 3 llamadas) |
+
+* **Paridad narrativa total:** Quitando nombre/sprite, la variable **`{course}`**, habitación inicial, estado abierto/cerrado de las puertas del pasillo, leve ajuste en el monólogo de clase y el *easter egg* de Marcos, **el resto de la historia es exactamente idéntico** elijas a Marcos o a Héctor.
+* **Regla crítica de `{course}`:** Cuando el jugador es **`Héctor`**, **todos** los textos (diálogos, pistas, monólogo, NPCs) deben decir **`2.º de la ESO`** — jamás `"2.º de Bachillerato"`.
+
+### 3.2. Estados de vestimenta (mutuamente excluyentes)
+```gdscript
+enum OutfitState { PAJAMAS, DRESSED_NO_SHOES, DRESSED_WITH_SHOES }
+```
+* `has_backpack: bool = false` (mochila equipada, integrada dentro del `YSort` del personaje en las 4 direcciones).
+* **Reglas estrictas:**
+  1. En `PAJAMAS`, **solo** se dibuja el pijama (cero capas de chaqueta/camiseta/pantalón de calle superpuestas o clipeando).
+  2. En `PAJAMAS` y `DRESSED_NO_SHOES`, los pies deben mostrarse con un modelo de **calcetines *pixel art* sombreados y con volumen** (blanco roto `#D8D8D8`, sombras `#A0A0A0` / `#808080`, talón/empeine/ribete definidos) — **nunca** bloques blancos planos.
+  3. En `DRESSED_WITH_SHOES`, lleva su calzado exacto según su lámina.
+  4. Misma rejilla de píxeles, altura y punto de apoyo de los pies (`pivot` en centro inferior) entre todos los estados.
+
+### 3.3. Easter Egg de la puerta de Marcos (jugando como `Héctor`)
+Gestionado con `GameState.marcos_door_knocks: int = 0` (se resetea al reiniciar partida) al interactuar con la puerta cerrada de Marcos en `hallway.tscn`:
+1. **Llamada 1:** Golpe + vibración de puerta + bocadillo de grito (`shout` — marco en picos urgente, hablante `Marcos`):
+   > `"¡Sal, no me molestes que estoy en llamada en el Discord!"`
+2. **Llamada 2:** Golpes más fuertes + vibración + micro-*screen shake* + `shout` tenso:
+   > `"¡¿Otra vez?! ¡Te he dicho que estoy en llamada en el Discord! ¡Último aviso!"`
+3. **Llamada 3+ (Mini-cutscene → Game Over):**
+   * Bloqueo de input, Héctor orientándose hacia la puerta, pausa tensa + golpes/pasos al otro lado.
+   * Bocadillo de grito furioso (picos rojos/oscuros, vibración fuerte):
+     > `"¡¡QUE TE HE DICHO QUE ESTOY EN LLAMADA EN EL DISCORD, PESADO!!"`
+   * **Disparo a través de la puerta:** sonido procedural contundente + destello (`PointLight2D`) + agujero de bala/astillas/humo + *hitstop* (~0,08 s) + *screen shake* + flash rojo breve.
+   * Héctor cae abatido al suelo, zoom dramático y viñeta oscura → pantalla **`FIN DEL JUEGO`** (*`"No molestes a Marcos cuando está en llamada en el Discord."`*) con botón **`Reiniciar`** (reinicio limpio de todo `GameState`).
+
+### 3.4. Otros personajes y NPCs del prólogo
+* **`Ente Espectral`:** Ser flotante luminoso (`spectral_entity.gdshader`) que aparece tras el título **`NEX`** para presentar la selección entre `Marcos` y `Héctor` y despedir al elegido antes de sonar el despertador.
+* **NPCs estáticos de la ruta (`static_npc.gd/.tscn`, `data/dialogue/route_npcs.json`):** 6–10 NPCs distribuidos sin bloquear caminos (vecinos, estudiantes, señora mayor, transeúnte, profesor, etc.) con líneas cotidianas variadas en español de España, `{course}` dinámico y selección aleatoria **sin repetir dos veces seguidas** la misma frase en el mismo NPC.
+* **`Profesor` (en `classroom.tscn`):** Profesor barbudo con chaqueta de cuero negra señalando con rotulador azul la pizarra de **`INTEGRACIÓN POR PARTES`**.
+* **NPCs del callejón (`data/dialogue/alley_npcs.json`):** 3–4 personajes urbanos **fumando porros** en `alley_corridor.tscn`, con humo en `GPUParticles2D`, brasa naranja pulsante (`PointLight2D`) y diálogos cortos/naturales de barrio (sin tono moralizante).
+* **`Señor Misterioso` (`game_store_interior.tscn`):** Encapuchado de túnica oscura, barba gris y ojos blancos brillantes situado **estrictamente detrás del mostrador**. Vende `NEX` por **30 €**.
+
+---
+
+## 4. RECORRIDO COMPLETO DEL PRÓLOGO (17 ETAPAS / ESCENAS)
+
+> **Nota de privacidad:** El mapa del prólogo está inspirado en calles y locales reales de **Móstoles (Madrid)** (`C. Granada`, `Av. Olímpica`, `Burger King`, `VIPS`, `Mercadona`, `CaixaBank`, puerta `5F`, ascensor `ORONA`). Si el proyecto se publica o comparte en abierto, valorar sustituir nombres reales de calle/puerta según prefiera el equipo.
+
+### Etapa 1 — Pantalla de Título (`scenes/title/title_screen.tscn`)
+* Fondo **1920×1080** de un **núcleo de energía** radiomanático (esfera/anillos ciano, blanco incandescente, azul-violeta, arcos eléctricos y cristales flotando sobre vacío oscuro), potenciado con `title_core.gdshader`, `GPUParticles2D` (chispas, motas orbitales, pulsos), `PointLight2D` respirando, bloom sutil y *parallax* suave con el ratón.
+* **Texto obligatorio:** **ÚNICAMENTE `NEX`**. **PROHIBIDO** poner subtítulos o texto secundario debajo (nada de `"Móstoles"`, `"El núcleo"`, etc.).
+* Cualquier tecla o clic → `arcane_transition.gdshader` → selección de personaje.
+
+### Etapa 2 — Selección de Personaje (`character_select.tscn` / `spectral_creation.tscn`)
+* `Ente Espectral` + 2 tarjetas grandes y nítidas a 1080p: **`Marcos`** y **`Héctor`** (retrato *pixel art* de busto recortado de sus láminas + vista previa animada *idle*/*walk*).
+* Confirmar (`clic` / `Enter` / `Space`) → despedida usando `{player_name}` → sonido de despertador → **`eyelid_wakeup.gdshader`** + micro-*screen shake* → habitación inicial.
+
+### Etapa 3A — Habitación de Marcos (`bedroom_marcos.tscn`)
+* Suelo de lamas horizontales de madera, paredes crema.
+* **Izquierda:** ventana doble de marco oscuro con haces matinales (`sunbeams.gdshader`) + póster anime colorido abajo izquierda.
+* **Arriba:** escritorio blanco con **doble monitor** (editor de código + ventana lateral), alfombrilla granate, teclado mecánico compacto, ratón, micro en brazo, deck/controladora, **Nintendo Switch (Joy-Con azul/rojo)**, **torre PC negra con 3 ventiladores RGB**, subwoofer bajo escritorio y silla *gaming* negra/azul; a la derecha, cómoda alta de madera con receptor plateado Hi-Fi, subwoofer negro y 3 altavoces negros (2 satélite + 1 central).
+* **Derecha:** **puerta abierta** al pasillo (arriba) y **armario corredero blanco** (abajo).
+* **Suelo:** dos mancuernas oscuras **`5kg`**.
+* **Abajo:** cama de madera horizontal, almohada oscura izquierda y edredón azul estampado con kanjis **`悟`** y emblemas rojo/amarillo.
+* **Prop añadido:** despertador digital animado (`alarm_clock.png`, `alarm_pulse.gdshader`, pitido en bucle) sobre el escritorio.
+* **Mañana:** despierta en `PAJAMAS`, salta de la cama, silencia alarma (opcional), interactúa con armario corredero → `DRESSED_NO_SHOES`, sale por arriba derecha (bloqueado en pijama).
+* **Retorno con `NEX`:** NO dispara despertar ni alarma; habilita **`[E] Insertar NEX en el PC`**.
+
+### Etapa 3B — Habitación de Héctor (`bedroom_hector.tscn`)
+* Suelo de madera, paredes crema.
+* **Izquierda:** **puerta con póster anime** (tipo Jujutsu Kaisen) en cara interior y manilla plateada (arriba) + **armario corredero blanco** (abajo). *(Nota sobre la mochila negra en el suelo de la referencia: borrarla con Nano Banana 3 o tratarla como decorativa `"Esa es otra mochila vieja, la del instituto la dejé en la entrada."` para no confundir con la mochila real de `entryway.tscn`).*
+* **Arriba:** mapamundi, escritorio de madera con estantería superior blanca (libros, cajas Funko, figuritas, Poké Balls), monitor, teclado, ratón, torre PC negra y silla *gaming* roja/negra.
+* **Derecha:** estantería alta blanca (libros, coche rojo, juguetes), cuadro pequeño, ventana y radiador blanco debajo.
+* **Suelo / abajo derecha:** peluche grande de **pingüino**, cama con edredón azul de rombos y almohada azul oscura.
+* **Prop añadido:** despertador digital en el escritorio. Mismo flujo de mañana y retorno con `NEX` que Marcos.
+
+### Etapa 4 — Pasillo de Casa (`hallway.tscn`)
+* Perspectiva de punto de fuga hacia un fondo oscuro superior, lamas verticales, radiador blanco + interruptores izquierda, puerta blanca hacia `entryway.tscn` en primer plano inferior.
+* **Puertas dinámicas:**
+  * Jugando como **`Marcos`**: puerta izquierda cercana **abierta** (se ve el edredón azul `悟`) → `bedroom_marcos.tscn`; puerta izquierda lejana (pasado el radiador) **cerrada**.
+  * Jugando como **`Héctor`**: puerta izquierda cercana **cerrada** (Easter Egg de Discord); puerta izquierda lejana **abierta** (se ve su edredón azul) → `bedroom_hector.tscn`.
+* **Puerta derecha (frente a cuarto de Marcos, manilla dorada):** Se llama **`Baño`** en **todos** los archivos, prompts y diálogos (NUNCA "habitación").
+* **Escala ESTÁTICA y realista:** Usar `@export var hallway_player_scale: float` fijo en todo el pasillo (**no** encoger hacia la puerta de entrada). Altura objetivo del personaje: **~78 %–86 % de la altura de la hoja de la puerta** (cabeza claramente muy por encima de la manilla).
+
+### Etapa 5 — Entrada de Casa (`entryway.tscn`)
+* Fondo: paredes crema, madera horizontal; fondo superior con puerta cerrada + gran armario corredero blanco; **izquierda:** puerta del **`Estudio`** + radiador + interruptor; **abajo izquierda:** rascador de gato gris + **3 pares de zapatillas** (grises/blancas, negras, azul marino/blancas); **abajo centro:** doble puerta blanca acristalada (regreso a `hallway.tscn`); **abajo derecha:** consola baja blanca (flores, llaves, bandeja con foto y figurita amarilla) + puerta de la **`Cocina`**; **derecha:** **puerta principal blindada (`5F`, mirilla digital oscura, tirador dorado)**, zapatillas oscuras de casa y paragüero blanco (paraguas rojo y azul).
+* **Nombres obligatorios:** Izquierda = **`Estudio`**; Abajo derecha = **`Cocina`**.
+* **Prop añadido:** mochila escolar **`backpack.png`** claramente visible para recoger (`has_backpack = true`).
+* **Interacciones:** zapatillas (`DRESSED_WITH_SHOES`), mochila (`has_backpack = true`), puerta principal (requiere `is_dressed && has_shoes && has_backpack`).
+* **Animación obligatoria de puerta principal (`FrontDoor`):** nodo separado con `StaticBody2D`. **Bisagras en el borde vertical lejano** (no arriba); **DEBE girar horizontalmente en perspectiva** (`Polygon2D` en escorzo o frames), **JAMÁS** con `scale.y` / efecto persiana. Tanto la hoja como la luz fría blanca del rellano `5F` deben quedar **recortadas dentro del marco** (cero *clipping* fuera del borde derecho de pantalla).
+* **Retorno con `NEX` (`returning_home_with_nex == true`):** aparece dentro de `5F` mirando a la izquierda (`DRESSED_WITH_SHOES`, `has_backpack = true`, `alarm_silenced = true`), diálogo automático único: `"Por fin en casa. Tengo unas ganas increíbles de jugar a NEX."`; bloquea volver a salir a la calle (`"Ya estoy en casa, ¡no voy a volver a salir sin probar NEX!"`).
+
+### Etapa 6 — Pasillo del Edificio (`building_corridor.tscn`)
+* Vista frontal **2.5D**: suelo de terrazo gris moteado, paredes blancas, tiras LED cálidas indirectas en el techo, **ascensor `ORONA`** metálico en el centro con marcador **`▲ 5`**, extintor rojo en vitrina (izquierda), botonera y papelera metálica (derecha), puertas **`5A`, `5B`, `5C`** (izq.) y **`5D`, `5E`, `5F`** (der.) con felpudos marrones. **`5F`** comparte la **mirilla digital oscura** de `entryway.tscn`.
+* **Renderizado blindado anti-*clipping* del ascensor (fuera de `Y-Sort`, `z_as_relative = false`):**
+  * `z_index = 10`: `ElevatorInterior`
+  * `z_index = 11`: `ElevatorClipMask` (`clip_children = CanvasItem.CLIP_CHILDREN_ONLY`) → reparentar jugador y `contact_shadow` al cruzar el umbral.
+  * `z_index = 20`: `LeftDoor` y `RightDoor` (paneles 100 % opacos `alpha = 255`, 2–4 px de solape central).
+  * `z_index = 25`: marco exterior, pared frontal y panel **`▲ 5 → 4 → 3 → 2 → 1 → 0`**.
+  * Respaldo: `player.visible = false` (+ sombra oculta) durante el descenso tras cerrar. Restaurar `scale = Vector2.ONE` y reparenting normal antes de salir a `building_exterior.tscn`.
+
+### Etapa 7 — Exterior de la Urbanización (`building_exterior.tscn`)
+* **ESTA ES LA IMAGEN MODELO (`5.Edificio exterior.jpg`)** que define el estándar de **calidad, contorno, paleta, perspectiva 3/4 top-down y cuadrícula de píxeles** de todos los mapas exteriores.
+* Elementos: edificio blanco con terrazas acristaladas y placas solares + portal cubierto (izquierda), plaza con escaleras/setos/farolas, rampa de garaje subterráneo vallada, garita de vigilancia blanca, dos piscinas azules valladas, zona de calistenia (barras naranjas), parque infantil, pista de fútbol verde vallada con 4 focos, mesa de picnic, valla perimetral con **puerta peatonal** (acceso rojo pavimentado + señal de paso de peatones) y portón de vehículos, acera arbolada, paso de cebra y calle con coches (negro, blanco, rojo).
+* **Puerta peatonal (`PedestrianGate`):** separada del fondo, `StaticBody2D` bloqueando cerrada; **`[E]`** suena portero/pestillo + chirrido metálico, gira las hojas visualmente sobre sus bisagras laterales y **desactiva la colisión solo al terminar de abrirse**.
+* **Colisiones exhaustivas (verificables con `F3`):** todos los setos/arbustos, edificio, muros, hueco/petos de la rampa del garaje, garita, farolas, maceteros, picnic, parque, calistenia, vallados de piscina y pista, focos, árboles, coches y límites de mapa.
+* **Modo *cutscene* del rayo (`cutscene_lightning = true`):** encuadra la azotea/placas solares sin jugador ni HUD para la secuencia final (ver Etapa 16).
+
+### Etapa 8 — Parque / Descampado hasta `C. Granada`
+* Cruza el parque/descampado por el camino de ladrillo rojo hacia el paso de cebra de **`C. Granada`** junto al edificio residencial/piscina.
+* Debe igualar exactamente la nitidez, textura de hierba/árboles, escala y cuadrícula de **`5.Edificio exterior.jpg`** (**coches ~2–2,5× el ancho de hombros del personaje; aceras ~2–2,5× el ancho del personaje**).
+* Contiene NPCs aleatorios y props (`farolas`, `papeleras`, `árboles`, `coches`) en `YSortRoot` con colisión en sus bases.
+
+### Etapa 9 — Plaza entre `Burger King` y `VIPS` (`plaza_bk_vips.tscn`)
+* **Geografía real verificada con imagen satelital:**
+  1. Vienes desde el descampado y cruzas el **paso de cebra de `C. Granada`**.
+  2. Entras en la plaza/calle que pasa **entre `Burger King`** (izquierda en vista de calle; sur en vista aérea, edificio con logo y bloque residencial `"LAS CAMELIAS"` detrás) **y `VIPS`** (derecha en vista de calle; su **puerta principal, terraza y rótulo rojo miran directamente hacia Burger King**).
+  3. **NO** hay un `Mercadona` pegado a la derecha del `VIPS`.
+* **Perspectiva cónica y escala dinámica:**
+  * `@export var scale_at_bottom: float = 1.0`
+  * `@export var scale_at_top: float = 0.4`
+  * `@export var top_y_limit` / `bottom_y_limit` con barrera `StaticBody2D` sólida para que **el personaje jamás suba hacia los tejados ni al cielo**.
+* Al fondo (zona de transición entre puerta de VIPS y curva de Burger King) → `mercadona_street.tscn`.
+
+### Etapa 10 — Acera del `Mercadona` (`mercadona_street.tscn`)
+* Gira por **`Av. Olímpica`**: el jugador **aparece por la derecha** y camina hacia la **izquierda (oeste)** frente al **`MERCADONA`** (fachada a la derecha/norte del sentido de la marcha, rótulo verde, cristaleras con carteles amarillos y cierre metálico a la derecha).
+* **Oclusión *foreground* real:** Los **3 coches aparcados en primer plano** (gris izquierda, rojo centro, blanco derecha) están más cerca de la cámara; son nodos independientes (`YSort`/capa superior + colisión sólida en plazas) para que el jugador **camine estrictamente DETRÁS de ellos** sin flotar por encima.
+* Salida izquierda: tras pasar el `Mercadona`, gira hacia la izquierda/abajo (en mapa aéreo) en dirección a **`CaixaBank`** y al instituto.
+
+### Etapa 11 — Calle de `CaixaBank` (Desvío al Callejón)
+* Esquina de **`CaixaBank`** (izquierda), **escalera y rampa de cemento** subiendo entre `CaixaBank` y el **muro de ladrillo cubierto de hiedra verde** (derecha, con caja eléctrica gris y señal de tráfico).
+* **Control por `class_finished`:**
+  * Si `class_finished == false`: bloquea las escaleras con bocadillo (`"Antes tengo que entrar al instituto, si no me quedo fuera de clase. Luego me paso por el callejón."`).
+  * Si `class_finished == true`: transición a `alley_corridor.tscn`.
+
+### Etapa 12 — Instituto y Clase (`school_exterior.tscn` → `classroom.tscn`)
+* Entrar al instituto (`class_finished == false`) → *fade* + **`eyelid_wakeup.gdshader`** → **`classroom.tscn`** (POV sentado en pupitre trasero/central con cuaderno abierto, boli y estuche; ventanas luminosas a la izquierda con `sunbeams.gdshader` y motas; pizarra **`INTEGRACIÓN POR PARTES`**: $\int u\,dv = u\cdot v - \int v\,du$, $\int x\cdot e^x\,dx = x\cdot e^x - e^x + C$; profesor barbudo en chaqueta de cuero; pizarra digital derecha; compañeros).
+* Monólogo interno corto (3–4 bocadillos, adaptado si es **`Marcos`** o **`Héctor`**) sobre aburrimiento y ganas de pillar hoy su juego favorito → **sonido procedural de timbre (~1,5 s)** → `GameState.class_finished = true` → salida automática al exterior del instituto.
+* **Post-clase:** `school_exterior.tscn` cambia automáticamente a **`school_exterior_closed_bg.png`** (editado con Nano Banana 3: **puerta completamente cerrada** + `StaticBody2D` sólido). Comentario al interactuar: `"La puerta del instituto ya está cerrada. ¡Ahora directo a por el juego!"`.
+
+### Etapa 13 — Pasillo del Callejón (`alley_corridor.tscn`)
+* Edificios de ladrillo con soportales a ambos lados, puerta verde acristalada, cierre metálico blanco, grafiti en ladrillo, **contenedor verde** y **moto/scooter gris** (ambos en `YSortRoot` con colisión en base).
+* Entrada por **oeste (izq.)** desde escaleras de `CaixaBank`; avance hacia **este (der.)** → `alley_game_store_plaza.tscn`.
+* **3–4 NPCs fumando porros** (Nano Banana 3, cuadrícula unificada, humo `GPUParticles2D`, brasa naranja `PointLight2D`, `data/dialogue/alley_npcs.json`).
+
+### Etapa 14 — Plaza del Callejón — Tienda Retro (`alley_game_store_plaza.tscn`)
+* **Versión actualizada:** Patio en U de ladrillo y tierra batida, máquina arcade izquierda, rótulo neón **`VIDEOJUEGOS`** + rayo sobre **fachada retro de madera** (puerta con rombo, felpudo `ENTRADA`, escaparate iluminado y cartel de esfera/estrella azul a la derecha; sustituye a la versión anterior con puerta morada abierta).
+* **Misma lógica que `plaza_bk_vips.tscn`:** `depth_scale` (`scale_at_bottom` / `scale_at_top`), **`top_y_limit` estricto** impidiendo subir a la fachada o al cielo, colisión en paredes en U y máquina arcade.
+* Entrar por la puerta (sonido de puerta de madera + campanilla) → `game_store_interior.tscn`.
+
+### Etapa 15 — Interior de la Tienda Retro (`game_store_interior.tscn`)
+* Techo de vigas de madera, 3 lámparas verdes colgantes + telarañas; **pared izquierda:** 3 pósters retro, **3 arcades** (azul, amarilla, morada), mesita con TV CRT + consolas; **fondo:** baldas con consolas/cajas/máscaras/reliquias, 2 estanterías anchas, **expositor vertical amarillo/naranja `NUEVO HOY / LANZAMIENTO`** con cajas azules brillantes de `NEX`, caja eléctrica y **póster grande de `NEX`** sobre el mostrador; **centro:** **3 góndolas/estanterías alargadas (*aisles*)**; **derecha:** mostrador curvo con vitrina, caja registradora antigua, bloc, PC CRT beige + ratón y **`Señor Misterioso`** detrás del mostrador; **extremo derecho:** puerta de madera con campanilla + felpudo `ENTRADA / BIENVENIDO`.
+* **`YSortRoot` estricto:** Las 3 estanterías, el mostrador (dejando al `Señor Misterioso` detrás del cristal), el expositor amarillo, las 3 arcades y la TV CRT llevan su `y_sort_origin` en la base del suelo + `StaticBody2D` compacto.
+* **Flujo exacto:**
+  1. Bienvenida automática: **`Señor Misterioso`**: `"Buenos días, bienvenido a la tienda retro."` → Protagonista: `"Buenos días."` → pensamiento: `"Tengo que encontrar NEX... Es mi juego favorito y por fin sale hoy."`
+  2. Wallet en UI: **`30 €`** (los únicos euros que lleva el protagonista).
+  3. Recoger **`NEX`** en el expositor amarillo **`NUEVO HOY / LANZAMIENTO`** (`has_nex_game = true`).
+  4. Pagar en caja al `Señor Misterioso` → **`money_eur = 0`**, **`nex_paid = true`**, sonido de caja registradora (*cha-ching!*), advertencia críptica.
+  5. Salir por la puerta (bloqueada sin cogerlo y sin pagarlo) → `returning_home_with_nex = true` → transición directa a **`entryway.tscn`** dentro de `5F`.
+
+### Etapa 16 — Clímax Final: Banner `NEX` → Rayo → Chispas → Absorción
+1. Caminar desde `entryway.tscn` → `hallway.tscn` → habitación propia (`bedroom_marcos.tscn` o `bedroom_hector.tscn`).
+2. Interactuar con el PC → oculta HUD, bloquea input, orienta al personaje mirando al monitor (`up`), sonido de lector/arranque PC.
+3. Muestra el **banner de `NEX`** (portada *`"UN MUNDO SOSTENIDO POR EL NÚCLEO"`*) en la(s) pantalla(s) del PC con `PointLight2D` cian, breve zoom/acercamiento y frase de emoción.
+4. Corte rápido a **`building_exterior.tscn`** (`cutscene_lightning = true`): cielo oscuro tormenta → **rayo cian-blanco ultra rápido (~0,12 s / 2–3 frames)** cae sobre el tejado/azotea → trueno, flash, chispas, `PointLight2D` fuerte y *screen shake* (~1,4–1,8 s).
+5. Regreso a la habitación (parpadeo eléctrico): salto/recoil del personaje + icono **`¡!`** + grito (`"¡¿Qué ha sido ese ruido?! ¡¡Oye, el PC!!"`).
+6. **Sobrecarga del PC:** chispas/arcos eléctricos sobre monitor y torre + zumbido creciente + *screen shake* + **vórtice ciano-blanco-violeta** (`pc_vortex.gdshader`) abriéndose en la pantalla.
+7. **Absorción completa** (mediante clon visual para no corromper el `Player` al reiniciar): elevación, sombra reduciéndose, estiramiento en espiral/borde luminoso hacia el centro del monitor hasta desaparecer (**0 px fuera**) → flash expansivo (`arcane_transition.gdshader`) → fundido a negro: **`NEX` / `"Fin de esta parte — Continuará"`** + botones **`Volver al título`** y **`Reiniciar`** (reseteo total de `GameState`).
+
+---
+
+## 5. `GameState` Y PROGRESIÓN DE `objective_hint`
+
+Variables persistentes principales (todas restaurables en `reset_state()`):
+* `selected_character`: `"marcos"` | `"hector"`
+* `player_name`: `"Marcos"` | `"Héctor"`
+* `course`: `"2.º de Bachillerato"` | `"2.º de la ESO"`
+* `outfit_state`: `OutfitState` (`PAJAMAS`, `DRESSED_NO_SHOES`, `DRESSED_WITH_SHOES`)
+* `has_backpack: bool = false`
+* `alarm_silenced: bool = false`
+* `marcos_door_knocks: int = 0`
+* `class_finished: bool = false`
+* `money_eur: int = 30`
+* `has_nex_game: bool = false`
+* `nex_paid: bool = false`
+* `returning_home_with_nex: bool = false`
+* `entered_home_with_nex_dialogue_done: bool = false`
+* `absorption_cutscene_done: bool = false`
+
+**Pista de objetivo (`objective_hint`):** actualizarla siempre **de forma síncrona al cargar cada escena** (ocultándola en las cutscenes finales): despertar/armario → bajar por pasillo → zapatillas/mochila/puerta principal → ascensor `ORONA` → salir por puerta peatonal → parque/`C. Granada` → `Burger King`/`VIPS` → `Mercadona` → instituto (`"Entra al instituto para empezar la clase"`) → post-clase (`"Ve al callejón junto a CaixaBank hacia la tienda de videojuegos"`) → callejón → tienda → recoger `NEX` → pagar 30 € → volver a casa → insertar `NEX` en el PC.
+
+---
+
+## 6. ARQUITECTURA TÉCNICA EN GODOT 4
+
+### 6.1. Configuración de `project.godot`
+* **Renderer:** `Forward+` (`WorldEnvironment` con Glow/Bloom calibrado para no quemar píxeles).
+* **Viewport:** **`1920 × 1080`** nativo (verificar `window/size/window_width_override` y `height_override` para que la ventana de depuración no se quede atrapada en `1280×720` ni `640×360`).
+* **Stretch:** `mode = "canvas_items"`, `aspect = "keep"`.
+* **Nítidez dual:**
+  * Sprites, fondos y props *pixel art*: **`default_texture_filter = 0` (`Nearest`)**, importación **`compress/mode = 0` (`Lossless`)**, **`mipmaps/generate = false`**, `snap_2d_transforms_to_pixel = true`, `snap_2d_vertices_to_pixel = true`.
+  * Textos y UI vectorial: renderizado nítido a **1080p** (fuente/tamaño nativo alto, nunca `Label` pequeño ampliado con `scale`).
+
+### 6.2. Árbol de carpetas (`res://`)
+```text
+res://
+├── project.godot
+├── verify_project.gd
+├── docs/
+│   ├── lore/                     # NO TOCAR (puede venir de Obsidian)
+│   └── nano_banana_prompts.md    # Prompts pendientes si no hay acceso directo a Nano Banana 3
+├── assets/
+│   ├── environments/             # Fondos + capas foreground/oclusores de todas las escenas
+│   ├── sprites/
+│   │   ├── characters/marcos/    # pajamas, dressed_no_shoes, dressed_with_shoes, backpack, retrato
+│   │   ├── characters/hector/    # pajamas, dressed_no_shoes, dressed_with_shoes, backpack, retrato
+│   │   ├── npcs/                 # Ruta + callejón (fumando) + Señor Misterioso
+│   │   ├── entities/             # Ente Espectral
+│   │   ├── props/                # alarm_clock, backpack, puertas, coches, farolas, papeleras, estantes
+│   │   ├── vfx/                  # Rayo, chispas, vórtice, caja/banner NEX
+│   │   └── ui/                   # Marcos, [E], flecha diálogo, iconos
+│   ├── lights/                   # Texturas radiales / conos de luz
+│   └── audio/                    # Opcional (SFX principales procedurales)
+├── data/
+│   ├── characters/characters.json
+│   └── dialogue/                 # classroom.json, route_npcs.json, alley_npcs.json, game_store.json, etc.
+├── shaders/                      # Ver lista abajo
+├── src/
+│   ├── autoload/
+│   │   ├── game_state.gd
+│   │   ├── scene_manager.gd      # Cambios animados + SpawnPoint (Marker2D) + init síncrono
+│   │   ├── dialogue_manager.gd   # Cola global, typewriter, {player_name}, {course}, modo shout
+│   │   └── audio_manager.gd      # AudioStreamWAV procedural
+│   ├── core/                     # Carga de estados/sprites (sin personalización antigua)
+│   ├── player/                   # player.gd + player.tscn (CharacterBody2D, contact_shadow, Y-Sort)
+│   ├── interactables/            # interactable.gd, door_transition.gd, story_prop.gd, static_npc.gd
+│   ├── cutscenes/                # nex_absorption_cutscene.gd (+ lógica rayo/disparo Marcos)
+│   └── ui/                       # dialogue_box (centrado + shout), interact_prompt [E], objective_hint, wallet, game_over
+├── scenes/
+│   ├── title/
+│   ├── character_creation/
+│   └── prologue/                 # Todas las escenas del prólogo
+└── tools/
+    └── normalize_pixel_grid.py   # Normalización de cuadrícula, nearest-neighbor y alfa limpio
+```
+
+### 6.3. Shaders, Controles, Cámara y Audio
+* **Shaders (`res://shaders/`):** `title_core.gdshader`, `arcane_transition.gdshader`, `spectral_entity.gdshader`, `eyelid_wakeup.gdshader`, `room_transition.gdshader`, `sunbeams.gdshader`, `alarm_pulse.gdshader`, `atmosphere_vignette.gdshader`, `pc_vortex.gdshader`.
+* **Controles:** `WASD` + **Flechas** (`Shift` trote/carrera), interacción **`E` / `Space` / `Enter`**, avance de diálogo centrado **`Space` / `Enter` / `E` / clic** (mismo botón completa *typewriter* o avanza sin re-disparar la interacción el mismo frame), **`F3`** toggle debug de colisiones/`Y-Sort` (apagado por defecto).
+* **Cámara:** `Camera2D` con `position_smoothing`, límites exactos al mapa (cero franjas negras) y **`reset_smoothing()`** tras cada cambio de escena o teletransporte.
+* **Audio procedural (`AudioStreamWAV`):** alarma, voces/blips (Ente vs. protagonista), clics UI, ropa, calzado, cremallera, pasos por superficie (madera, terrazo, losa/asfalto, tierra), puertas, portero automático/chirrido metálico de valla, `ORONA` (botón, *ding*, motor), golpes violentos y disparo, timbre de instituto (~1,5 s), campanilla de tienda retro, caja registradora (*cha-ching!*), lector/ventilador PC, trueno/rayo, cortocircuito/chispas, implosión etérea.
+
+---
+
+## 7. ESTÁNDAR *PIXEL ART* Y CÓMO CONSTRUIR ESCENARIOS Y ANIMACIONES
+
+1. **Referencia maestra de estilo:** **`building_exterior.tscn` (`5.Edificio exterior.jpg`)** marca el grosor de contorno oscuro suave, iluminación matinal diagonal, paleta limpia, perspectiva **3/4 top-down** y densidad de píxel (*texel*) de todo el exterior.
+2. **Cuadrícula única (cero *mixels*):**
+   * Todos los fondos, NPCs, props (`alarm_clock`, `backpack`, coches, farolas, papeleras) y sprites deben pasar por **`tools/normalize_pixel_grid.py`** para compartir el mismo `pixel_block_size` con escalado *nearest-neighbor* y bordes alfa duros (`0` o `255`).
+3. **Recorte de fondos sin agujeros:**
+   * **SIEMPRE** usar ***flood fill* conectado desde los 4 bordes exteriores** para retirar fondos de sprites y props. **PROHIBIDO** borrar por *chroma key* o umbral de color global (eso perfora el blanco/gris/azul claro de zapatillas, calcetines y pijamas).
+   * Incluir comprobación automática en Python / `verify_project.gd` que detecte píxeles interiores `alpha < 255` rodeados de píxeles opacos.
+4. **Regla de `YSortRoot` (profundidad real):**
+   * Todos los objetos verticales que puedan tapar al personaje (farolas, papeleras, árboles, bancos, coches en primer plano, contenedor verde, moto, las 3 góndolas y mostrador de la tienda) se separan en nodos independientes hijos del **mismo contenedor `y_sort_enabled = true`** que el `Player` y los NPCs.
+   * Su `position.y` / `y_sort_origin` va **en la línea exacta donde tocan el suelo**.
+   * **`Player`, su `Sprite2D`, `contact_shadow` y la `backpack` deben usar `z_index = 0` y `z_as_relative = true`** (salvo durante la secuencia blindada del ascensor `ORONA` o capas especiales).
+5. **Perspectiva de escenarios (3 reglas distintas según la escena):**
+   * **Top-down / 3/4 normal** (`bedroom_*`, `entryway`, `building_exterior`, parque, `alley_corridor`, `CaixaBank`): escala fija proporcional a coches/puertas/aceras.
+   * **Interior pasillo de casa** (`hallway.tscn`): **escala ESTÁTICA** (~78 %–86 % de altura de puerta).
+   * **Perspectiva cónica frontal con fuga** (`plaza_bk_vips.tscn`, `alley_game_store_plaza.tscn`): **`depth_scale` interpolada (`scale_at_bottom → scale_at_top`)** + **`top_y_limit` sólido** impidiendo subir hacia tejados o cielo.
+6. **Animaciones *pixel art* (aprendizajes de la comunidad indie/*vibecoding*):**
+   * **Nano Banana 3** funciona muy bien para **fondos, retratos de busto, ediciones estáticas de puertas y *props***, pero suele fallar al generar hojas de animación consistentes (parpadeo, *wobble*, cambio de ropa entre frames).
+   * Si en el futuro se necesitan nuevas animaciones desde cero, las alternativas más fiables son: **PixelLab** (esqueleto + 4/8 direcciones), **Retro Diffusion** (`1X` nativo + bloqueo de paleta), **SpriteCook / SpriteLab / Ludo.ai / Sprixen**, flujo **3D→2D (Tripo AI → Mixamo *In-Place* → render Python ortográfico en Blender)**, o editar 4 frames de brazos/piernas a mano en **Aseprite** (también vía MCP).
+   * Parámetros de Godot 4: **4 frames @ 6–8 FPS** para sprites `16–32 px`; **8 frames @ 10–12 FPS** para `48–64 px`; *bob* vertical de torso **`1–3 px`** con retraso de 1 frame en cabeza/pelo/mochila; sincronizar velocidad del `CharacterBody2D` con la zancada real en píxeles para evitar *foot sliding*. **Nunca** aplicar `scale.x` ni `skew` a las piernas.
+
+---
+
+## 8. LISTA NEGRA DE ERRORES YA SUFRIDOS (NO REPETIR JAMÁS)
+
+1. **Baja resolución o `1280×720` por *override*:** Mantener `1920×1080` real y UI nítida.
+2. **Subtítulos en la pantalla de título:** Mostrar solo **`NEX`**.
+3. **Residuos del personalizador eliminado:** Cero referencias a `data/customization/`, *swatches*, *tinting* de Nike Dunk, etc.
+4. **Habitaciones mal nombradas:** Izquierda de entrada = **`Estudio`**; abajo derecha de entrada = **`Cocina`**; derecha del pasillo frente a Marcos = **`Baño`**.
+5. **Héctor mostrado como `2.º de Bachillerato`:** Siempre **`2.º de la ESO`** usando `{course}`.
+6. **Personaje diminuto en habitaciones o pasillo / encogimiento dinámico en `hallway.tscn`:** Mantener escala estática realista en `hallway.tscn` y proporcional en ambos cuartos.
+7. **Personaje gigante durante ~1 segundo tras salir del ascensor `ORONA`:** Inicializar `scale`, `position`, `camera.zoom`, `reset_smoothing()` y `objective_hint` **síncronamente antes** del fundido de entrada (y resetear escala tras `reparent()`).
+8. **Personaje o sombra clipeando por delante de las puertas del ascensor `ORONA`:** Usar `z_as_relative = false`, `ElevatorClipMask` (`CLIP_CHILDREN_ONLY`), puertas 100 % opacas con solape y `player.visible = false` al cerrar.
+9. **Puerta principal de `entryway.tscn` abriéndose verticalmente (`scale.y`) o filtrando luz azul fuera del borde derecho:** Girar horizontalmente sobre bisagras verticales dentro del recorte exacto del marco.
+10. **Valla peatonal exterior atravesable sin animación:** `StaticBody2D` sólido hasta terminar el giro visible sobre bisagras.
+11. **Setos, farolas, papeleras, rampa de garaje o coches atravesables:** Revisar cada base con `F3`.
+12. **Agujeros transparentes dentro de piernas/tobillos/calcetines/pijama:** Prohibir borrado global por color; usar solo *flood fill* exterior + test automático de píxeles interiores.
+13. **Ropa de calle clipeando sobre el pijama:** Usar exclusivamente `enum OutfitState`.
+14. **Pies como bloques blancos planos sin zapatillas:** Dibujar calcetines sombreados con volumen.
+15. **Piernas yendo hacia atrás (*moonwalk*) o pies estrechándose al caminar:** Prohibir deformación horizontal/`skew`/UV en piernas; verificar orden cíclico de frames (`left`/`right` acorde al signo de `velocity.x`).
+16. **Mochila dibujándose encima de farolas o papeleras:** Mismo `z_index = 0` (`z_as_relative = true`) que el cuerpo dentro de `YSortRoot`.
+17. **Parque con baja resolución, *mixels* y personajes más grandes que coches o tan anchos como la acera:** Seguir estrictamente `5.Edificio exterior.jpg`.
+18. **`Mercadona` mal colocado a la derecha del `VIPS`:** El recorrido real es: descampado → paso de cebra `C. Granada` → recto entre `Burger King` y `VIPS` → girar por `Av. Olímpica` → `Mercadona` en pared derecha → seguir y girar a la izquierda hacia `CaixaBank`/instituto.
+19. **Jugador caminando hacia el cielo o tejados en escenas con perspectiva cónica:** Usar `top_y_limit` y barrera `StaticBody2D` en `plaza_bk_vips` y `alley_game_store_plaza`.
+20. **`objective_hint` desactualizado:** Ej. mostrar `"Llama al ascensor ORONA"` estando ya en la calle.
+21. **Modificar animaciones de caminar que ya funcionan correctamente.**
+
+---
+
+## 9. DECISIONES DESCARTADAS (PARA NO REVERTIR)
+
+* **Personalizador de personaje** (género, piel, peinado, ojos, camiseta, sudadera, pantalones, tintado por zonas de Nike Dunk) → **Descartado.** Sustituido por `Marcos` / `Héctor`.
+* **Consola como dispositivo que absorbe al protagonista** → **Descartado.** Es el **PC** de su habitación.
+* **Subtítulo bajo `NEX` en la pantalla de título** → **Descartado.** Solo `NEX`.
+* **Escalado dinámico de profundidad en `hallway.tscn`** → **Descartado.** Escala **estática** realista.
+* **Cierre de demo en acera de urbanización / entrada del instituto / puerta morada de la tienda** → **Descartado.** El cierre actual es **tras la absorción dentro del PC** en la habitación propia.
+
+---
+
+## 10. SISTEMAS PENDIENTES DE DISEÑO (NO ASUMIR COMO DECIDIDOS)
+
+* Secuencia de aterrizaje en **`Isla A1`** tras la absorción.
+* Diseño visual y mapas detallados de las islas **`A1–A5`** y sectores **`S1–S4`** (aclarar también `S1/A2/S3/S4` vs. `S1/S2/S3/S4`).
+* Sistema de combate (por turnos vs. tiempo real), fórmulas de daño/experiencia (niveles 1–50), habilidades, magias, equipamiento, inventario completo, sistema de misiones y guardado/carga.
+* Banda sonora / música definitiva (en el prólogo solo se usa audio procedural).
+* Papel futuro del **`Señor Misterioso`** dentro del mundo de **`NEX`**.
+
+---
+
+## 11. PROTOCOLO DE VERIFICACIÓN OBLIGATORIO EN CADA PASE
+
+1. Ejecutar `godot --headless --path . --quit` y `verify_project.gd`: exigir **0 errores de parser, 0 errores de tipos y 0 recursos rotos**.
+2. Comprobar que existen/funcionan las pruebas clave según la tarea: `Nearest` + `Lossless` en PNGs *pixel art*, ausencia de agujeros interiores en sprites, `Marcos` (`2.º de Bachillerato`) vs. `Héctor` (`2.º de la ESO`), puertas dinámicas del pasillo + Easter Egg de las 3 llamadas, capas del ascensor `ORONA`, apertura lateral de puerta principal, valla exterior animada, `depth_scale` + `top_y_limit` en ambas plazas, oclusión detrás de coches en `Mercadona`, `class_finished` y puerta cerrada del instituto, NPCs del callejón, flujo `30 € → 0 €` en tienda retro, y cutscene rayo → chispas → absorción.
+3. Al finalizar cualquier cambio, informar con claridad: **causa raíz** si se arregló un bug, **archivos modificados/creados/eliminados**, **parámetros clave** (escalas, límites, FPS) y qué PNGs quedaron pendientes en **`docs/nano_banana_prompts.md`** si no había acceso directo a Nano Banana 3.
