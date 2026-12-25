@@ -13,33 +13,37 @@ signal landmark_interacted(landmark_id: String, player: Node)
 signal core_tower_inspected(player: Node)
 signal inn_rest_requested(player: Node)
 
-const CITY_RADIUS_M: float = 110.0
-const WALKABLE_RADIUS_M: float = 105.5
-const WALL_CENTER_RADIUS_M: float = 108.0
+const CITY_RADIUS_M: float = 625.0
+const WALKABLE_RADIUS_M: float = 616.0
+const WALL_CENTER_RADIUS_M: float = 625.0
 const PLAZA_RADIUS_M: float = 34.0
 const RING_ROAD_INNER_M: float = 62.0
 const RING_ROAD_OUTER_M: float = 74.0
+const OUTER_RING_INNER_M: float = 290.0
+const OUTER_RING_OUTER_M: float = 312.0
 const CARDINAL_ROAD_HALF_W: float = 7.0
 const DIAGONAL_ROAD_HALF_W: float = 5.0
-const GATE_OPENING_HALF_W: float = 6.0
+const GATE_OPENING_HALF_W: float = 7.5
 
-const TEXELS_PER_METER: float = 20.0
-const WORLD_UV_SCALE: float = 20.0 / 64.0
+const TEXELS_PER_METER: float = 16.0
+const WORLD_UV_SCALE: float = 16.0 / 64.0
 const WORLD_COLLISION_LAYER: int = 1
 const PLAYER_COLLISION_LAYER: int = 2
 
-const TEX_COBBLESTONE: String = "res://assets/textures_a1/cobblestone.png"
+const TEX_COBBLESTONE: String = "res://assets/textures_a1/city_cobblestone.png"
 const TEX_STONE_WALL: String = "res://assets/textures_a1/stone_wall.png"
 const TEX_TIMBER_WALL: String = "res://assets/textures_a1/timber_wall.png"
 const TEX_ROOF_TERRACOTTA: String = "res://assets/textures_a1/roof_terracotta.png"
 const TEX_ROOF_SLATE: String = "res://assets/textures_a1/roof_slate.png"
 const TEX_WOOD_PLANK: String = "res://assets/textures_a1/wood_plank.png"
-const TEX_GRASS: String = "res://assets/textures_a1/grass.png"
+const TEX_GRASS: String = "res://assets/textures_a1/grass_meadow.png"
 const TEX_GRASS_FLOWER: String = "res://assets/textures_a1/grass_flower.png"
-const TEX_DIRT_ROAD: String = "res://assets/textures_a1/dirt_road.png"
+const TEX_DIRT_ROAD: String = "res://assets/textures_a1/dirt_path.png"
 const TEX_WATER: String = "res://assets/textures_a1/water_tile.png"
 const TEX_CLIFF_ROCK: String = "res://assets/textures_a1/cliff_rock.png"
-const TEX_SNOW_PEAK: String = "res://assets/textures_a1/snow_peak.png"
+const TEX_SNOW_PEAK: String = "res://assets/textures_a1/alpine_snow_peak.png"
+
+const CITY_GROUND_SHADER_PATH: String = "res://shaders/world_3d/city_ground_pixel_25d.gdshader"
 
 const CORE_BEAM_SHADER_PATH: String = "res://shaders/world_3d/core_beam_3d.gdshader"
 const WATER_SHADER_PATH: String = "res://shaders/world_3d/water_pixel_25d.gdshader"
@@ -99,13 +103,14 @@ func build_city() -> void:
 	_build_core_tower_and_teleport()
 	_build_curtain_wall_and_gates()
 	_build_all_districts()
+	_build_outer_city_wards()
 	_build_boulevard_lanterns_and_banners()
 
 
 func get_spawn_position(spawn_id: String) -> Vector3:
 	if spawn_markers.has(spawn_id):
 		return spawn_markers[spawn_id]["pos"] as Vector3
-	return Vector3(0.0, 0.0, 92.0)
+	return Vector3(0.0, 0.0, 598.0)
 
 
 func get_spawn_facing(spawn_id: String) -> String:
@@ -183,21 +188,21 @@ func _process(delta: float) -> void:
 # ==============================================================================
 func _init_spawn_markers() -> void:
 	spawn_markers = {
-		"default": {"pos": Vector3(0.0, 0.0, 92.0), "facing": "up"},
-		"from_overworld_south": {"pos": Vector3(0.0, 0.0, 92.0), "facing": "up"},
-		"from_overworld_north": {"pos": Vector3(0.0, 0.0, -92.0), "facing": "down"},
-		"from_overworld_east": {"pos": Vector3(92.0, 0.0, 0.0), "facing": "left"},
-		"from_overworld_west": {"pos": Vector3(-92.0, 0.0, 0.0), "facing": "right"},
+		"default": {"pos": Vector3(0.0, 0.0, 598.0), "facing": "up"},
+		"from_overworld_south": {"pos": Vector3(0.0, 0.0, 598.0), "facing": "up"},
+		"from_overworld_north": {"pos": Vector3(0.0, 0.0, -598.0), "facing": "down"},
+		"from_overworld_east": {"pos": Vector3(598.0, 0.0, 0.0), "facing": "left"},
+		"from_overworld_west": {"pos": Vector3(-598.0, 0.0, 0.0), "facing": "right"},
 		"tp_central": {"pos": Vector3(0.0, 0.0, 24.0), "facing": "up"},
 	}
 
 
 func _init_npc_spawn_specs() -> void:
 	npc_spawn_specs = [
-		{"pool": "guard_south", "role": "guard", "pos": Vector3(5.2, 0.0, 95.5), "facing": "left", "name": "Guardia de la Puerta Sur"},
-		{"pool": "guard_north", "role": "guard", "pos": Vector3(-5.2, 0.0, -95.5), "facing": "right", "name": "Guardia de la Puerta Norte"},
-		{"pool": "guard_east", "role": "guard", "pos": Vector3(95.5, 0.0, -5.2), "facing": "down", "name": "Guardia de la Puerta Este"},
-		{"pool": "guard_west", "role": "guard", "pos": Vector3(-95.5, 0.0, 5.2), "facing": "up", "name": "Guardia de la Puerta Oeste"},
+		{"pool": "guard_south", "role": "guard", "pos": Vector3(5.6, 0.0, 608.0), "facing": "left", "name": "Guardia de la Puerta Sur"},
+		{"pool": "guard_north", "role": "guard", "pos": Vector3(-5.6, 0.0, -608.0), "facing": "right", "name": "Guardia de la Puerta Norte"},
+		{"pool": "guard_east", "role": "guard", "pos": Vector3(608.0, 0.0, -5.6), "facing": "down", "name": "Guardia de la Puerta Este"},
+		{"pool": "guard_west", "role": "guard", "pos": Vector3(-608.0, 0.0, 5.6), "facing": "up", "name": "Guardia de la Puerta Oeste"},
 		{"pool": "blacksmith", "role": "artisan", "pos": Vector3(38.0, 0.0, -15.5), "facing": "left", "name": "Herrero"},
 		{"pool": "armorer", "role": "artisan", "pos": Vector3(16.5, 0.0, 38.5), "facing": "up", "name": "Armero"},
 		{"pool": "upgrade_artisan", "role": "mage", "pos": Vector3(38.5, 0.0, 16.5), "facing": "left", "name": "Artesano de Mejoras"},
@@ -234,38 +239,38 @@ func _build_ground_and_streets() -> void:
 
 	var floor_col: CollisionShape3D = CollisionShape3D.new()
 	var floor_cyl: CylinderShape3D = CylinderShape3D.new()
-	floor_cyl.radius = 122.0
+	floor_cyl.radius = CITY_RADIUS_M + 45.0
 	floor_cyl.height = 1.0
 	floor_col.shape = floor_cyl
 	floor_col.position = Vector3(0.0, -0.5, 0.0)
 	floor_body.add_child(floor_col)
 
-	# Exterior Isla A1 emerald meadow backdrop beyond the curtain walls
+	# Exterior Isla A1 emerald meadow backdrop beyond the Ø = 1250 m curtain walls (sits cleanly below y=0!)
 	var meadow_mesh: CylinderMesh = CylinderMesh.new()
-	meadow_mesh.top_radius = 285.0
-	meadow_mesh.bottom_radius = 285.0
-	meadow_mesh.height = 0.20
-	meadow_mesh.radial_segments = 48
+	meadow_mesh.top_radius = 1450.0
+	meadow_mesh.bottom_radius = 1450.0
+	meadow_mesh.height = 0.40
+	meadow_mesh.radial_segments = 64
 	var meadow: MeshInstance3D = MeshInstance3D.new()
 	meadow.name = "ExteriorMeadowBackdrop"
 	meadow.mesh = meadow_mesh
 	meadow.material_override = _get_mat("exterior_grass", TEX_GRASS, Color(0.84, 0.94, 0.78), 0.95)
-	meadow.position = Vector3(0.0, -0.18, 0.0)
+	meadow.position = Vector3(0.0, -0.45, 0.0)
 	meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(meadow)
 
-	# 4 exterior dirt roads extending away from the 4 cardinal gates
+	# 4 exterior dirt roads extending away from the 4 cardinal gates (strictly outside CITY_RADIUS_M!)
 	var dirt_mat: StandardMaterial3D = _get_mat("dirt_road", TEX_DIRT_ROAD, Color(0.95, 0.89, 0.78), 0.94)
 	var road_dirs: Array[Vector3] = [
-		Vector3(0.0, -0.05, -168.0),
-		Vector3(0.0, -0.05, 168.0),
-		Vector3(168.0, -0.05, 0.0),
-		Vector3(-168.0, -0.05, 0.0),
+		Vector3(0.0, -0.14, -(CITY_RADIUS_M + 190.0)),
+		Vector3(0.0, -0.14, CITY_RADIUS_M + 190.0),
+		Vector3(CITY_RADIUS_M + 190.0, -0.14, 0.0),
+		Vector3(-(CITY_RADIUS_M + 190.0), -0.14, 0.0),
 	]
 	for i in range(road_dirs.size()):
 		var road_box: BoxMesh = BoxMesh.new()
 		var ns: bool = i < 2
-		road_box.size = Vector3(13.0 if ns else 120.0, 0.06, 120.0 if ns else 13.0)
+		road_box.size = Vector3(16.0 if ns else 360.0, 0.10, 360.0 if ns else 16.0)
 		var road_inst: MeshInstance3D = MeshInstance3D.new()
 		road_inst.name = "ExteriorRoad_%d" % i
 		road_inst.mesh = road_box
@@ -274,129 +279,185 @@ func _build_ground_and_streets() -> void:
 		road_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(road_inst)
 
-	# Distant stylized Cordilleras mountain horizon ring outside the city
+	# Distant stylized Cordilleras mountain horizon ring outside the Ø = 1250 m city
 	_build_distant_mountain_ring(root)
 
-	# Base city cobblestone disc (r = 109.5 m, top at y = 0.0)
+	# UNIFIED SINGLE-MESH GROUND DISC (r = 629 m, top at exact y = 0.0) — ZERO COPLANAR OVERLAP, ZERO Z-FIGHTING!
+	# Renders cobbles, Plaza del Núcleo, glowing cyan runic rings, 4 cardinal boulevards,
+	# 4 diagonal promenades, Ronda del Núcleo, Ronda Exterior, Ronda de la Muralla & stone curbs in ONE shader!
 	var base_cobble_mesh: CylinderMesh = CylinderMesh.new()
-	base_cobble_mesh.top_radius = 109.5
-	base_cobble_mesh.bottom_radius = 109.5
-	base_cobble_mesh.height = 0.14
-	base_cobble_mesh.radial_segments = 64
+	base_cobble_mesh.top_radius = CITY_RADIUS_M + 4.0
+	base_cobble_mesh.bottom_radius = CITY_RADIUS_M + 5.0
+	base_cobble_mesh.height = 0.24
+	base_cobble_mesh.radial_segments = 96
 	var base_cobble: MeshInstance3D = MeshInstance3D.new()
 	base_cobble.name = "CityCobblestoneBase"
 	base_cobble.mesh = base_cobble_mesh
-	base_cobble.material_override = _get_mat("cobble_base", TEX_COBBLESTONE, Color(0.92, 0.90, 0.86), 0.90)
-	base_cobble.position = Vector3(0.0, -0.07, 0.0)
+	base_cobble.material_override = _create_unified_city_ground_material()
+	base_cobble.position = Vector3(0.0, -0.12, 0.0)
 	base_cobble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(base_cobble)
 
-	# Plaza del Núcleo ceremonial bright limestone cobble disc (r = 34.0 m)
-	var plaza_mesh: CylinderMesh = CylinderMesh.new()
-	plaza_mesh.top_radius = PLAZA_RADIUS_M
-	plaza_mesh.bottom_radius = PLAZA_RADIUS_M + 0.35
-	plaza_mesh.height = 0.032
-	plaza_mesh.radial_segments = 48
-	var plaza_disc: MeshInstance3D = MeshInstance3D.new()
-	plaza_disc.name = "PlazaDelNucleoDisc"
-	plaza_disc.mesh = plaza_mesh
-	plaza_disc.material_override = _get_mat("plaza_stone", TEX_COBBLESTONE, Color(1.04, 1.03, 0.98), 0.84)
-	plaza_disc.position = Vector3(0.0, 0.002, 0.0)
-	plaza_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(plaza_disc)
 
-	# Luminous inlaid cyan runic circles around Plaza del Núcleo
-	var rune_inlay_mat: StandardMaterial3D = _get_emissive_mat("plaza_rune_cyan", Color(0.24, 0.92, 1.0), 1.85)
-	for radius_val in [16.5, 28.2, 33.8]:
-		var ring_m: TorusMesh = TorusMesh.new()
-		ring_m.inner_radius = float(radius_val) - 0.16
-		ring_m.outer_radius = float(radius_val) + 0.16
-		ring_m.rings = 48
-		ring_m.ring_segments = 6
-		var ring_inst: MeshInstance3D = MeshInstance3D.new()
-		ring_inst.name = "PlazaRuneRing_%d" % int(radius_val)
-		ring_inst.mesh = ring_m
-		ring_inst.material_override = rune_inlay_mat if float(radius_val) < 30.0 else _get_mat("plaza_curb", TEX_STONE_WALL, Color(0.84, 0.82, 0.78), 0.85)
-		ring_inst.scale = Vector3(1.0, 0.14, 1.0)
-		ring_inst.position = Vector3(0.0, 0.022, 0.0)
-		ring_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(ring_inst)
+func _create_unified_city_ground_material() -> Material:
+	if ResourceLoader.exists(CITY_GROUND_SHADER_PATH):
+		var sh: Resource = ResourceLoader.load(CITY_GROUND_SHADER_PATH)
+		if sh is Shader:
+			var smat: ShaderMaterial = ShaderMaterial.new()
+			smat.shader = sh as Shader
+			smat.set_shader_parameter("cobble_tex", _load_texture_safe(TEX_COBBLESTONE))
+			smat.set_shader_parameter("trim_stone_tex", _load_texture_safe(TEX_STONE_WALL))
+			smat.set_shader_parameter("world_uv_scale", WORLD_UV_SCALE)
+			smat.set_shader_parameter("texels_per_meter", TEXELS_PER_METER)
+			smat.set_shader_parameter("city_radius", CITY_RADIUS_M)
+			smat.set_shader_parameter("plaza_radius", PLAZA_RADIUS_M)
+			smat.set_shader_parameter("ring1_inner", RING_ROAD_INNER_M)
+			smat.set_shader_parameter("ring1_outer", RING_ROAD_OUTER_M)
+			smat.set_shader_parameter("ring2_inner", OUTER_RING_INNER_M)
+			smat.set_shader_parameter("ring2_outer", OUTER_RING_OUTER_M)
+			smat.set_shader_parameter("wall_walk_inner", 596.0)
+			smat.set_shader_parameter("cardinal_half_w", CARDINAL_ROAD_HALF_W)
+			smat.set_shader_parameter("diagonal_half_w", DIAGONAL_ROAD_HALF_W)
+			smat.set_shader_parameter("curb_width", 0.55)
+			smat.set_shader_parameter("rune_r1", 16.5)
+			smat.set_shader_parameter("rune_r2", 28.2)
+			smat.set_shader_parameter("rune_r3", 33.8)
+			smat.set_shader_parameter("rune_width", 0.36)
+			return smat
+	return _get_mat("cobble_base", TEX_COBBLESTONE, Color(0.92, 0.90, 0.86), 0.90)
 
-	# 4 Grand Cardinal Boulevards (14.0 m wide) inlaid pale-stone runners & curbs
-	var avenue_mat: StandardMaterial3D = _get_mat("avenue_cobble", TEX_COBBLESTONE, Color(1.02, 0.99, 0.93), 0.86)
-	var curb_mat: StandardMaterial3D = _get_mat("curb_stone", TEX_STONE_WALL, Color(0.78, 0.76, 0.72), 0.88)
-	var cardinal_specs: Array[Dictionary] = [
-		{"name": "AvenidaNorte", "pos": Vector3(0.0, 0.015, -71.0), "size": Vector3(13.6, 0.02, 74.0), "ns": true},
-		{"name": "AvenidaSur", "pos": Vector3(0.0, 0.015, 71.0), "size": Vector3(13.6, 0.02, 74.0), "ns": true},
-		{"name": "AvenidaEste", "pos": Vector3(71.0, 0.015, 0.0), "size": Vector3(74.0, 0.02, 13.6), "ns": false},
-		{"name": "AvenidaOeste", "pos": Vector3(-71.0, 0.015, 0.0), "size": Vector3(74.0, 0.02, 13.6), "ns": false},
-	]
-	for spec in cardinal_specs:
-		var av_mesh: BoxMesh = BoxMesh.new()
-		av_mesh.size = spec["size"] as Vector3
-		var av: MeshInstance3D = MeshInstance3D.new()
-		av.name = str(spec["name"])
-		av.mesh = av_mesh
-		av.material_override = avenue_mat
-		av.position = spec["pos"] as Vector3
-		av.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(av)
 
-		# Side stone paver strips emphasizing the 14 m wide boulevard edges
-		var ns: bool = bool(spec["ns"])
-		for side in [-1.0, 1.0]:
-			var curb_mesh: BoxMesh = BoxMesh.new()
-			curb_mesh.size = Vector3(0.55 if ns else 74.0, 0.04, 74.0 if ns else 0.55)
-			var curb: MeshInstance3D = MeshInstance3D.new()
-			curb.mesh = curb_mesh
-			curb.material_override = curb_mat
-			var p: Vector3 = spec["pos"] as Vector3
-			if ns:
-				curb.position = Vector3(side * (CARDINAL_ROAD_HALF_W - 0.25), 0.024, p.z)
+func _build_outer_city_wards() -> void:
+	# Populates the spacious middle & outer residential wards (r = 122..582 m) of Ø = 1250 m Ciudad Central
+	# via high-FPS MultiMeshInstance3D (Tudor townhouses, terracotta/slate roofs, garden pines & blossoms)
+	# so the avenues from the 4 cardinal gates feel genuinely alive without empty stretches!
+	var wards_root: Node3D = Node3D.new()
+	wards_root.name = "OuterResidentialWards"
+	add_child(wards_root)
+
+	var house_body_xforms: Array[Transform3D] = []
+	var house_roof_terra_xforms: Array[Transform3D] = []
+	var house_roof_slate_xforms: Array[Transform3D] = []
+	var tree_xforms: Array[Transform3D] = []
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 20261225
+
+	var ring_radii: Array[float] = [138.0, 178.0, 222.0, 260.0, 342.0, 392.0, 444.0, 496.0, 548.0]
+	for r_idx in range(ring_radii.size()):
+		var rad_m: float = ring_radii[r_idx]
+		var circumference: float = TAU * rad_m
+		var slots: int = maxi(16, int(circumference / 32.0))
+		for s_idx in range(slots):
+			var ang: float = (float(s_idx) + 0.5) * (TAU / float(slots))
+			var px: float = cos(ang) * rad_m
+			var pz: float = sin(ang) * rad_m
+
+			# Keep the 4 grand cardinal avenues (14m + generous margin) & 4 diagonal promenades completely clear!
+			if absf(px) < 19.0 or absf(pz) < 19.0:
+				continue
+			var d1: float = absf(px - pz) * 0.70710678
+			var d2: float = absf(px + pz) * 0.70710678
+			if minf(d1, d2) < 13.5:
+				continue
+			# Keep Ronda Exterior (r = 290..312 m) clear!
+			if rad_m >= OUTER_RING_INNER_M - 12.0 and rad_m <= OUTER_RING_OUTER_M + 12.0:
+				continue
+
+			# Alternate cozy town houses with lush courtyard trees so wards breathe naturally
+			if (s_idx + r_idx) % 4 == 0:
+				var tsc: float = rng.randf_range(1.25, 1.85)
+				tree_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(tsc, tsc, tsc)), Vector3(px, -0.15, pz)))
+				continue
+
+			var bw: float = rng.randf_range(9.0, 13.5)
+			var bh: float = rng.randf_range(6.4, 10.2)
+			var bd: float = rng.randf_range(8.5, 12.0)
+			var rot_y: float = -ang + PI * 0.5
+			var b_basis: Basis = Basis(Vector3.UP, rot_y).scaled(Vector3(bw, bh, bd))
+			house_body_xforms.append(Transform3D(b_basis, Vector3(px, bh * 0.5, pz)))
+
+			var r_basis: Basis = Basis(Vector3.UP, rot_y).scaled(Vector3(bw + 1.0, 3.6, bd + 1.0))
+			var r_xf: Transform3D = Transform3D(r_basis, Vector3(px, bh + 1.8, pz))
+			if (s_idx + r_idx) % 3 == 0:
+				house_roof_slate_xforms.append(r_xf)
 			else:
-				curb.position = Vector3(p.x, 0.024, side * (CARDINAL_ROAD_HALF_W - 0.25))
-			curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(curb)
+				house_roof_terra_xforms.append(r_xf)
 
-	# 4 Diagonal Promenades (10.0 m wide)
-	for deg_val in [45.0, 135.0, 225.0, 315.0]:
-		var rad: float = deg_to_rad(float(deg_val))
-		var diag_mesh: BoxMesh = BoxMesh.new()
-		diag_mesh.size = Vector3(68.0, 0.018, 9.6)
-		var diag: MeshInstance3D = MeshInstance3D.new()
-		diag.name = "DiagonalPromenade_%d" % int(deg_val)
-		diag.mesh = diag_mesh
-		diag.material_override = _get_mat("diag_cobble", TEX_COBBLESTONE, Color(0.97, 0.95, 0.90), 0.88)
-		diag.position = Vector3(cos(rad) * 68.0, 0.012, sin(rad) * 68.0)
-		diag.rotation.y = -rad
-		diag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(diag)
+	# 1. MultiMesh House Bodies (Tudor timber walls)
+	if not house_body_xforms.is_empty():
+		var b_mesh: BoxMesh = BoxMesh.new()
+		b_mesh.size = Vector3.ONE
+		var b_mm: MultiMesh = MultiMesh.new()
+		b_mm.transform_format = MultiMesh.TRANSFORM_3D
+		b_mm.mesh = b_mesh
+		b_mm.instance_count = house_body_xforms.size()
+		for i in range(house_body_xforms.size()):
+			b_mm.set_instance_transform(i, house_body_xforms[i])
+		var b_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		b_mmi.name = "WardHousesBodyMM"
+		b_mmi.multimesh = b_mm
+		b_mmi.material_override = _get_mat("ward_timber", TEX_TIMBER_WALL, Color(0.96, 0.94, 0.90), 0.88)
+		b_mmi.visibility_range_end = 900.0
+		wards_root.add_child(b_mmi)
 
-	# Ronda del Núcleo (Grand circular ring boulevard, r = 62..74 m)
-	var ring_road: MeshInstance3D = MeshInstance3D.new()
-	ring_road.name = "RondaDelNucleo"
-	ring_road.mesh = _build_annulus_mesh(RING_ROAD_INNER_M, RING_ROAD_OUTER_M, 64)
-	ring_road.material_override = avenue_mat
-	ring_road.position = Vector3(0.0, 0.017, 0.0)
-	ring_road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(ring_road)
+	# 2. MultiMesh Terracotta & Slate Pitched Roofs
+	for roof_pair in [
+		["WardRoofsTerraMM", house_roof_terra_xforms, _get_mat("ward_terra", TEX_ROOF_TERRACOTTA, Color(0.95, 0.88, 0.82), 0.85)],
+		["WardRoofsSlateMM", house_roof_slate_xforms, _get_mat("ward_slate", TEX_ROOF_SLATE, Color(0.84, 0.88, 0.94), 0.85)],
+	]:
+		var xfs: Array[Transform3D] = roof_pair[1] as Array[Transform3D]
+		if xfs.is_empty():
+			continue
+		var r_mesh: PrismMesh = PrismMesh.new()
+		r_mesh.size = Vector3.ONE
+		var r_mm: MultiMesh = MultiMesh.new()
+		r_mm.transform_format = MultiMesh.TRANSFORM_3D
+		r_mm.mesh = r_mesh
+		r_mm.instance_count = xfs.size()
+		for i in range(xfs.size()):
+			r_mm.set_instance_transform(i, xfs[i])
+		var r_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		r_mmi.name = str(roof_pair[0])
+		r_mmi.multimesh = r_mm
+		r_mmi.material_override = roof_pair[2] as Material
+		r_mmi.visibility_range_end = 900.0
+		wards_root.add_child(r_mmi)
 
-	for edge_r in [RING_ROAD_INNER_M, RING_ROAD_OUTER_M]:
-		var curb_ring: MeshInstance3D = MeshInstance3D.new()
-		curb_ring.mesh = _build_annulus_mesh(float(edge_r) - 0.28, float(edge_r) + 0.28, 64)
-		curb_ring.material_override = curb_mat
-		curb_ring.position = Vector3(0.0, 0.025, 0.0)
-		curb_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(curb_ring)
-
-	# Ronda de la Muralla (Outer wall perimeter walk, r = 96..105.5 m)
-	var outer_walk: MeshInstance3D = MeshInstance3D.new()
-	outer_walk.name = "RondaDeLaMuralla"
-	outer_walk.mesh = _build_annulus_mesh(96.0, 105.6, 64)
-	outer_walk.material_override = _get_mat("wall_walk_cobble", TEX_COBBLESTONE, Color(0.86, 0.85, 0.83), 0.90)
-	outer_walk.position = Vector3(0.0, 0.011, 0.0)
-	outer_walk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(outer_walk)
+	# 3. Courtyard Trees (3D cross-cards so they look great from 360° EthrA camera!)
+	if not tree_xforms.is_empty():
+		var t_tex: Texture2D = _load_texture_safe(PROP_TREE_BLOSSOM)
+		if t_tex != null:
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for ang in [0.0, PI * 0.5]:
+				var ca: float = cos(ang)
+				var sa: float = sin(ang)
+				st.set_normal(Vector3(-sa, 0.25, ca).normalized())
+				st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(Vector3(-2.0 * ca, 0.0, -2.0 * sa))
+				st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(Vector3(2.0 * ca, 0.0, 2.0 * sa))
+				st.set_uv(Vector2(0.0, 0.0)); st.add_vertex(Vector3(-2.0 * ca, 4.0, -2.0 * sa))
+				st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(Vector3(2.0 * ca, 0.0, 2.0 * sa))
+				st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(Vector3(2.0 * ca, 4.0, 2.0 * sa))
+				st.set_uv(Vector2(0.0, 0.0)); st.add_vertex(Vector3(-2.0 * ca, 4.0, -2.0 * sa))
+			var t_mm: MultiMesh = MultiMesh.new()
+			t_mm.transform_format = MultiMesh.TRANSFORM_3D
+			t_mm.mesh = st.commit()
+			t_mm.instance_count = tree_xforms.size()
+			for i in range(tree_xforms.size()):
+				t_mm.set_instance_transform(i, tree_xforms[i])
+			var t_mat: StandardMaterial3D = StandardMaterial3D.new()
+			t_mat.albedo_texture = t_tex
+			t_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			t_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			t_mat.alpha_scissor_threshold = 0.5
+			t_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var t_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			t_mmi.name = "WardCourtyardTreesMM"
+			t_mmi.multimesh = t_mm
+			t_mmi.material_override = t_mat
+			t_mmi.visibility_range_end = 720.0
+			wards_root.add_child(t_mmi)
 
 
 func _build_distant_mountain_ring(parent: Node3D) -> void:
@@ -407,18 +468,18 @@ func _build_distant_mountain_ring(parent: Node3D) -> void:
 	var rock_mat: StandardMaterial3D = _get_mat("distant_rock", TEX_CLIFF_ROCK, Color(0.62, 0.66, 0.72), 0.95)
 	var snow_mat: StandardMaterial3D = _get_mat("distant_snow", TEX_SNOW_PEAK, Color(0.92, 0.95, 1.0), 0.88)
 
-	# Cordillera Norte (-Z) & Cordillera Oriental (+X) majestic peaks framing the horizon
+	# Cordillera Norte (-Z) & Cordillera Oriental (+X) towering peaks beyond the Ø = 1250 m walls
 	var peaks: Array[Dictionary] = [
-		{"a": -115.0, "r": 215.0, "w": 46.0, "h": 54.0, "snow": true},
-		{"a": -92.0, "r": 225.0, "w": 56.0, "h": 68.0, "snow": true},
-		{"a": -68.0, "r": 212.0, "w": 48.0, "h": 58.0, "snow": true},
-		{"a": -42.0, "r": 208.0, "w": 44.0, "h": 46.0, "snow": false},
-		{"a": -12.0, "r": 216.0, "w": 52.0, "h": 62.0, "snow": true},
-		{"a": 16.0, "r": 220.0, "w": 50.0, "h": 56.0, "snow": true},
-		{"a": 42.0, "r": 214.0, "w": 42.0, "h": 40.0, "snow": false},
-		{"a": -146.0, "r": 218.0, "w": 44.0, "h": 38.0, "snow": false},
-		{"a": 148.0, "r": 222.0, "w": 40.0, "h": 30.0, "snow": false},
-		{"a": 115.0, "r": 226.0, "w": 38.0, "h": 26.0, "snow": false},
+		{"a": -115.0, "r": 1080.0, "w": 220.0, "h": 310.0, "snow": true},
+		{"a": -92.0, "r": 1140.0, "w": 260.0, "h": 390.0, "snow": true},
+		{"a": -68.0, "r": 1060.0, "w": 230.0, "h": 330.0, "snow": true},
+		{"a": -42.0, "r": 1040.0, "w": 210.0, "h": 250.0, "snow": false},
+		{"a": -12.0, "r": 1090.0, "w": 250.0, "h": 350.0, "snow": true},
+		{"a": 16.0, "r": 1120.0, "w": 240.0, "h": 315.0, "snow": true},
+		{"a": 42.0, "r": 1070.0, "w": 200.0, "h": 230.0, "snow": false},
+		{"a": -146.0, "r": 1090.0, "w": 210.0, "h": 210.0, "snow": false},
+		{"a": 148.0, "r": 1110.0, "w": 195.0, "h": 170.0, "snow": false},
+		{"a": 115.0, "r": 1130.0, "w": 185.0, "h": 150.0, "snow": false},
 	]
 	for idx in range(peaks.size()):
 		var p: Dictionary = peaks[idx]
@@ -864,18 +925,17 @@ func _build_curtain_wall_and_gates() -> void:
 	wall_body.collision_mask = 0
 	wall_root.add_child(wall_body)
 
-	# 48 perimeter segments around r = 108.0 m (skip segments overlapping the 4 cardinal 12 m gate openings)
-	var seg_count: int = 48
+	# 144 perimeter segments around r = 625.0 m (Ø = 1250 m, 2.5 deg each -> exact ±12.9 m openings at N/S/E/W)
+	var seg_count: int = 144
 	var step_rad: float = TAU / float(seg_count)
-	var seg_len: float = 2.0 * WALL_CENTER_RADIUS_M * sin(step_rad * 0.5) + 0.55
+	var seg_len: float = 2.0 * WALL_CENTER_RADIUS_M * sin(step_rad * 0.5) + 1.4
 
 	for i in range(seg_count):
 		var a_deg: float = float(i) * (360.0 / float(seg_count))
-		# Cardinal gates sit at 0° (E), 90° (S), 180° (W), 270° (N)
 		var near_gate: bool = false
 		for g_deg in [0.0, 90.0, 180.0, 270.0]:
 			var diff: float = absf(fposmod(a_deg - float(g_deg) + 180.0, 360.0) - 180.0)
-			if diff < 6.0:
+			if diff < 1.8:
 				near_gate = true
 				break
 		if near_gate:
@@ -889,54 +949,54 @@ func _build_curtain_wall_and_gates() -> void:
 		seg_node.rotation.y = -rad + PI * 0.5
 		wall_root.add_child(seg_node)
 
-		# Main curtain masonry block (thickness 4.0 m, height 10.5 m)
+		# Main curtain masonry block (thickness 4.8 m, height 13.0 m)
 		var w_mesh: BoxMesh = BoxMesh.new()
-		w_mesh.size = Vector3(seg_len, 10.5, 4.0)
+		w_mesh.size = Vector3(seg_len, 13.0, 4.8)
 		var w_inst: MeshInstance3D = MeshInstance3D.new()
 		w_inst.mesh = w_mesh
 		w_inst.material_override = wall_mat
-		w_inst.position = Vector3(0.0, 5.25, 0.0)
+		w_inst.position = Vector3(0.0, 6.5, 0.0)
 		seg_node.add_child(w_inst)
 
 		# Upper cornice ledge
 		var corn_m: BoxMesh = BoxMesh.new()
-		corn_m.size = Vector3(seg_len + 0.1, 0.55, 4.5)
+		corn_m.size = Vector3(seg_len + 0.1, 0.65, 5.4)
 		var corn: MeshInstance3D = MeshInstance3D.new()
 		corn.mesh = corn_m
 		corn.material_override = trim_mat
-		corn.position = Vector3(0.0, 10.45, 0.0)
+		corn.position = Vector3(0.0, 13.0, 0.0)
 		seg_node.add_child(corn)
 
 		# Outer & inner battlements (merlons)
 		for m_idx in range(3):
 			var mx: float = lerpf(-seg_len * 0.32, seg_len * 0.32, float(m_idx) / 2.0)
 			var merl_m: BoxMesh = BoxMesh.new()
-			merl_m.size = Vector3(2.2, 1.45, 0.85)
+			merl_m.size = Vector3(2.4, 1.65, 0.95)
 			var merl_out: MeshInstance3D = MeshInstance3D.new()
 			merl_out.mesh = merl_m
 			merl_out.material_override = wall_mat
-			merl_out.position = Vector3(mx, 11.4, -1.65)
+			merl_out.position = Vector3(mx, 14.1, -1.95)
 			seg_node.add_child(merl_out)
 
 			var merl_in: MeshInstance3D = MeshInstance3D.new()
 			merl_in.mesh = merl_m
 			merl_in.material_override = wall_mat
-			merl_in.position = Vector3(mx, 11.4, 1.65)
+			merl_in.position = Vector3(mx, 14.1, 1.95)
 			seg_node.add_child(merl_in)
 
 		# Solid wall collision box
 		var col: CollisionShape3D = CollisionShape3D.new()
 		var box: BoxShape3D = BoxShape3D.new()
-		box.size = Vector3(seg_len + 0.4, 12.0, 4.4)
+		box.size = Vector3(seg_len + 0.5, 14.5, 5.2)
 		col.shape = box
-		col.position = Vector3(pos.x, 6.0, pos.z)
+		col.position = Vector3(pos.x, 7.25, pos.z)
 		col.rotation.y = -rad + PI * 0.5
 		wall_body.add_child(col)
 
-	# 4 Intercardinal Corner Bastion Towers (NE, NW, SE, SW)
-	for c_deg in [45.0, 135.0, 225.0, 315.0]:
+	# 8 Intercardinal & Perimeter Bastion Watchtowers along r = 625.5 m
+	for c_deg in [30.0, 60.0, 120.0, 150.0, 210.0, 240.0, 300.0, 330.0]:
 		var crad: float = deg_to_rad(float(c_deg))
-		var cpos: Vector3 = Vector3(cos(crad) * 108.5, 0.0, sin(crad) * 108.5)
+		var cpos: Vector3 = Vector3(cos(crad) * (WALL_CENTER_RADIUS_M + 0.5), 0.0, sin(crad) * (WALL_CENTER_RADIUS_M + 0.5))
 		_build_bastion_watchtower(wall_root, wall_body, cpos, wall_mat, trim_mat, slate_mat, "CornerBastion_%d" % int(c_deg))
 
 	# 4 Cardinal Battlement Gates (N, S, E, W)
@@ -1058,123 +1118,175 @@ func _build_cardinal_gate(
 	gate_node.rotation.y = g_yaw
 	parent.add_child(gate_node)
 
-	var glow_amber: StandardMaterial3D = _get_emissive_mat("gate_torch_amber", Color(1.0, 0.72, 0.28), 3.0)
+	var glow_amber: StandardMaterial3D = _get_emissive_mat("gate_torch_amber", Color(1.0, 0.72, 0.28), 3.2)
 	var banner_mat: StandardMaterial3D = _get_solid_color_mat("city_banner_blue", Color(0.14, 0.34, 0.66), 0.85)
 	var gold_trim: StandardMaterial3D = _get_solid_color_mat("city_banner_gold", Color(0.88, 0.70, 0.24), 0.45, 0.35)
+	var wood_door_mat: StandardMaterial3D = _get_mat("gate_oak_door", TEX_WOOD_PLANK, Color(0.62, 0.44, 0.28), 0.88)
 
-	# Twin flanking square watchtowers (at local X = ±8.5 m, leaving 12.2 m wide clear gateway!)
+	# Monumental twin flanking square watchtowers (tx = ±10.2 m, width 6.2 m -> outer edge ±13.3 m seals curtain wall at ±12.9 m!)
+	# Inner clear arched passage = 14.2 m wide (matching CARDINAL_ROAD_HALF_W = 7.0 m cleanly)
 	for side in [-1.0, 1.0]:
-		var tx: float = side * 8.6
+		var tx: float = side * 10.2
 		var tower_m: BoxMesh = BoxMesh.new()
-		tower_m.size = Vector3(5.0, 15.8, 5.4)
+		tower_m.size = Vector3(6.2, 22.0, 7.6)
 		var tower: MeshInstance3D = MeshInstance3D.new()
+		tower.name = "GateTower_" + ("L" if side < 0.0 else "R")
 		tower.mesh = tower_m
 		tower.material_override = wall_mat
-		tower.position = Vector3(tx, 7.9, 0.0)
+		tower.position = Vector3(tx, 11.0, 0.0)
 		gate_node.add_child(tower)
 
-		# Tower upper parapet & pitched cap
+		# Stone plinth base collar (zero Z-fighting, grounded cleanly at y=0)
+		var plinth_m: BoxMesh = BoxMesh.new()
+		plinth_m.size = Vector3(6.8, 1.8, 8.2)
+		var plinth: MeshInstance3D = MeshInstance3D.new()
+		plinth.mesh = plinth_m
+		plinth.material_override = trim_mat
+		plinth.position = Vector3(tx, 0.9, 0.0)
+		gate_node.add_child(plinth)
+
+		# Tower upper parapet & pitched slate roof
 		var cap_box: BoxMesh = BoxMesh.new()
-		cap_box.size = Vector3(5.6, 1.1, 6.0)
+		cap_box.size = Vector3(7.0, 1.35, 8.4)
 		var cap: MeshInstance3D = MeshInstance3D.new()
 		cap.mesh = cap_box
 		cap.material_override = trim_mat
-		cap.position = Vector3(tx, 15.7, 0.0)
+		cap.position = Vector3(tx, 22.0, 0.0)
 		gate_node.add_child(cap)
 
 		var roof_inst: MeshInstance3D = MeshInstance3D.new()
-		roof_inst.mesh = _build_hip_roof_mesh(5.2, 5.6, 3.6, 0.5)
+		roof_inst.mesh = _build_hip_roof_mesh(6.6, 7.8, 4.8, 0.55)
 		roof_inst.material_override = slate_mat
-		roof_inst.position = Vector3(tx, 16.25, 0.0)
+		roof_inst.position = Vector3(tx, 22.65, 0.0)
 		gate_node.add_child(roof_inst)
 
-		# Glowing torch sconce facing inward toward the city boulevard
+		# Heavy open oak & iron gate leaf swung inward along each jamb
+		var leaf_m: BoxMesh = BoxMesh.new()
+		leaf_m.size = Vector3(0.42, 7.4, 5.4)
+		var leaf: MeshInstance3D = MeshInstance3D.new()
+		leaf.name = "OpenGateLeaf_" + ("L" if side < 0.0 else "R")
+		leaf.mesh = leaf_m
+		leaf.material_override = wood_door_mat
+		leaf.position = Vector3(side * 6.85, 3.7, 2.35)
+		leaf.rotation.y = side * deg_to_rad(10.0)
+		gate_node.add_child(leaf)
+
+		# Horizontal iron strap hinges on open gate leaf
+		for hy in [1.6, 3.7, 5.8]:
+			var strap_m: BoxMesh = BoxMesh.new()
+			strap_m.size = Vector3(0.50, 0.28, 5.1)
+			var strap: MeshInstance3D = MeshInstance3D.new()
+			strap.mesh = strap_m
+			strap.material_override = iron_mat
+			strap.position = Vector3(side * 6.85, float(hy), 2.35)
+			strap.rotation.y = side * deg_to_rad(10.0)
+			gate_node.add_child(strap)
+
+		# Warm jamb lantern sconce facing inward toward the city boulevard
 		var torch_m: BoxMesh = BoxMesh.new()
-		torch_m.size = Vector3(0.45, 0.75, 0.45)
+		torch_m.size = Vector3(0.52, 0.88, 0.52)
 		var torch: MeshInstance3D = MeshInstance3D.new()
 		torch.mesh = torch_m
 		torch.material_override = glow_amber
-		torch.position = Vector3(tx - side * 1.4, 4.4, 2.85)
+		torch.position = Vector3(tx - side * 2.1, 4.8, 3.98)
 		gate_node.add_child(torch)
 
 		# City heraldic banner hanging on inner tower face
 		var ban_m: BoxMesh = BoxMesh.new()
-		ban_m.size = Vector3(1.5, 4.6, 0.14)
+		ban_m.size = Vector3(1.9, 6.2, 0.16)
 		var ban: MeshInstance3D = MeshInstance3D.new()
 		ban.mesh = ban_m
 		ban.material_override = banner_mat
-		ban.position = Vector3(tx, 9.6, 2.82)
+		ban.position = Vector3(tx, 12.6, 3.92)
 		gate_node.add_child(ban)
 
 		var btrim_m: BoxMesh = BoxMesh.new()
-		btrim_m.size = Vector3(1.7, 0.25, 0.20)
+		btrim_m.size = Vector3(2.2, 0.30, 0.22)
 		var btrim: MeshInstance3D = MeshInstance3D.new()
 		btrim.mesh = btrim_m
 		btrim.material_override = gold_trim
-		btrim.position = Vector3(tx, 11.95, 2.85)
+		btrim.position = Vector3(tx, 15.75, 3.96)
 		gate_node.add_child(btrim)
 
-		# Solid tower collider (transformed to world space)
-		var local_world: Vector3 = g_pos + Vector3(tx, 8.0, 0.0).rotated(Vector3.UP, g_yaw)
+		# Solid tower collider sealing gap cleanly from ±6.9 m to ±13.5 m
+		var local_world: Vector3 = g_pos + Vector3(tx, 11.0, 0.0).rotated(Vector3.UP, g_yaw)
 		var tcol: CollisionShape3D = CollisionShape3D.new()
 		var tbox: BoxShape3D = BoxShape3D.new()
-		tbox.size = Vector3(5.2, 16.0, 5.6)
+		tbox.size = Vector3(6.6, 22.0, 8.2)
 		tcol.shape = tbox
 		tcol.position = local_world
 		tcol.rotation.y = g_yaw
 		wall_body.add_child(tcol)
 
-	# Overhead stone gatehouse bridge lintel (y = 6.8..11.4 m — wide unobstructed sightline!)
+	# Monumental overhead stone gatehouse bridge lintel (y = 8.4..14.0 m — wide unobstructed 8.4 m archway!)
 	var lintel_m: BoxMesh = BoxMesh.new()
-	lintel_m.size = Vector3(12.6, 4.4, 4.6)
+	lintel_m.size = Vector3(15.0, 5.6, 6.2)
 	var lintel: MeshInstance3D = MeshInstance3D.new()
+	lintel.name = "GateArchLintel"
 	lintel.mesh = lintel_m
 	lintel.material_override = wall_mat
-	lintel.position = Vector3(0.0, 9.0, 0.0)
+	lintel.position = Vector3(0.0, 11.2, 0.0)
 	gate_node.add_child(lintel)
 
-	# Raised iron portcullis teeth under the lintel
-	for p_i in range(7):
-		var px: float = lerpf(-5.1, 5.1, float(p_i) / 6.0)
+	# Upper bridge cornice & stone battlements
+	var bridge_corn_m: BoxMesh = BoxMesh.new()
+	bridge_corn_m.size = Vector3(15.2, 0.65, 6.8)
+	var bridge_corn: MeshInstance3D = MeshInstance3D.new()
+	bridge_corn.mesh = bridge_corn_m
+	bridge_corn.material_override = trim_mat
+	bridge_corn.position = Vector3(0.0, 14.2, 0.0)
+	gate_node.add_child(bridge_corn)
+
+	# Raised iron portcullis teeth & crossbar under the archway
+	var bar_m: BoxMesh = BoxMesh.new()
+	bar_m.size = Vector3(13.8, 0.34, 0.34)
+	var bar: MeshInstance3D = MeshInstance3D.new()
+	bar.mesh = bar_m
+	bar.material_override = iron_mat
+	bar.position = Vector3(0.0, 8.1, 0.0)
+	gate_node.add_child(bar)
+
+	for p_i in range(9):
+		var px: float = lerpf(-6.0, 6.0, float(p_i) / 8.0)
 		var spike_m: BoxMesh = BoxMesh.new()
-		spike_m.size = Vector3(0.24, 1.25, 0.24)
+		spike_m.size = Vector3(0.24, 1.45, 0.24)
 		var spike: MeshInstance3D = MeshInstance3D.new()
 		spike.mesh = spike_m
 		spike.material_override = iron_mat
-		spike.position = Vector3(px, 6.4, 0.0)
+		spike.position = Vector3(px, 7.65, 0.0)
 		gate_node.add_child(spike)
 
 	# Warm gatehouse OmniLight3D
 	var glight: OmniLight3D = OmniLight3D.new()
-	glight.position = Vector3(0.0, 5.6, 3.2)
+	glight.position = Vector3(0.0, 6.2, 4.2)
 	glight.light_color = Color(1.0, 0.78, 0.42)
-	glight.light_energy = 2.6
-	glight.omni_range = 18.0
+	glight.light_energy = 3.2
+	glight.omni_range = 24.0
 	glight.shadow_enabled = false
 	glight.distance_fade_enabled = true
-	glight.distance_fade_begin = 60.0
-	glight.distance_fade_length = 25.0
+	glight.distance_fade_begin = 95.0
+	glight.distance_fade_length = 35.0
 	gate_node.add_child(glight)
 
-	# Crisp floating Spanish gate signpost
-	_add_floating_sign(gate_node, str(spec["title"]), Vector3(0.0, 12.6, 2.6), Color(0.98, 0.94, 0.78), 46)
+	# Crisp floating Spanish gate signpost (Puerta Norte / Sur / Este / Oeste)
+	_add_floating_sign(gate_node, str(spec["title"]), Vector3(0.0, 16.0, 3.6), Color(0.98, 0.94, 0.78), 54)
 
-	# Gate exit trigger Area3D cleanly positioned at the outer threshold
+	# 1. Walk-through gate exit trigger Area3D cleanly inside the outer archway threshold
 	var exit_area: Area3D = Area3D.new()
 	exit_area.name = "ExitTrigger_" + g_id
 	exit_area.collision_layer = 0
 	exit_area.collision_mask = PLAYER_COLLISION_LAYER
 	exit_area.monitoring = _gate_triggers_enabled
 	exit_area.monitorable = false
-	exit_area.position = g_pos + g_out * 2.2
+	exit_area.position = g_pos + g_out * 1.4
 	exit_area.rotation.y = g_yaw
 	parent.add_child(exit_area)
 
 	var exit_col: CollisionShape3D = CollisionShape3D.new()
 	var exit_box: BoxShape3D = BoxShape3D.new()
-	exit_box.size = Vector3(12.2, 4.5, 4.2)
+	exit_box.size = Vector3(14.0, 5.5, 4.6)
 	exit_col.shape = exit_box
-	exit_col.position = Vector3(0.0, 2.25, 0.0)
+	exit_col.position = Vector3(0.0, 2.75, 0.0)
 	exit_area.add_child(exit_col)
 
 	var ov_spawn: String = str(spec["overworld_spawn"])
@@ -1187,12 +1299,27 @@ func _build_cardinal_gate(
 	)
 	_gate_areas.append(exit_area)
 
-	# Invisible safety backstop wall just outside the exit trigger so player never falls off
+	# 2. Optional [E] Interactable3D right at the inner threshold (for quick explicit exit!)
+	var nice_title: String = "Puerta " + str(spec["title"]).substr(7).capitalize()
+	var gate_inter: Node3D = _create_interactable(
+		"GateInteractable_" + g_id,
+		g_pos - g_out * 2.4,
+		"Salir a Isla A1 (%s)" % nice_title,
+		4.8,
+		3.2
+	)
+	parent.add_child(gate_inter)
+	gate_inter.connect("interacted", func(_player: Node) -> void:
+		if _gate_triggers_enabled:
+			gate_triggered.emit(g_id, ov_spawn, ov_facing)
+	)
+
+	# Invisible safety backstop wall just outside the exit trigger so player never walks off disc
 	var stop_col: CollisionShape3D = CollisionShape3D.new()
 	var stop_box: BoxShape3D = BoxShape3D.new()
-	stop_box.size = Vector3(14.0, 8.0, 1.5)
+	stop_box.size = Vector3(16.0, 9.0, 1.5)
 	stop_col.shape = stop_box
-	stop_col.position = g_pos + g_out * 5.6 + Vector3(0.0, 4.0, 0.0)
+	stop_col.position = g_pos + g_out * 5.2 + Vector3(0.0, 4.5, 0.0)
 	stop_col.rotation.y = g_yaw
 	wall_body.add_child(stop_col)
 
@@ -2814,8 +2941,8 @@ func _add_pixel_tree(parent: Node3D, pos: Vector3, style: String) -> void:
 	var spr: Sprite3D = Sprite3D.new()
 	spr.texture = tex
 	var h_px: float = maxf(float(tex.get_height()), 1.0)
-	# Strictly enforce unified 20.0 logical texels/m (0.025 on 2x2-block 128x128 sprites -> 3.20 m tall)
-	spr.pixel_size = 0.025
+	# Strictly enforce unified 16.0 logical texels/m (0.03125 on 2x2-block 128x128 sprites -> 4.00 m tall)
+	spr.pixel_size = 0.03125
 	spr.centered = true
 	# SA-11 128x128 props anchor base at y=122 (58 px below center); 48x64 fallback anchors at y=60 (28 px)
 	var base_offset_y: float = (h_px * 0.5 - 6.0) if h_px >= 96.0 else (h_px * 0.5 - 4.0)
@@ -2866,7 +2993,7 @@ func _add_pixel_rockery(parent: Node3D, pos: Vector3) -> void:
 	spr.name = "GardenRockery"
 	spr.texture = tex
 	var h_px: float = maxf(float(tex.get_height()), 1.0)
-	spr.pixel_size = 0.025
+	spr.pixel_size = 0.03125
 	spr.centered = true
 	spr.offset = Vector2(0.0, h_px * 0.5 - 6.0)
 	spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y

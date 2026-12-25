@@ -121,6 +121,8 @@ func _sync_game_state_on_enter() -> void:
 	GameState.current_scene_path = CIUDAD_CENTRAL_SCENE_PATH
 	if not SceneManager.pending_spawn_id.is_empty():
 		GameState.last_spawn_id = SceneManager.pending_spawn_id
+	if GameState.has_method("reveal_a1_fog_world"):
+		GameState.call("reveal_a1_fog_world", 0.0, 0.0, 1450.0)
 	GameState.emit_state_changed()
 
 
@@ -204,8 +206,8 @@ func _spawn_player() -> void:
 		SceneManager.use_pending_position_3d = false
 		if cand != Vector3.ZERO:
 			var flat: Vector2 = Vector2(cand.x, cand.z)
-			if flat.length() > 102.0:
-				flat = flat.normalized() * 92.0
+			if flat.length() > 612.0:
+				flat = flat.normalized() * 598.0
 			spawn_pos = Vector3(flat.x, maxf(cand.y, 0.05), flat.y)
 
 	var existing_player: Node = null
@@ -744,17 +746,9 @@ func _open_fallback_teleport_modal() -> void:
 	_fallback_tp_layer.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
+	panel.theme = NexPanel.get_ui_theme()
 	panel.custom_minimum_size = Vector2(560.0, 360.0)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.09, 0.17, 0.96)
-	style.border_color = Color(0.28, 0.90, 1.0, 0.92)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 26.0
-	style.content_margin_right = 26.0
-	style.content_margin_top = 22.0
-	style.content_margin_bottom = 22.0
-	panel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(panel, false, 26.0, 22.0, true)
 	center.add_child(panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -764,8 +758,8 @@ func _open_fallback_teleport_modal() -> void:
 	var title: Label = Label.new()
 	title.text = "✦ TELETRANSPORTE CENTRAL (EL NÚCLEO) ✦"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
 	vbox.add_child(title)
 
 	var sub: Label = Label.new()
@@ -834,31 +828,25 @@ func _build_city_hud_overlay() -> void:
 	hud_layer.layer = 32
 	add_child(hud_layer)
 
-	# Bottom-right crisp controls bar
+	# Bottom-center crisp NexPanel controls bar (zero overlap with bottom-right minimap!)
 	var hint_bg: PanelContainer = PanelContainer.new()
-	hint_bg.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint_bg.offset_left = -640.0
-	hint_bg.offset_right = -24.0
+	hint_bg.name = "ControlsHintPanel"
+	hint_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_bg.offset_left = -380.0
+	hint_bg.offset_right = 380.0
 	hint_bg.offset_top = -54.0
 	hint_bg.offset_bottom = -18.0
 	hint_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hstyle: StyleBoxFlat = StyleBoxFlat.new()
-	hstyle.bg_color = Color(0.04, 0.06, 0.12, 0.72)
-	hstyle.border_color = Color(0.32, 0.76, 0.92, 0.45)
-	hstyle.set_border_width_all(1)
-	hstyle.set_corner_radius_all(5)
-	hstyle.content_margin_left = 14.0
-	hstyle.content_margin_right = 14.0
-	hstyle.content_margin_top = 6.0
-	hstyle.content_margin_bottom = 6.0
-	hint_bg.add_theme_stylebox_override("panel", hstyle)
+	NexPanel.apply_to_panel(hint_bg, true, 16.0, 7.0, false)
 	hud_layer.add_child(hint_bg)
 
 	_controls_hint_label = Label.new()
-	_controls_hint_label.text = "[WASD] Mover  ·  [Shift] Correr  ·  [E] Interactuar  ·  [M] Mapa  ·  [J] Arma  ·  [Esc] Opciones"
-	_controls_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_controls_hint_label.add_theme_font_size_override("font_size", 14)
-	_controls_hint_label.add_theme_color_override("font_color", Color(0.88, 0.94, 0.98, 0.92))
+	_controls_hint_label.text = "[WASD] Mover  ·  [Shift] Correr  ·  [Ratón/Q·E] Cámara  ·  [E] Interactuar  ·  [M] Mapa  ·  [J] Arma  ·  [Esc] Opciones"
+	_controls_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_controls_hint_label.add_theme_font_size_override("font_size", 13)
+	_controls_hint_label.add_theme_color_override("font_color", NexPanel.COLOR_WHITE)
+	_controls_hint_label.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	_controls_hint_label.add_theme_constant_override("outline_size", 2)
 	hint_bg.add_child(_controls_hint_label)
 
 
@@ -868,27 +856,21 @@ func _show_zone_banner(title_text: String, subtitle_text: String) -> void:
 	layer.layer = 40
 	add_child(layer)
 
+	var top_off: float = 72.0 if bool(GameState.get("has_custom_waypoint")) else 24.0
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	center.offset_top = 34.0
-	center.offset_bottom = 132.0
+	center.offset_top = top_off
+	center.offset_bottom = top_off + 94.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(center)
 
+	# Centered top banner (x in [740..1180]) -> >= 92 px clearance from ObjectiveCard [28..648] and FpsOverlay [1706..1900]
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460.0, 82.0)
+	panel.name = "ZoneBannerPanel"
+	panel.custom_minimum_size = Vector2(440.0, 86.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.modulate.a = 0.0
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.08, 0.15, 0.86)
-	style.border_color = Color(0.32, 0.88, 1.0, 0.85)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 28.0
-	style.content_margin_right = 28.0
-	style.content_margin_top = 12.0
-	style.content_margin_bottom = 12.0
-	panel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(panel, false, 28.0, 14.0, true)
 	center.add_child(panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -899,15 +881,19 @@ func _show_zone_banner(title_text: String, subtitle_text: String) -> void:
 	var t_lbl: Label = Label.new()
 	t_lbl.text = "✦  %s  ✦" % title_text
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t_lbl.add_theme_font_size_override("font_size", 24)
-	t_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
+	t_lbl.add_theme_font_size_override("font_size", 23)
+	t_lbl.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+	t_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	t_lbl.add_theme_constant_override("outline_size", 4)
 	vb.add_child(t_lbl)
 
 	var s_lbl: Label = Label.new()
 	s_lbl.text = subtitle_text
 	s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s_lbl.add_theme_font_size_override("font_size", 15)
-	s_lbl.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98))
+	s_lbl.add_theme_color_override("font_color", NexPanel.COLOR_WHITE)
+	s_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	s_lbl.add_theme_constant_override("outline_size", 3)
 	vb.add_child(s_lbl)
 
 	_zone_banner_panel = panel

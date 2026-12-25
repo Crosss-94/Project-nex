@@ -1,128 +1,19 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/ui/options_menu.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/nex_ui_theme.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/nex_panel_frame.png" id="3"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_outer"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.055, 0.09, 0.155, 0.96)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.36, 0.84, 0.98, 0.92)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-shadow_color = Color(0.01, 0.03, 0.08, 0.78)
-shadow_size = 18
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_inner"]
-bg_color = Color(0.075, 0.118, 0.195, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.18, 0.36, 0.54, 0.9)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_slider_bg"]
-content_margin_top = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.04, 0.068, 0.12, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.22, 0.44, 0.62, 0.9)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_slider_fill"]
-bg_color = Color(0.26, 0.82, 0.98, 0.92)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_slider_hl"]
-bg_color = Color(0.46, 0.94, 1, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_btn_normal"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.095, 0.155, 0.25, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.24, 0.48, 0.66, 0.88)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_btn_focus"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.13, 0.26, 0.41, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.42, 0.92, 1, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_btn_pressed"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.18, 0.36, 0.54, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.68, 0.98, 1, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_btn_primary"]
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 22.0
-content_margin_bottom = 10.0
-bg_color = Color(0.1, 0.32, 0.46, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.38, 0.9, 1, 0.96)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[sub_resource type="StyleBoxTexture" id="StyleBox_nex_frame"]
+content_margin_left = 26.0
+content_margin_top = 22.0
+content_margin_right = 26.0
+content_margin_bottom = 22.0
+texture = ExtResource("3")
+texture_margin_left = 22.0
+texture_margin_top = 22.0
+texture_margin_right = 22.0
+texture_margin_bottom = 22.0
 
 [node name="OptionsMenu" type="Control"]
 layout_mode = 3
@@ -132,6 +23,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
+theme = ExtResource("2")
 script = ExtResource("1")
 
 [node name="DimBackdrop" type="ColorRect" parent="."]
@@ -141,7 +33,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.018, 0.032, 0.068, 0.76)
+color = Color(0.015, 0.025, 0.05, 0.80)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -153,335 +45,387 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="OuterFrame" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(840, 720)
+texture_filter = 1
+custom_minimum_size = Vector2(880, 820)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_outer")
+theme_override_styles/panel = SubResource("StyleBox_nex_frame")
 
-[node name="InnerFrame" type="PanelContainer" parent="Center/OuterFrame"]
+[node name="Margin" type="MarginContainer" parent="Center/OuterFrame"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBox_inner")
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
 
-[node name="Margin" type="MarginContainer" parent="Center/OuterFrame/InnerFrame"]
+[node name="MainVBox" type="VBoxContainer" parent="Center/OuterFrame/Margin"]
 layout_mode = 2
-theme_override_constants/margin_left = 34
-theme_override_constants/margin_top = 26
-theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 26
+theme_override_constants/separation = 14
 
-[node name="MainVBox" type="VBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Header" type="VBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox"]
+[node name="Header" type="VBoxContainer" parent="Center/OuterFrame/Margin/MainVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TitleLabel" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Header"]
+[node name="TitleLabel" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Header"]
+texture_filter = 2
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.96, 1, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 1)
+theme_override_colors/font_outline_color = Color(0.047, 0.067, 0.098, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 30
 text = "✦  OPCIONES  ✦"
 horizontal_alignment = 1
 
-[node name="DividerTop" type="ColorRect" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Header"]
+[node name="DividerTop" type="ColorRect" parent="Center/OuterFrame/Margin/MainVBox/Header"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
-color = Color(0.28, 0.78, 0.96, 0.65)
+color = Color(0.761, 0.506, 0.239, 0.85)
 
-[node name="Scroll" type="ScrollContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox"]
+[node name="Scroll" type="ScrollContainer" parent="Center/OuterFrame/Margin/MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="VBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll"]
+[node name="Rows" type="VBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 11
 
-[node name="SecAudio" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="SecAudio" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+texture_filter = 2
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.78, 0.44, 0.95)
-theme_override_font_sizes/font_size = 18
-text = "AUDIO"
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 0.98)
+theme_override_font_sizes/font_size = 17
+text = "✦ AUDIO"
 
-[node name="RowMaster" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowMaster" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Volumen general"
 
-[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster"]
+[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster"]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="SliderMaster" type="HSlider" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox"]
+[node name="SliderMaster" type="HSlider" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_styles/slider = SubResource("StyleBox_slider_bg")
-theme_override_styles/grabber_area = SubResource("StyleBox_slider_fill")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBox_slider_hl")
 value = 90.0
 
-[node name="ValMaster" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox"]
+[node name="ValMaster" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox"]
+texture_filter = 2
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.392, 0.902, 1, 1)
+theme_override_font_sizes/font_size = 19
 text = "90 %"
 horizontal_alignment = 2
 
-[node name="RowSfx" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowSfx" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Efectos de sonido (SFX)"
 
-[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx"]
+[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx"]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="SliderSfx" type="HSlider" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox"]
+[node name="SliderSfx" type="HSlider" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_styles/slider = SubResource("StyleBox_slider_bg")
-theme_override_styles/grabber_area = SubResource("StyleBox_slider_fill")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBox_slider_hl")
 value = 90.0
 
-[node name="ValSfx" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox"]
+[node name="ValSfx" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox"]
+texture_filter = 2
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.392, 0.902, 1, 1)
+theme_override_font_sizes/font_size = 19
 text = "90 %"
 horizontal_alignment = 2
 
-[node name="RowMusic" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowMusic" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Música y ambiente"
 
-[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic"]
+[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic"]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="SliderMusic" type="HSlider" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox"]
+[node name="SliderMusic" type="HSlider" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_styles/slider = SubResource("StyleBox_slider_bg")
-theme_override_styles/grabber_area = SubResource("StyleBox_slider_fill")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBox_slider_hl")
 value = 80.0
 
-[node name="ValMusic" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox"]
+[node name="ValMusic" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox"]
+texture_filter = 2
 custom_minimum_size = Vector2(64, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.392, 0.902, 1, 1)
+theme_override_font_sizes/font_size = 19
 text = "80 %"
 horizontal_alignment = 2
 
-[node name="Spacer1" type="Control" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
-custom_minimum_size = Vector2(0, 6)
+[node name="Spacer1" type="Control" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="SecVideo" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="SecVideo" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+texture_filter = 2
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.78, 0.44, 0.95)
-theme_override_font_sizes/font_size = 18
-text = "GRÁFICOS Y PANTALLA"
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 0.98)
+theme_override_font_sizes/font_size = 17
+text = "✦ GRÁFICOS Y PANTALLA"
 
-[node name="RowFullscreen" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowFullscreen" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Pantalla completa"
 
-[node name="BtnFullscreen" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen"]
-custom_minimum_size = Vector2(280, 42)
+[node name="BtnFullscreen" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen"]
+custom_minimum_size = Vector2(280, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+theme_override_font_sizes/font_size = 18
 text = "◄  Desactivada  ►"
 
-[node name="RowDof" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowDof" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowDof"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowDof"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Profundidad de campo HD-2D"
 
-[node name="BtnDof" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowDof"]
-custom_minimum_size = Vector2(280, 42)
+[node name="BtnDof" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowDof"]
+custom_minimum_size = Vector2(280, 40)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+theme_override_font_sizes/font_size = 18
 text = "◄  Sutil  ►"
 
-[node name="RowFog" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="RowFog" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFog"]
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFog"]
+texture_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
-text = "Niebla volumétrica"
-
-[node name="BtnFog" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFog"]
-custom_minimum_size = Vector2(280, 42)
-layout_mode = 2
 theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+text = "Niebla atmosférica"
+
+[node name="BtnFog" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFog"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "◄  Activada  ►"
 
-[node name="Spacer2" type="Control" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
-custom_minimum_size = Vector2(0, 6)
+[node name="SpacerCam" type="Control" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="SecGameplay" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
+[node name="SecCamera" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+texture_filter = 2
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.78, 0.44, 0.95)
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 0.98)
+theme_override_font_sizes/font_size = 17
+text = "✦ CÁMARA LIBRE 3D (ISLA A1)"
+
+[node name="RowCamSens" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Sensibilidad de cámara"
+
+[node name="ControlBox" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SliderCamSens" type="HSlider" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens/ControlBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 10.0
+max_value = 150.0
+step = 5.0
+value = 35.0
+
+[node name="ValCamSens" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens/ControlBox"]
+texture_filter = 2
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.392, 0.902, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "35 %"
+horizontal_alignment = 2
+
+[node name="RowCamInvert" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamInvert"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Invertir eje Y"
+
+[node name="BtnCamInvert" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamInvert"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "JUGABILIDAD E INTERFAZ"
-
-[node name="RowTextSpeed" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
-text = "Velocidad de texto"
-
-[node name="BtnTextSpeed" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed"]
-custom_minimum_size = Vector2(280, 42)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
-text = "◄  Normal  ►"
-
-[node name="RowFps" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Lbl" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFps"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.96)
-theme_override_font_sizes/font_size = 22
-text = "Mostrar FPS"
-
-[node name="BtnFps" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFps"]
-custom_minimum_size = Vector2(280, 42)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
 text = "◄  Desactivado  ►"
 
-[node name="DividerBottom" type="ColorRect" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox"]
+[node name="RowCamRmb" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamRmb"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Órbita solo con clic derecho"
+
+[node name="BtnCamRmb" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamRmb"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "◄  Desactivado  ►"
+
+[node name="Spacer2" type="Control" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="SecGameplay" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+texture_filter = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 0.98)
+theme_override_font_sizes/font_size = 17
+text = "✦ JUGABILIDAD E INTERFAZ"
+
+[node name="RowTextSpeed" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Velocidad de texto"
+
+[node name="BtnTextSpeed" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "◄  Normal  ►"
+
+[node name="RowMinimap" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMinimap"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Mostrar minimapa"
+
+[node name="BtnMinimap" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMinimap"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "◄  Activado  ►"
+
+[node name="RowFps" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Lbl" type="Label" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFps"]
+texture_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Mostrar FPS"
+
+[node name="BtnFps" type="Button" parent="Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFps"]
+custom_minimum_size = Vector2(280, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "◄  Desactivado  ►"
+
+[node name="DividerBottom" type="ColorRect" parent="Center/OuterFrame/Margin/MainVBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
-color = Color(0.22, 0.56, 0.76, 0.5)
+color = Color(0.761, 0.506, 0.239, 0.65)
 
-[node name="HintLabel" type="Label" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox"]
+[node name="HintLabel" type="Label" parent="Center/OuterFrame/Margin/MainVBox"]
+texture_filter = 2
 layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.76, 0.88, 0.85)
+theme_override_colors/font_color = Color(0.659, 0.784, 0.882, 0.9)
 theme_override_font_sizes/font_size = 15
 text = "↑/↓ Navegar   •   ←/→ Ajustar   •   Enter Confirmar   •   Esc Cerrar"
 horizontal_alignment = 1
 
-[node name="FooterButtons" type="HBoxContainer" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox"]
+[node name="FooterButtons" type="HBoxContainer" parent="Center/OuterFrame/Margin/MainVBox"]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="BtnReset" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons"]
-custom_minimum_size = Vector2(180, 46)
+[node name="BtnReset" type="Button" parent="Center/OuterFrame/Margin/MainVBox/FooterButtons"]
+custom_minimum_size = Vector2(180, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.9, 0.96, 0.92)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+theme_override_font_sizes/font_size = 18
 text = "RESTABLECER"
 
-[node name="BtnClose" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons"]
-custom_minimum_size = Vector2(180, 46)
+[node name="BtnClose" type="Button" parent="Center/OuterFrame/Margin/MainVBox/FooterButtons"]
+custom_minimum_size = Vector2(180, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.92, 0.98, 0.95)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_normal")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+theme_override_font_sizes/font_size = 18
 text = "CERRAR"
 
-[node name="BtnSave" type="Button" parent="Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons"]
-custom_minimum_size = Vector2(210, 46)
+[node name="BtnSave" type="Button" parent="Center/OuterFrame/Margin/MainVBox/FooterButtons"]
+custom_minimum_size = Vector2(210, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.98, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 21
-theme_override_styles/normal = SubResource("StyleBox_btn_primary")
-theme_override_styles/hover = SubResource("StyleBox_btn_focus")
-theme_override_styles/pressed = SubResource("StyleBox_btn_pressed")
-theme_override_styles/focus = SubResource("StyleBox_btn_focus")
+theme_override_colors/font_color = Color(0.949, 0.788, 0.369, 1)
+theme_override_font_sizes/font_size = 19
 text = "GUARDAR"

@@ -1,8 +1,8 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/dialogue_box.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/dialogue_frame.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/panel_frame.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/nex_panel_frame.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/nex_panel_compact.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/continue_arrow.png" id="4"]
 
 [node name="DialogueBox" type="Control"]
@@ -50,10 +50,10 @@ offset_top = -236.0
 grow_horizontal = 2
 grow_vertical = 0
 texture = ExtResource("2")
-patch_margin_left = 18
-patch_margin_top = 18
-patch_margin_right = 18
-patch_margin_bottom = 18
+patch_margin_left = 22
+patch_margin_top = 22
+patch_margin_right = 22
+patch_margin_bottom = 22
 
 [node name="MarginContainer" type="MarginContainer" parent="CenterContainer/BoxRoot/BodyFrame"]
 layout_mode = 1
@@ -100,10 +100,10 @@ offset_top = 12.0
 offset_right = 420.0
 offset_bottom = 68.0
 texture = ExtResource("3")
-patch_margin_left = 14
-patch_margin_top = 14
-patch_margin_right = 14
-patch_margin_bottom = 14
+patch_margin_left = 12
+patch_margin_top = 12
+patch_margin_right = 12
+patch_margin_bottom = 12
 
 [node name="SpeakerLabel" type="Label" parent="CenterContainer/BoxRoot/SpeakerBadge"]
 layout_mode = 1

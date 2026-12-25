@@ -4,12 +4,14 @@
     "height_km": 7.5,
     "city_diameter_km": 1.25,
     "city_radius_km": 0.625,
-    "world_scale_factor": 0.16,
-    "overworld_width_m": 1000.0,
-    "overworld_height_m": 1200.0,
-    "city_wall_radius_m": 100.0,
+    "world_scale_factor": 1.0,
+    "overworld_width_m": 6250.0,
+    "overworld_height_m": 7500.0,
+    "city_wall_radius_m": 625.0,
     "max_real_altitude_m": 1650.0,
-    "visual_height_scale": 0.055,
+    "visual_height_scale": 0.38,
+    "high_mountain_soft_knee_m": 600.0,
+    "high_mountain_soft_ratio": 0.9,
     "heightmap_size": [
       250,
       300
@@ -63,7 +65,8 @@
       "v0": 0.16,
       "u1": 0.88,
       "v1": 0.844
-    }
+    },
+    "city_wall_diameter_m": 1250.0
   },
   "landmarks": {
     "ciudad_central": {
@@ -77,10 +80,10 @@
       "world_x": 0.0,
       "world_z": 0.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "discovered_by_default": true,
-      "radius_m": 100.0
+      "radius_m": 625.0
     },
     "tp_central": {
       "id": "tp_central",
@@ -93,7 +96,7 @@
       "world_x": 0.0,
       "world_z": 0.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "discovered_by_default": true
     },
@@ -102,13 +105,13 @@
       "name": "Claro de Llegada",
       "type": "spawn",
       "u": 0.5,
-      "v": 0.6233,
+      "v": 0.596,
       "x_km": 3.125,
-      "z_km": 4.675,
+      "z_km": 4.47,
       "world_x": 0.0,
-      "world_z": 148.0,
+      "world_z": 720.0,
       "altitude_m": 72.0,
-      "world_y": 3.96,
+      "world_y": 32.4,
       "discovered_by_default": true
     },
     "gate_north": {
@@ -116,13 +119,13 @@
       "name": "Puerta Norte de Ciudad Central",
       "type": "gate",
       "u": 0.5,
-      "v": 0.4133,
+      "v": 0.4146666666666667,
       "x_km": 3.125,
-      "z_km": 3.1,
+      "z_km": 3.11,
       "world_x": 0.0,
-      "world_z": -104.0,
+      "world_z": -640.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "target_spawn": "from_overworld_north"
     },
@@ -131,13 +134,13 @@
       "name": "Puerta Sur de Ciudad Central",
       "type": "gate",
       "u": 0.5,
-      "v": 0.5867,
+      "v": 0.5853333333333334,
       "x_km": 3.125,
-      "z_km": 4.4,
+      "z_km": 4.39,
       "world_x": 0.0,
-      "world_z": 104.0,
+      "world_z": 640.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "target_spawn": "from_overworld_south"
     },
@@ -145,14 +148,14 @@
       "id": "gate_east",
       "name": "Puerta Este de Ciudad Central",
       "type": "gate",
-      "u": 0.604,
+      "u": 0.6024,
       "v": 0.5,
-      "x_km": 3.775,
+      "x_km": 3.765,
       "z_km": 3.75,
-      "world_x": 104.0,
+      "world_x": 640.0,
       "world_z": 0.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "target_spawn": "from_overworld_east"
     },
@@ -160,14 +163,14 @@
       "id": "gate_west",
       "name": "Puerta Oeste de Ciudad Central",
       "type": "gate",
-      "u": 0.396,
+      "u": 0.3976,
       "v": 0.5,
-      "x_km": 2.475,
+      "x_km": 2.485,
       "z_km": 3.75,
-      "world_x": -104.0,
+      "world_x": -640.0,
       "world_z": 0.0,
       "altitude_m": 65.0,
-      "world_y": 3.58,
+      "world_y": 29.25,
       "target_scene": "res://scenes/world_a1/ciudad_central_a1.tscn",
       "target_spawn": "from_overworld_west"
     },
@@ -179,10 +182,10 @@
       "v": 0.192,
       "x_km": 1.45,
       "z_km": 1.44,
-      "world_x": -268.0,
-      "world_z": -369.6,
+      "world_x": -1675.0,
+      "world_z": -2310.0,
       "altitude_m": 8.8,
-      "world_y": 0.48,
+      "world_y": 3.96,
       "discovered_by_default": false,
       "facing_deg": -90.0
     },
@@ -194,10 +197,10 @@
       "v": 0.2,
       "x_km": 1.988,
       "z_km": 1.5,
-      "world_x": -182.0,
-      "world_z": -360.0,
+      "world_x": -1137.5,
+      "world_z": -2250.0,
       "altitude_m": 68.0,
-      "world_y": 3.74,
+      "world_y": 30.6,
       "discovered_by_default": false
     },
     "tp_noroeste": {
@@ -208,10 +211,10 @@
       "v": 0.158,
       "x_km": 2.138,
       "z_km": 1.185,
-      "world_x": -158.0,
-      "world_z": -410.4,
+      "world_x": -987.5,
+      "world_z": -2565.0,
       "altitude_m": 14.6,
-      "world_y": 0.8,
+      "world_y": 6.57,
       "target_scene": "res://scenes/world_a1/isla_a1_overworld.tscn",
       "discovered_by_default": false
     },
@@ -223,10 +226,10 @@
       "v": 0.152,
       "x_km": 3.8,
       "z_km": 1.14,
-      "world_x": 108.0,
-      "world_z": -417.6,
+      "world_x": 675.0,
+      "world_z": -2610.0,
       "altitude_m": 85.0,
-      "world_y": 4.67,
+      "world_y": 38.25,
       "discovered_by_default": false
     },
     "puerto_este": {
@@ -237,10 +240,10 @@
       "v": 0.44,
       "x_km": 5.55,
       "z_km": 3.3,
-      "world_x": 388.0,
-      "world_z": -72.0,
+      "world_x": 2425.0,
+      "world_z": -450.0,
       "altitude_m": 11.9,
-      "world_y": 0.65,
+      "world_y": 5.36,
       "discovered_by_default": false,
       "facing_deg": 90.0
     },
@@ -252,10 +255,10 @@
       "v": 0.412,
       "x_km": 5.337,
       "z_km": 3.09,
-      "world_x": 354.0,
-      "world_z": -105.6,
+      "world_x": 2212.5,
+      "world_z": -660.0,
       "altitude_m": 68.0,
-      "world_y": 3.74,
+      "world_y": 30.6,
       "discovered_by_default": false
     },
     "tp_este": {
@@ -266,10 +269,10 @@
       "v": 0.438,
       "x_km": 5.137,
       "z_km": 3.285,
-      "world_x": 322.0,
-      "world_z": -74.4,
+      "world_x": 2012.5,
+      "world_z": -465.0,
       "altitude_m": 88.0,
-      "world_y": 4.84,
+      "world_y": 39.6,
       "target_scene": "res://scenes/world_a1/isla_a1_overworld.tscn",
       "discovered_by_default": false
     },
@@ -281,10 +284,10 @@
       "v": 0.94,
       "x_km": 2.094,
       "z_km": 7.05,
-      "world_x": -165.0,
-      "world_z": 528.0,
+      "world_x": -1031.25,
+      "world_z": 3300.0,
       "altitude_m": 18.0,
-      "world_y": 0.99,
+      "world_y": 8.1,
       "discovered_by_default": false,
       "facing_deg": 180.0
     },
@@ -296,10 +299,10 @@
       "v": 0.88,
       "x_km": 1.95,
       "z_km": 6.6,
-      "world_x": -188.0,
-      "world_z": 456.0,
+      "world_x": -1175.0,
+      "world_z": 2850.0,
       "altitude_m": 24.6,
-      "world_y": 1.35,
+      "world_y": 11.07,
       "discovered_by_default": false
     },
     "tp_sur": {
@@ -310,10 +313,10 @@
       "v": 0.922,
       "x_km": 2.612,
       "z_km": 6.915,
-      "world_x": -82.0,
-      "world_z": 506.4,
+      "world_x": -512.5,
+      "world_z": 3165.0,
       "altitude_m": 62.9,
-      "world_y": 3.46,
+      "world_y": 28.3,
       "target_scene": "res://scenes/world_a1/isla_a1_overworld.tscn",
       "discovered_by_default": false
     },
@@ -325,46 +328,50 @@
       "v": 0.255,
       "x_km": 2.719,
       "z_km": 1.913,
-      "world_x": -65.0,
-      "world_z": -294.0,
+      "world_x": -406.25,
+      "world_z": -1837.5,
       "altitude_m": 1457.0,
-      "world_y": 80.14,
+      "world_y": 655.65,
       "ridge_points": [
         {
           "u": 0.24,
           "v": 0.285,
           "x_km": 1.5,
           "z_km": 2.137,
-          "world_x": -260.0,
-          "world_z": -258.0,
-          "altitude_m": 560.8
+          "world_x": -1625.0,
+          "world_z": -1612.5,
+          "altitude_m": 560.8,
+          "world_y": 252.36
         },
         {
           "u": 0.355,
           "v": 0.275,
           "x_km": 2.219,
           "z_km": 2.062,
-          "world_x": -145.0,
-          "world_z": -270.0,
-          "altitude_m": 339.8
+          "world_x": -906.25,
+          "world_z": -1687.5,
+          "altitude_m": 339.8,
+          "world_y": 152.91
         },
         {
           "u": 0.445,
           "v": 0.25,
           "x_km": 2.781,
           "z_km": 1.875,
-          "world_x": -55.0,
-          "world_z": -300.0,
-          "altitude_m": 1369.1
+          "world_x": -343.75,
+          "world_z": -1875.0,
+          "altitude_m": 1369.1,
+          "world_y": 616.1
         },
         {
           "u": 0.525,
           "v": 0.215,
           "x_km": 3.281,
           "z_km": 1.613,
-          "world_x": 25.0,
-          "world_z": -342.0,
-          "altitude_m": 326.8
+          "world_x": 156.25,
+          "world_z": -2137.5,
+          "altitude_m": 326.8,
+          "world_y": 147.06
         }
       ]
     },
@@ -376,55 +383,60 @@
       "v": 0.675,
       "x_km": 4.531,
       "z_km": 5.062,
-      "world_x": 225.0,
-      "world_z": 210.0,
+      "world_x": 1406.25,
+      "world_z": 1312.5,
       "altitude_m": 1058.3,
-      "world_y": 58.21,
+      "world_y": 476.24,
       "ridge_points": [
         {
           "u": 0.74,
           "v": 0.46,
           "x_km": 4.625,
           "z_km": 3.45,
-          "world_x": 240.0,
-          "world_z": -48.0,
-          "altitude_m": 1318.8
+          "world_x": 1500.0,
+          "world_z": -300.0,
+          "altitude_m": 1318.8,
+          "world_y": 593.46
         },
         {
           "u": 0.76,
           "v": 0.56,
           "x_km": 4.75,
           "z_km": 4.2,
-          "world_x": 260.0,
-          "world_z": 72.0,
-          "altitude_m": 1214.5
+          "world_x": 1625.0,
+          "world_z": 450.0,
+          "altitude_m": 1214.5,
+          "world_y": 546.52
         },
         {
           "u": 0.745,
           "v": 0.675,
           "x_km": 4.656,
           "z_km": 5.062,
-          "world_x": 245.0,
-          "world_z": 210.0,
-          "altitude_m": 818.3
+          "world_x": 1531.25,
+          "world_z": 1312.5,
+          "altitude_m": 818.3,
+          "world_y": 368.24
         },
         {
           "u": 0.695,
           "v": 0.745,
           "x_km": 4.344,
           "z_km": 5.588,
-          "world_x": 195.0,
-          "world_z": 294.0,
-          "altitude_m": 872.2
+          "world_x": 1218.75,
+          "world_z": 1837.5,
+          "altitude_m": 872.2,
+          "world_y": 392.49
         },
         {
           "u": 0.675,
           "v": 0.825,
           "x_km": 4.219,
           "z_km": 6.188,
-          "world_x": 175.0,
-          "world_z": 390.0,
-          "altitude_m": 1031.8
+          "world_x": 1093.75,
+          "world_z": 2437.5,
+          "altitude_m": 1031.8,
+          "world_y": 464.31
         }
       ]
     }
@@ -434,110 +446,110 @@
       "id": "waterfall_01",
       "u": 0.302,
       "v": 0.3283,
-      "world_x": -198.0,
-      "world_z": -206.0,
-      "top_y": 26.39,
-      "bottom_y": 13.56,
-      "drop_height_m": 12.83,
+      "world_x": -1237.5,
+      "world_z": -1287.75,
+      "top_y": 215.92,
+      "bottom_y": 110.95,
+      "drop_height_m": 104.97,
       "facing_yaw_deg": -65.1
     },
     {
       "id": "waterfall_02",
       "u": 0.71,
       "v": 0.7617,
-      "world_x": 210.0,
-      "world_z": 314.0,
-      "top_y": 46.44,
-      "bottom_y": 35.5,
-      "drop_height_m": 10.95,
+      "world_x": 1312.5,
+      "world_z": 1962.75,
+      "top_y": 379.96,
+      "bottom_y": 290.45,
+      "drop_height_m": 89.51,
       "facing_yaw_deg": -48.8
     },
     {
       "id": "waterfall_03",
       "u": 0.794,
       "v": 0.6717,
-      "world_x": 294.0,
-      "world_z": 206.0,
-      "top_y": 19.53,
-      "bottom_y": 8.72,
-      "drop_height_m": 10.81,
+      "world_x": 1837.5,
+      "world_z": 1287.75,
+      "top_y": 159.79,
+      "bottom_y": 71.35,
+      "drop_height_m": 88.44,
       "facing_yaw_deg": 67.6
     },
     {
       "id": "waterfall_04",
       "u": 0.718,
       "v": 0.5117,
-      "world_x": 218.0,
-      "world_z": 14.0,
-      "top_y": 22.59,
-      "bottom_y": 12.31,
-      "drop_height_m": 10.28,
+      "world_x": 1362.5,
+      "world_z": 87.75,
+      "top_y": 184.83,
+      "bottom_y": 100.72,
+      "drop_height_m": 84.11,
       "facing_yaw_deg": -76.6
     },
     {
       "id": "waterfall_05",
       "u": 0.678,
       "v": 0.6217,
-      "world_x": 178.0,
-      "world_z": 146.0,
-      "top_y": 22.44,
-      "bottom_y": 13.74,
-      "drop_height_m": 8.7,
+      "world_x": 1112.5,
+      "world_z": 912.75,
+      "top_y": 183.6,
+      "bottom_y": 112.42,
+      "drop_height_m": 71.18,
       "facing_yaw_deg": -110.3
     },
     {
       "id": "waterfall_06",
       "u": 0.782,
       "v": 0.6217,
-      "world_x": 282.0,
-      "world_z": 146.0,
-      "top_y": 34.43,
-      "bottom_y": 26.76,
-      "drop_height_m": 7.68,
+      "world_x": 1762.5,
+      "world_z": 912.75,
+      "top_y": 281.7,
+      "bottom_y": 218.95,
+      "drop_height_m": 62.75,
       "facing_yaw_deg": -19.5
     },
     {
       "id": "waterfall_07",
       "u": 0.294,
       "v": 0.5217,
-      "world_x": -206.0,
-      "world_z": 26.0,
-      "top_y": 9.75,
-      "bottom_y": 2.96,
-      "drop_height_m": 6.79,
+      "world_x": -1287.5,
+      "world_z": 162.75,
+      "top_y": 79.77,
+      "bottom_y": 24.22,
+      "drop_height_m": 55.55,
       "facing_yaw_deg": -80.8
     },
     {
       "id": "waterfall_08",
       "u": 0.594,
       "v": 0.7817,
-      "world_x": 94.0,
-      "world_z": 338.0,
-      "top_y": 17.98,
-      "bottom_y": 11.81,
-      "drop_height_m": 6.17,
+      "world_x": 587.5,
+      "world_z": 2112.75,
+      "top_y": 147.11,
+      "bottom_y": 96.63,
+      "drop_height_m": 50.48,
       "facing_yaw_deg": -30.6
     },
     {
       "id": "waterfall_09",
       "u": 0.518,
       "v": 0.7383,
-      "world_x": 18.0,
-      "world_z": 286.0,
-      "top_y": 13.46,
-      "bottom_y": 9.14,
-      "drop_height_m": 4.32,
+      "world_x": 112.5,
+      "world_z": 1787.25,
+      "top_y": 110.13,
+      "bottom_y": 74.78,
+      "drop_height_m": 35.35,
       "facing_yaw_deg": 5.9
     },
     {
       "id": "waterfall_10",
       "u": 0.49,
       "v": 0.825,
-      "world_x": -10.0,
-      "world_z": 390.0,
-      "top_y": 6.51,
-      "bottom_y": 3.22,
-      "drop_height_m": 3.28,
+      "world_x": -62.5,
+      "world_z": 2437.5,
+      "top_y": 53.26,
+      "bottom_y": 26.35,
+      "drop_height_m": 26.91,
       "facing_yaw_deg": 51.8
     }
   ],
@@ -547,163 +559,163 @@
         "u": 0.5,
         "v": 0.412,
         "world_x": 0.0,
-        "world_z": -105.6
+        "world_z": -660.0
       },
       {
         "u": 0.495,
         "v": 0.365,
-        "world_x": -5.0,
-        "world_z": -162.0
+        "world_x": -31.25,
+        "world_z": -1012.5
       },
       {
         "u": 0.46,
         "v": 0.325,
-        "world_x": -40.0,
-        "world_z": -210.0
+        "world_x": -250.0,
+        "world_z": -1312.5
       },
       {
         "u": 0.405,
         "v": 0.295,
-        "world_x": -95.0,
-        "world_z": -246.0
+        "world_x": -593.75,
+        "world_z": -1537.5
       },
       {
         "u": 0.362,
         "v": 0.268,
-        "world_x": -138.0,
-        "world_z": -278.4
+        "world_x": -862.5,
+        "world_z": -1740.0
       },
       {
         "u": 0.335,
         "v": 0.232,
-        "world_x": -165.0,
-        "world_z": -321.6
+        "world_x": -1031.25,
+        "world_z": -2010.0
       },
       {
         "u": 0.318,
         "v": 0.2,
-        "world_x": -182.0,
-        "world_z": -360.0
+        "world_x": -1137.5,
+        "world_z": -2250.0
       },
       {
         "u": 0.278,
         "v": 0.195,
-        "world_x": -222.0,
-        "world_z": -366.0
+        "world_x": -1387.5,
+        "world_z": -2287.5
       },
       {
         "u": 0.232,
         "v": 0.192,
-        "world_x": -268.0,
-        "world_z": -369.6
+        "world_x": -1675.0,
+        "world_z": -2310.0
       }
     ],
     "road_nw_to_tp": [
       {
         "u": 0.318,
         "v": 0.2,
-        "world_x": -182.0,
-        "world_z": -360.0
+        "world_x": -1137.5,
+        "world_z": -2250.0
       },
       {
         "u": 0.332,
         "v": 0.18,
-        "world_x": -168.0,
-        "world_z": -384.0
+        "world_x": -1050.0,
+        "world_z": -2400.0
       },
       {
         "u": 0.342,
         "v": 0.158,
-        "world_x": -158.0,
-        "world_z": -410.4
+        "world_x": -987.5,
+        "world_z": -2565.0
       }
     ],
     "road_north_to_mysterious_house": [
       {
         "u": 0.495,
         "v": 0.365,
-        "world_x": -5.0,
-        "world_z": -162.0
+        "world_x": -31.25,
+        "world_z": -1012.5
       },
       {
         "u": 0.488,
         "v": 0.318,
-        "world_x": -12.0,
-        "world_z": -218.4
+        "world_x": -75.0,
+        "world_z": -1365.0
       },
       {
         "u": 0.498,
         "v": 0.268,
-        "world_x": -2.0,
-        "world_z": -278.4
+        "world_x": -12.5,
+        "world_z": -1740.0
       },
       {
         "u": 0.52,
         "v": 0.215,
-        "world_x": 20.0,
-        "world_z": -342.0
+        "world_x": 125.0,
+        "world_z": -2137.5
       },
       {
         "u": 0.558,
         "v": 0.176,
-        "world_x": 58.0,
-        "world_z": -388.8
+        "world_x": 362.5,
+        "world_z": -2430.0
       },
       {
         "u": 0.608,
         "v": 0.152,
-        "world_x": 108.0,
-        "world_z": -417.6
+        "world_x": 675.0,
+        "world_z": -2610.0
       }
     ],
     "road_east_to_port": [
       {
         "u": 0.604,
         "v": 0.5,
-        "world_x": 104.0,
+        "world_x": 650.0,
         "world_z": 0.0
       },
       {
         "u": 0.652,
         "v": 0.482,
-        "world_x": 152.0,
-        "world_z": -21.6
+        "world_x": 950.0,
+        "world_z": -135.0
       },
       {
         "u": 0.704,
         "v": 0.448,
-        "world_x": 204.0,
-        "world_z": -62.4
+        "world_x": 1275.0,
+        "world_z": -390.0
       },
       {
         "u": 0.765,
         "v": 0.436,
-        "world_x": 265.0,
-        "world_z": -76.8
+        "world_x": 1656.25,
+        "world_z": -480.0
       },
       {
         "u": 0.822,
         "v": 0.438,
-        "world_x": 322.0,
-        "world_z": -74.4
+        "world_x": 2012.5,
+        "world_z": -465.0
       },
       {
         "u": 0.854,
         "v": 0.412,
-        "world_x": 354.0,
-        "world_z": -105.6
+        "world_x": 2212.5,
+        "world_z": -660.0
       },
       {
         "u": 0.876,
         "v": 0.426,
-        "world_x": 376.0,
-        "world_z": -88.8
+        "world_x": 2350.0,
+        "world_z": -555.0
       },
       {
         "u": 0.888,
         "v": 0.44,
-        "world_x": 388.0,
-        "world_z": -72.0
+        "world_x": 2425.0,
+        "world_z": -450.0
       }
     ],
     "road_south_to_port": [
@@ -711,163 +723,163 @@
         "u": 0.5,
         "v": 0.588,
         "world_x": 0.0,
-        "world_z": 105.6
+        "world_z": 660.0
       },
       {
         "u": 0.5,
         "v": 0.623,
         "world_x": 0.0,
-        "world_z": 147.6
+        "world_z": 922.5
       },
       {
         "u": 0.488,
         "v": 0.68,
-        "world_x": -12.0,
-        "world_z": 216.0
+        "world_x": -75.0,
+        "world_z": 1350.0
       },
       {
         "u": 0.46,
         "v": 0.742,
-        "world_x": -40.0,
-        "world_z": 290.4
+        "world_x": -250.0,
+        "world_z": 1815.0
       },
       {
         "u": 0.428,
         "v": 0.805,
-        "world_x": -72.0,
-        "world_z": 366.0
+        "world_x": -450.0,
+        "world_z": 2287.5
       },
       {
         "u": 0.398,
         "v": 0.855,
-        "world_x": -102.0,
-        "world_z": 426.0
+        "world_x": -637.5,
+        "world_z": 2662.5
       },
       {
         "u": 0.352,
         "v": 0.872,
-        "world_x": -148.0,
-        "world_z": 446.4
+        "world_x": -925.0,
+        "world_z": 2790.0
       },
       {
         "u": 0.312,
         "v": 0.88,
-        "world_x": -188.0,
-        "world_z": 456.0
+        "world_x": -1175.0,
+        "world_z": 2850.0
       },
       {
         "u": 0.324,
         "v": 0.912,
-        "world_x": -176.0,
-        "world_z": 494.4
+        "world_x": -1100.0,
+        "world_z": 3090.0
       },
       {
         "u": 0.335,
         "v": 0.94,
-        "world_x": -165.0,
-        "world_z": 528.0
+        "world_x": -1031.25,
+        "world_z": 3300.0
       }
     ],
     "road_south_to_tp": [
       {
         "u": 0.398,
         "v": 0.855,
-        "world_x": -102.0,
-        "world_z": 426.0
+        "world_x": -637.5,
+        "world_z": 2662.5
       },
       {
         "u": 0.412,
         "v": 0.89,
-        "world_x": -88.0,
-        "world_z": 468.0
+        "world_x": -550.0,
+        "world_z": 2925.0
       },
       {
         "u": 0.418,
         "v": 0.922,
-        "world_x": -82.0,
-        "world_z": 506.4
+        "world_x": -512.5,
+        "world_z": 3165.0
       },
       {
         "u": 0.376,
         "v": 0.935,
-        "world_x": -124.0,
-        "world_z": 522.0
+        "world_x": -775.0,
+        "world_z": 3262.5
       },
       {
         "u": 0.335,
         "v": 0.94,
-        "world_x": -165.0,
-        "world_z": 528.0
+        "world_x": -1031.25,
+        "world_z": 3300.0
       }
     ],
     "road_west_to_south": [
       {
         "u": 0.396,
         "v": 0.5,
-        "world_x": -104.0,
+        "world_x": -650.0,
         "world_z": 0.0
       },
       {
         "u": 0.365,
         "v": 0.558,
-        "world_x": -135.0,
-        "world_z": 69.6
+        "world_x": -843.75,
+        "world_z": 435.0
       },
       {
         "u": 0.345,
         "v": 0.635,
-        "world_x": -155.0,
-        "world_z": 162.0
+        "world_x": -968.75,
+        "world_z": 1012.5
       },
       {
         "u": 0.34,
         "v": 0.72,
-        "world_x": -160.0,
-        "world_z": 264.0
+        "world_x": -1000.0,
+        "world_z": 1650.0
       },
       {
         "u": 0.332,
         "v": 0.805,
-        "world_x": -168.0,
-        "world_z": 366.0
+        "world_x": -1050.0,
+        "world_z": 2287.5
       },
       {
         "u": 0.312,
         "v": 0.88,
-        "world_x": -188.0,
-        "world_z": 456.0
+        "world_x": -1175.0,
+        "world_z": 2850.0
       }
     ],
     "road_west_to_nw": [
       {
         "u": 0.396,
         "v": 0.5,
-        "world_x": -104.0,
+        "world_x": -650.0,
         "world_z": 0.0
       },
       {
         "u": 0.362,
         "v": 0.442,
-        "world_x": -138.0,
-        "world_z": -69.6
+        "world_x": -862.5,
+        "world_z": -435.0
       },
       {
         "u": 0.338,
         "v": 0.375,
-        "world_x": -162.0,
-        "world_z": -150.0
+        "world_x": -1012.5,
+        "world_z": -937.5
       },
       {
         "u": 0.346,
         "v": 0.315,
-        "world_x": -154.0,
-        "world_z": -222.0
+        "world_x": -962.5,
+        "world_z": -1387.5
       },
       {
         "u": 0.362,
         "v": 0.268,
-        "world_x": -138.0,
-        "world_z": -278.4
+        "world_x": -862.5,
+        "world_z": -1740.0
       }
     ]
   }

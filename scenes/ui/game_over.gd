@@ -12,18 +12,9 @@ func _ready() -> void:
 	AudioManager.set_ambient("none")
 	AudioManager.play_game_over_sting()
 
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.032, 0.055, 0.95)
-	sb.border_color = Color(0.92, 0.24, 0.26, 0.90)
-	sb.border_width_left = 3
-	sb.border_width_top = 3
-	sb.border_width_right = 3
-	sb.border_width_bottom = 3
-	sb.corner_radius_top_left = 12
-	sb.corner_radius_top_right = 12
-	sb.corner_radius_bottom_left = 12
-	sb.corner_radius_bottom_right = 12
-	card.add_theme_stylebox_override("panel", sb)
+	NexPanel.apply_to_panel(card, false, 28.0, 22.0, true)
+	card.self_modulate = Color(1.12, 0.82, 0.82, 1.0)
+	NexPanel.apply_to_button(btn_restart, 20.0, 10.0)
 
 	btn_restart.pressed.connect(_on_restart_pressed)
 	btn_restart.disabled = true

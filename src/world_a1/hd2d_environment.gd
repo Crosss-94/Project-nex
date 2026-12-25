@@ -17,9 +17,9 @@ enum Preset {
 	GOLDEN_HOUR,
 }
 
-const TEXELS_PER_METER: float = 20.0
+const TEXELS_PER_METER: float = 16.0
 const TILE_PIXEL_SIZE: float = 64.0
-const WORLD_UV_SCALE: float = TEXELS_PER_METER / TILE_PIXEL_SIZE # 0.3125
+const WORLD_UV_SCALE: float = TEXELS_PER_METER / TILE_PIXEL_SIZE # 0.25 exact
 
 @export var preset: Preset = Preset.OVERWORLD_SUNLIT:
 	set(value):
@@ -34,7 +34,7 @@ const WORLD_UV_SCALE: float = TEXELS_PER_METER / TILE_PIXEL_SIZE # 0.3125
 			dust_particles.emitting = enable_dust_motes
 			dust_particles.visible = enable_dust_motes
 
-@export var sun_shadow_max_distance: float = 160.0:
+@export var sun_shadow_max_distance: float = 220.0:
 	set(value):
 		sun_shadow_max_distance = maxf(value, 20.0)
 		if sun_light != null:
@@ -50,8 +50,8 @@ var camera_attributes: CameraAttributesPractical = null
 
 var _initialized: bool = false
 var _follow_target: Node3D = null
-var _current_dof_mode: int = 1
-var _current_volumetric_fog: bool = true
+var _current_dof_mode: int = 0
+var _current_volumetric_fog: bool = false
 var _save_manager_connected: bool = false
 
 
@@ -237,43 +237,44 @@ func _build_world_environment() -> void:
 	environment.ssao_intensity = 1.12
 	environment.ssao_power = 1.55
 
-	# Crisp HDR-only glow so El Núcleo beam & waterfall splashes bloom while pixel art stays sharp
+	# Crisp HDR-only glow so El Núcleo beam & lanterns bloom while pixel art stays 100% sharp
 	environment.glow_enabled = true
 	environment.glow_normalized = false
-	environment.glow_intensity = 0.44
-	environment.glow_strength = 0.72
-	environment.glow_bloom = 0.06
-	environment.glow_hdr_threshold = 1.12
+	environment.glow_intensity = 0.34
+	environment.glow_strength = 0.62
+	environment.glow_bloom = 0.025
+	environment.glow_hdr_threshold = 1.30
 	environment.glow_hdr_scale = 2.0
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	environment.set_glow_level(0, 0.0)
-	environment.set_glow_level(1, 0.35)
-	environment.set_glow_level(2, 0.65)
-	environment.set_glow_level(3, 0.45)
-	environment.set_glow_level(4, 0.20)
+	environment.set_glow_level(1, 0.25)
+	environment.set_glow_level(2, 0.55)
+	environment.set_glow_level(3, 0.35)
+	environment.set_glow_level(4, 0.12)
 	environment.set_glow_level(5, 0.0)
 
-	# Atmospheric aerial perspective depth fog (keeps Isla A1 distances majestic)
+	# Enhanced Minecraft-style crisp distance fog:
+	# 100% crystal-clear near & mid-distance (0 milky haze, 0 DoF blur), smooth horizon fade synced to sky!
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = Color("#9fd4ee")
-	environment.fog_light_energy = 0.92
+	environment.fog_light_color = Color("#9ad8f2")
+	environment.fog_light_energy = 1.0
 	environment.fog_sun_scatter = 0.24
-	environment.fog_density = 0.0018
-	environment.fog_depth_begin = 95.0
-	environment.fog_depth_end = 540.0
-	environment.fog_depth_curve = 1.15
-	environment.fog_sky_affect = 0.22
+	environment.fog_density = 1.0
+	environment.fog_depth_begin = 380.0
+	environment.fog_depth_end = 3600.0
+	environment.fog_depth_curve = 1.65
+	environment.fog_sky_affect = 0.0
 
-	# Volumetric HD-2D light-shaft fog (toggled live via SaveManager.volumetric_fog)
+	# Volumetric light-shaft fog (off by default for crystal sharpness; toggleable in Options)
 	environment.volumetric_fog_enabled = _current_volumetric_fog
-	environment.volumetric_fog_density = 0.0042
+	environment.volumetric_fog_density = 0.0022
 	environment.volumetric_fog_albedo = Color("#dceeff")
 	environment.volumetric_fog_emission = Color("#18324a")
-	environment.volumetric_fog_emission_energy = 0.06
+	environment.volumetric_fog_emission_energy = 0.04
 	environment.volumetric_fog_anisotropy = 0.62
 	environment.volumetric_fog_length = 140.0
-	environment.volumetric_fog_sky_affect = 0.14
+	environment.volumetric_fog_sky_affect = 0.08
 
 	# Subtle HD-2D vibrancy & contrast polish
 	environment.adjustment_enabled = true
@@ -400,59 +401,68 @@ func _apply_preset(target_preset: Preset) -> void:
 			sun_light.light_color = Color("#fff0d2")
 			sun_light.light_energy = 1.48
 			environment.ambient_light_color = Color("#7ea6d6")
-			environment.ambient_light_energy = 0.56
-			environment.fog_light_color = Color("#9fd4ee")
-			environment.fog_depth_begin = 95.0
-			environment.fog_depth_end = 540.0
-			environment.volumetric_fog_density = 0.0040
+			environment.ambient_light_energy = 0.58
+			environment.fog_light_color = Color("#9ad8f2")
+			environment.fog_sun_scatter = 0.24
+			environment.fog_depth_begin = 380.0
+			environment.fog_depth_end = 3600.0
+			environment.fog_depth_curve = 1.65
+			environment.fog_sky_affect = 0.0
+			environment.volumetric_fog_density = 0.0022
 			environment.volumetric_fog_albedo = Color("#dceeff")
 			if sky_mat != null:
 				sky_mat.sky_top_color = Color("#2a72c4")
 				sky_mat.sky_horizon_color = Color("#9ad8f2")
 
 		Preset.CIUDAD_CENTRAL:
-			# Crisp sunlit plaza clarity with subtle arcane cyan radiance from El Núcleo
 			sun_light.rotation_degrees = Vector3(-46.0, -28.0, 0.0)
 			sun_light.light_color = Color("#fff4dc")
 			sun_light.light_energy = 1.52
 			environment.ambient_light_color = Color("#86b6e0")
 			environment.ambient_light_energy = 0.62
-			environment.fog_light_color = Color("#a8def5")
-			environment.fog_depth_begin = 110.0
-			environment.fog_depth_end = 460.0
-			environment.volumetric_fog_density = 0.0032
+			environment.fog_light_color = Color("#a6e2f8")
+			environment.fog_sun_scatter = 0.20
+			environment.fog_depth_begin = 260.0
+			environment.fog_depth_end = 2100.0
+			environment.fog_depth_curve = 1.65
+			environment.fog_sky_affect = 0.0
+			environment.volumetric_fog_density = 0.0018
 			environment.volumetric_fog_albedo = Color("#d8f3ff")
 			if sky_mat != null:
 				sky_mat.sky_top_color = Color("#246ac0")
 				sky_mat.sky_horizon_color = Color("#a6e2f8")
 
 		Preset.MOUNTAIN_HIGHLAND:
-			# Crisp alpine air over Cordillera Norte & Cordillera Oriental
 			sun_light.rotation_degrees = Vector3(-38.0, -40.0, 0.0)
 			sun_light.light_color = Color("#fff5e6")
 			sun_light.light_energy = 1.56
 			environment.ambient_light_color = Color("#8eb4e8")
 			environment.ambient_light_energy = 0.64
-			environment.fog_light_color = Color("#bddcf5")
-			environment.fog_depth_begin = 75.0
-			environment.fog_depth_end = 480.0
-			environment.volumetric_fog_density = 0.0052
+			environment.fog_light_color = Color("#b8dff7")
+			environment.fog_sun_scatter = 0.22
+			environment.fog_depth_begin = 340.0
+			environment.fog_depth_end = 3400.0
+			environment.fog_depth_curve = 1.65
+			environment.fog_sky_affect = 0.0
+			environment.volumetric_fog_density = 0.0024
 			environment.volumetric_fog_albedo = Color("#e3f0ff")
 			if sky_mat != null:
 				sky_mat.sky_top_color = Color("#1e5cb3")
 				sky_mat.sky_horizon_color = Color("#b8dff7")
 
 		Preset.GOLDEN_HOUR:
-			# Warm Octopath/Ref #3 late-afternoon amber sunbeams & deep cobalt shadows
 			sun_light.rotation_degrees = Vector3(-26.0, -48.0, 0.0)
 			sun_light.light_color = Color("#ffd59c")
 			sun_light.light_energy = 1.62
 			environment.ambient_light_color = Color("#6c88bd")
 			environment.ambient_light_energy = 0.50
-			environment.fog_light_color = Color("#e6b896")
-			environment.fog_depth_begin = 80.0
-			environment.fog_depth_end = 440.0
-			environment.volumetric_fog_density = 0.0055
+			environment.fog_light_color = Color("#f2b683")
+			environment.fog_sun_scatter = 0.30
+			environment.fog_depth_begin = 320.0
+			environment.fog_depth_end = 2800.0
+			environment.fog_depth_curve = 1.60
+			environment.fog_sky_affect = 0.0
+			environment.volumetric_fog_density = 0.0030
 			environment.volumetric_fog_albedo = Color("#ffe5c4")
 			if sky_mat != null:
 				sky_mat.sky_top_color = Color("#34589c")

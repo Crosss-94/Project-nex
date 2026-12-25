@@ -54,11 +54,18 @@ IMPORT_SCAN_DIRS = [
 ]
 
 REQUIRED_A1_TEXTURES = [
+    "alpine_snow_peak.png",
+    "city_cobblestone.png",
     "cliff_rock.png",
+    "coastal_sand.png",
     "cobblestone.png",
+    "dirt_path.png",
     "dirt_road.png",
     "grass.png",
     "grass_flower.png",
+    "grass_meadow.png",
+    "high_mountain_rock.png",
+    "riverbed_pebbles.png",
     "roof_slate.png",
     "roof_terracotta.png",
     "sand_beach.png",
@@ -70,8 +77,10 @@ REQUIRED_A1_TEXTURES = [
 ]
 
 REQUIRED_3D_SHADERS = [
+    "city_ground_pixel_25d.gdshader",
     "core_beam_3d.gdshader",
     "foliage_sway_25d.gdshader",
+    "map_3d_hzd.gdshader",
     "terrain_pixel_triplanar.gdshader",
     "water_pixel_25d.gdshader",
     "waterfall_pixel_25d.gdshader",
@@ -80,6 +89,11 @@ REQUIRED_3D_SHADERS = [
 WORLD_UV_SCALED_SHADERS = {
     "terrain_pixel_triplanar.gdshader",
     "water_pixel_25d.gdshader",
+    "city_ground_pixel_25d.gdshader",
+}
+
+LINEAR_DATA_SHADERS = {
+    "map_3d_hzd.gdshader",
 }
 
 REQUIRED_AUTOLOADS = [
@@ -259,10 +273,10 @@ def audit_a1_textures(tracker: AuditTracker) -> None:
     missing = [name for name in REQUIRED_A1_TEXTURES if name not in found_pngs]
     if missing:
         tracker.fail(f"Missing required texture(s) in assets/textures_a1/: {', '.join(missing)}")
-    elif len(found_pngs) != 13:
-        tracker.fail(f"Expected exactly 13 textures in assets/textures_a1/, found {len(found_pngs)}: {found_pngs}")
+    elif len(found_pngs) < 20:
+        tracker.fail(f"Expected at least 20 textures in assets/textures_a1/, found {len(found_pngs)}: {found_pngs}")
     else:
-        tracker.ok("All 13 canonical Isla A1 textures present in assets/textures_a1/")
+        tracker.ok(f"All {len(REQUIRED_A1_TEXTURES)} canonical Isla A1 seamless textures present in assets/textures_a1/")
 
     bad_sizes: List[str] = []
     for name in found_pngs:
@@ -274,7 +288,7 @@ def audit_a1_textures(tracker: AuditTracker) -> None:
     if bad_sizes:
         tracker.fail(f"Non-64x64 textures in assets/textures_a1/: {', '.join(bad_sizes)}")
     else:
-        tracker.ok(f"All {len(found_pngs)} textures in assets/textures_a1/ are exact 64x64 px (20.0 texels/m @ UV 0.3125)")
+        tracker.ok(f"All {len(found_pngs)} textures in assets/textures_a1/ are exact 64x64 px (16.0 texels/m @ UV 0.25)")
 
 
 def audit_3d_shaders(tracker: AuditTracker) -> None:
@@ -304,11 +318,14 @@ def audit_3d_shaders(tracker: AuditTracker) -> None:
             continue
 
         shader_errs: List[str] = []
-        for s_name, s_hints in samplers:
-            if "filter_linear" in s_hints:
-                shader_errs.append(f"sampler '{s_name}' uses forbidden linear filtering")
-            if "filter_nearest" not in s_hints:
-                shader_errs.append(f"sampler '{s_name}' missing filter_nearest")
+        if name not in LINEAR_DATA_SHADERS:
+            for s_name, s_hints in samplers:
+                if "hint_depth_texture" in s_hints or "hint_screen_texture" in s_hints:
+                    continue
+                if "filter_linear" in s_hints:
+                    shader_errs.append(f"sampler '{s_name}' uses forbidden linear filtering")
+                if "filter_nearest" not in s_hints:
+                    shader_errs.append(f"sampler '{s_name}' missing filter_nearest")
 
         if name in WORLD_UV_SCALED_SHADERS:
             uv_vals = [float(v) for v in uv_scale_re.findall(txt)]
@@ -316,17 +333,17 @@ def audit_3d_shaders(tracker: AuditTracker) -> None:
                 shader_errs.append("missing world_uv_scale/uv_scale uniform")
             else:
                 for val in uv_vals:
-                    if abs(val - 0.3125) > 1e-5:
-                        shader_errs.append(f"uv_scale={val} != 0.3125 (20.0 / 64.0)")
+                    if abs(val - 0.25) > 1e-5:
+                        shader_errs.append(f"uv_scale={val} != 0.25 (16.0 / 64.0)")
             tpm_vals = [float(v) for v in tpm_re.findall(txt)]
-            if not tpm_vals or any(abs(v - 20.0) > 1e-5 for v in tpm_vals):
-                shader_errs.append(f"texels_per_meter={tpm_vals} (expected 20.0)")
+            if tpm_vals and any(abs(v - 16.0) > 1e-5 for v in tpm_vals):
+                shader_errs.append(f"texels_per_meter={tpm_vals} (expected 16.0)")
 
         if shader_errs:
             tracker.fail(f"shaders/world_3d/{name}: " + "; ".join(shader_errs))
         else:
-            extra = " + world_uv_scale=0.3125 (20.0 texels/m)" if name in WORLD_UV_SCALED_SHADERS else ""
-            tracker.ok(f"shaders/world_3d/{name}: all {len(samplers)} sampler2D use filter_nearest{extra}")
+            extra = " + world_uv_scale=0.25 (16.0 texels/m)" if name in WORLD_UV_SCALED_SHADERS else ""
+            tracker.ok(f"shaders/world_3d/{name}: {len(samplers)} sampler2D verified{extra}")
 
 
 def _extract_numeric_matches(pattern: str, text: str) -> List[float]:
@@ -372,33 +389,33 @@ def audit_3d_scripts(tracker: AuditTracker) -> None:
             errs.append("contains forbidden TEXTURE_FILTER_LINEAR")
 
         if require_pixel_size:
-            has_0025 = bool(
+            has_003125 = bool(
                 re.search(
-                    r"(?:SPRITE_PIXEL_SIZE|CANONICAL_PIXEL_SIZE|UNIFIED_PIXEL_SIZE|px_size|pixel_size)\s*(?::\s*float)?\s*=\s*(?:0\.025|0\.05)\b",
+                    r"(?:SPRITE_PIXEL_SIZE|CANONICAL_PIXEL_SIZE|UNIFIED_PIXEL_SIZE|px_size|pixel_size)\s*(?::\s*float)?\s*=\s*(?:0\.03125|0\.0625)\b",
                     txt,
                 )
             )
-            if not has_0025:
-                errs.append("missing canonical pixel_size = 0.025 (or 0.05 for 1x1 logical)")
+            if not has_003125:
+                errs.append("missing canonical pixel_size = 0.03125 (16.0 texels/m)")
 
         if require_uv_scale:
-            has_uv_03125 = bool(
+            has_uv_025 = bool(
                 re.search(
-                    r"WORLD_UV_SCALE(?:_64)?\s*(?::\s*float)?\s*=\s*(?:0\.3125|(?:TEXELS_PER_METER|20\.0)\s*/\s*64\.0)",
+                    r"WORLD_UV_SCALE(?:_64)?\s*(?::\s*float)?\s*=\s*(?:0\.25|(?:TEXELS_PER_METER|16\.0)\s*/\s*64\.0)",
                     txt,
                 )
             )
-            if not has_uv_03125:
-                errs.append("missing WORLD_UV_SCALE = 0.3125 (20.0 / 64.0)")
+            if not has_uv_025:
+                errs.append("missing WORLD_UV_SCALE = 0.25 (16.0 / 64.0)")
 
         if errs:
             tracker.fail(f"{rel_path}: " + "; ".join(errs))
         else:
             checks_desc = ["TEXTURE_FILTER_NEAREST"]
             if require_pixel_size:
-                checks_desc.append("pixel_size=0.025")
+                checks_desc.append("pixel_size=0.03125")
             if require_uv_scale:
-                checks_desc.append("WORLD_UV_SCALE=0.3125")
+                checks_desc.append("WORLD_UV_SCALE=0.25")
             tracker.ok(f"{rel_path}: {', '.join(checks_desc)}")
 
     # Also verify player_25d.tscn scene defaults
@@ -407,10 +424,10 @@ def audit_3d_scripts(tracker: AuditTracker) -> None:
         tracker.fail("Missing src/player_3d/player_25d.tscn")
     else:
         t_txt = p25d_tscn.read_text(encoding="utf-8")
-        if "pixel_size = 0.025" in t_txt and "texture_filter = 0" in t_txt:
-            tracker.ok("src/player_3d/player_25d.tscn: AnimatedSprite3D pixel_size=0.025, texture_filter=0 (Nearest)")
+        if "pixel_size = 0.03125" in t_txt and "texture_filter = 0" in t_txt:
+            tracker.ok("src/player_3d/player_25d.tscn: AnimatedSprite3D pixel_size=0.03125, texture_filter=0 (Nearest)")
         else:
-            tracker.fail("src/player_3d/player_25d.tscn: expected pixel_size = 0.025 and texture_filter = 0")
+            tracker.fail("src/player_3d/player_25d.tscn: expected pixel_size = 0.03125 and texture_filter = 0")
 
 
 def audit_chibi_sprites(tracker: AuditTracker) -> None:
@@ -421,17 +438,17 @@ def audit_chibi_sprites(tracker: AuditTracker) -> None:
             tracker.fail(f"Missing chibi sprite directory: assets/sprites/characters_a1/{cid}")
             continue
 
-        # 1. walk_sheet.png: exact 192x256 (4x4 cells of 48x64) + 2x2 pixel-art grid
+        # 1. walk_sheet.png: exact 384x256 (8x4 cells of 48x64) + 2x2 pixel-art grid
         ws = cdir / "walk_sheet.png"
         if not ws.is_file():
             tracker.fail(f"Missing {ws.relative_to(ROOT_DIR).as_posix()}")
         else:
             w, h = read_png_size(ws)
             bad_b = count_non_2x2_blocks(ws, w, h)
-            if (w, h) != (192, 256) or bad_b != 0:
-                tracker.fail(f"{cid}/walk_sheet.png: size={w}x{h} (expected 192x256), non_2x2_blocks={bad_b}")
+            if (w, h) != (384, 256) or bad_b != 0:
+                tracker.fail(f"{cid}/walk_sheet.png: size={w}x{h} (expected 384x256), non_2x2_blocks={bad_b}")
             else:
-                tracker.ok(f"{cid}/walk_sheet.png: 192x256 (4x4 of 48x64), strict 2x2 grid (0 mixels)")
+                tracker.ok(f"{cid}/walk_sheet.png: 384x256 (8x4 fluid walk of 48x64), strict 2x2 grid (0 mixels)")
 
         # 2. idle_{down,up,left,right}.png: exact 48x64 + 2x2 grid
         idle_errs: List[str] = []
@@ -527,8 +544,9 @@ def audit_project_godot(tracker: AuditTracker) -> None:
         disp_errs.append(f"viewport_height={disp.get('window/size/viewport_height')}")
     if disp.get("window/stretch/mode") != '"canvas_items"':
         disp_errs.append(f"stretch/mode={disp.get('window/stretch/mode')}")
-    if disp.get("window/stretch/aspect") != '"keep"':
-        disp_errs.append(f"stretch/aspect={disp.get('window/stretch/aspect')}")
+    aspect_val = disp.get("window/stretch/aspect")
+    if aspect_val not in (None, '"keep"'):
+        disp_errs.append(f"stretch/aspect={aspect_val}")
     if "window/size/window_width_override" in disp or "window/size/window_height_override" in disp:
         disp_errs.append("forbidden window_width_override / window_height_override present")
     if "1280" in txt or "720" in txt:

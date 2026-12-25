@@ -8,10 +8,10 @@ script = ExtResource("1_overworld")
 
 [node name="IslaA1Terrain" type="Node3D" parent="."]
 script = ExtResource("2_terrain")
-world_scale_factor = 0.16
-chunk_subdivisions = 36
-terrace_step_m = 2.8
-terrace_strength = 0.76
+world_scale_factor = 1.0
+chunk_subdivisions = 18
+terrace_step_m = 4.0
+terrace_strength = 0.62
 water_level_y = 0.0
 auto_build_on_ready = false
 build_vegetation = true

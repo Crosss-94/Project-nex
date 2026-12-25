@@ -112,8 +112,8 @@ func play(world_node: Node3D = null, player_node: Node3D = null, obj_card: Node 
 	var cin_cam: Camera3D = Camera3D.new()
 	cin_cam.name = "IslaA1ArrivalCamera"
 	cin_cam.fov = 44.0
-	cin_cam.near = 0.08
-	cin_cam.far = 2600.0
+	cin_cam.near = 0.25
+	cin_cam.far = 6500.0
 	if player_cam != null:
 		cin_cam.cull_mask = player_cam.cull_mask
 		cin_cam.environment = player_cam.environment
@@ -517,37 +517,42 @@ func _spawn_location_banner() -> CanvasLayer:
 	layer.layer = 54
 	overworld.add_child(layer)
 
-	var root: Control = Control.new()
+	var root: CenterContainer = CenterContainer.new()
 	root.name = "BannerRoot"
 	root.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	root.offset_top = 122.0
-	root.offset_bottom = 240.0
+	root.offset_top = 114.0
+	root.offset_bottom = 228.0
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.modulate.a = 0.0
 	layer.add_child(root)
 
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(540.0, 96.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	NexPanel.apply_to_panel(panel, false, 32.0, 14.0, true)
+	root.add_child(panel)
+
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 6)
-	root.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 4)
+	panel.add_child(vbox)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "✦  ISLA A1  ✦"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 42)
-	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.80, 1.0))
-	title_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.08, 0.14, 0.92))
-	title_lbl.add_theme_constant_override("outline_size", 8)
+	title_lbl.add_theme_font_size_override("font_size", 34)
+	title_lbl.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+	title_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	title_lbl.add_theme_constant_override("outline_size", 6)
 	vbox.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
 	sub_lbl.text = "Mirador hacia Ciudad Central y El Núcleo"
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 22)
-	sub_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 1.0, 0.96))
-	sub_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.07, 0.14, 0.90))
-	sub_lbl.add_theme_constant_override("outline_size", 5)
+	sub_lbl.add_theme_font_size_override("font_size", 19)
+	sub_lbl.add_theme_color_override("font_color", NexPanel.COLOR_CYAN)
+	sub_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	sub_lbl.add_theme_constant_override("outline_size", 4)
 	vbox.add_child(sub_lbl)
 
 	var tw_in: Tween = create_tween()

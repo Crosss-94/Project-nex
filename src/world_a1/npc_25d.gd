@@ -2,7 +2,7 @@ class_name NPC25D
 extends "res://src/world_a1/interactable_3d.gd"
 
 ## HD-2D 2.5D Town & World NPC for Isla A1.
-## Renders a 64x64 chibi pixel-art Sprite3D billboard (pixel_size = 0.025 -> 20.0 logical texels/m,
+## Renders a 64x64 chibi pixel-art Sprite3D billboard (pixel_size = 0.03125 -> 16.0 logical texels/m,
 ## matching Player25D shoulder-to-shoulder), grounded dark contact shadow mesh, compact StaticBody3D
 ## cylinder collider, grid-aligned 2px idle breath animation, and non-repeating Spanish dialogue picker
 ## backed by res://data/dialogue/isla_a1_npcs.json.
@@ -10,7 +10,7 @@ extends "res://src/world_a1/interactable_3d.gd"
 const A1_NPCS_DIALOGUE_PATH: String = "res://data/dialogue/isla_a1_npcs.json"
 const CONTACT_SHADOW_PATH: String = "res://assets/sprites/props/contact_shadow.png"
 const DEFAULT_NPC_SPRITE_PATH: String = "res://assets/sprites/npcs_a1/npc_a1_01.png"
-const CANONICAL_PIXEL_SIZE: float = 0.025
+const CANONICAL_PIXEL_SIZE: float = 0.03125
 const WORLD_COLLISION_LAYER: int = 1
 
 static var _npc_dialogues_by_path: Dictionary = {}
@@ -154,7 +154,7 @@ func _build_visuals_and_collider() -> void:
 	quad.size = Vector2(1.06, 0.78)
 	_shadow_mesh.mesh = quad
 	_shadow_mesh.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-	_shadow_mesh.position = Vector3(0.0, 0.018, 0.0)
+	_shadow_mesh.position = Vector3(0.0, 0.008, 0.0)
 	_shadow_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	var shadow_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -204,9 +204,10 @@ func _apply_sprite_texture() -> void:
 	_sprite.texture = sprite_texture
 	if sprite_texture != null:
 		var tex_h: float = float(sprite_texture.get_height())
-		_base_offset_y = (tex_h * 0.5) - feet_margin_px
+		# +0.5 px (+1.56 cm) keeps opaque shoe soles cleanly above y=0.0 cobbles & y=0.008 shadow (0 px sunk!)
+		_base_offset_y = (tex_h * 0.5) - feet_margin_px + 0.5
 	else:
-		_base_offset_y = 28.0
+		_base_offset_y = 28.5
 	_sprite.offset = Vector2(0.0, _base_offset_y)
 
 

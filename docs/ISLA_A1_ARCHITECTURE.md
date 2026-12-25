@@ -9,11 +9,11 @@
 * **Engine:** Godot `4.7.2.stable` (Forward+, **strictly typed GDScript only**, ZERO C#/.NET/Mono).
 * **Viewport:** `1920 × 1080` native (`stretch/mode = "canvas_items"`, `stretch/aspect = "keep"`, ZERO `window_width_override`/`height_override`).
 * **2D Pixel Art:** `default_texture_filter = 0` (`Nearest`), `.import` enforced to `compress/mode=0` (`Lossless`) & `mipmaps/generate=false`.
-* **3D / 2.5D Unified Texel Density (ZERO Mixels):**
-  * **`TEXELS_PER_METER = 20.0`** logical pixel-art texels per 1.0 Godot 3D meter.
-  * **Chibi Character Sprites (Isla A1 ONLY):** Stored as `48 × 64 px` frames (`24 × 32` logical 16-bit texels × `2×2` px block). On `AnimatedSprite3D`, **`pixel_size = 0.025`** (`48 × 0.025 = 1.20 m` wide, `64 × 0.025 = 1.60 m` cell height → `20.0 logical texels/m`), `texture_filter = TEXTURE_FILTER_NEAREST`, `billboard = BILLBOARD_FIXED_Y`, `alpha_cut = ALPHA_CUT_DISCARD`, `shaded = true`.
-  * **3D World Seamless Pixel-Art Textures (`assets/textures_a1/`):** Stored as `64 × 64 px` logical pixel-art tiles (`Filter = Nearest`, `Lossless`, no mipmaps). In `shaders/world_3d/terrain_pixel_triplanar.gdshader` and building shaders, **`WORLD_UV_SCALE = 20.0 / 64.0 = 0.3125`** (1 tile = `3.2 m × 3.2 m` = **exact `20.0` texels/m** matching chibi sprites 1:1!).
-  * **2.5D Props & NPCs Billboards:** `pixel_size = 0.025` for `2×2`-block sprites (or `0.05` for `1×1`-logical sprites) so every tree, lamp, fountain, stall, and NPC shares **`20.0` logical texels/m**.
+* **3D / 2.5D Unified Texel Density (ZERO Mixels — Overhaul Standard):**
+  * **`TEXELS_PER_METER = 16.0`** logical pixel-art texels per 1.0 Godot 3D meter (exact power-of-two binary grid!).
+  * **Chibi Character Sprites (Isla A1 ONLY):** Stored as `48 × 64 px` frames (`24 × 32` logical 16-bit texels × `2×2` px block), with **8-frame fluid walk cycles** (`walk_sheet.png` = `384 × 256 px`). On `AnimatedSprite3D`, **`pixel_size = 0.03125`** (`56 px` body = exact **`1.75 m`** physical hero height, `64 × 0.03125 = 2.00 m` cell height → **`16.0 logical texels/m`**), `texture_filter = TEXTURE_FILTER_NEAREST`, `billboard = BILLBOARD_FIXED_Y`, `alpha_cut = ALPHA_CUT_DISCARD`, `shaded = true`.
+  * **3D World Seamless Pixel-Art Textures (`assets/textures_a1/`):** 20 seamless `64 × 64 px` pixel-art tiles (`Filter = Nearest`, `Lossless`, no mipmaps, `detect_3d/compress_to = 0`) including organic jagged rock strata (`cliff_rock.png`, `high_mountain_rock.png`, ZERO bricks) and `riverbed_pebbles.png`. In `terrain_pixel_triplanar.gdshader`, `water_pixel_25d.gdshader`, `city_ground_pixel_25d.gdshader`, and building materials, **`WORLD_UV_SCALE = 16.0 / 64.0 = 0.25`** (1 tile = `4.0 m × 4.0 m` = exact **`16.0` texels/m**).
+  * **2.5D Props & NPCs Billboards:** `pixel_size = 0.03125` for `2×2`-block sprites (or `0.0625` for `1×1`-logical sprites) so every tree, lamp, fountain, stall, obelisk, and NPC shares **`16.0` logical texels/m**.
 * **Strict Separation Rule (Móstoles vs. Isla A1):**
   * **Móstoles (`scenes/prologue/*.tscn`):** Keeps `Player` (`CharacterBody2D`) with original `assets/sprites/characters/marcos/` and `hector/` (fixing ONLY transparent interior holes in Héctor).
   * **Isla A1 (`scenes/world_a1/*.tscn`):** Uses `Player25D` (`CharacterBody3D` + `AnimatedSprite3D`) with chibi sprites in `assets/sprites/characters_a1/marcos/` and `hector/`.
@@ -32,22 +32,40 @@ Exact source maps:
 | `ISLA_A1_HEIGHT_KM` | `7.50` | Exact real-world N–S height (km) (ratio `5 : 6`) |
 | `CIUDAD_CENTRAL_DIAMETER_KM` | `1.25` | Exact circular city wall diameter (`1/5` width, `1/6` height) |
 | `CIUDAD_CENTRAL_RADIUS_KM` | `0.625` | Exact circular city wall radius |
-| `WORLD_SCALE_FACTOR` | `0.16` | `1.0 real km = 160.0 Godot 3D meters` (configurable `@export`) |
-| `OVERWORLD_SIZE_M` | `1000.0 × 1200.0 m` | `x ∈ [-500.0, +500.0]` (W→E), `z ∈ [-600.0, +600.0]` (N→S) |
-| `CITY_WALL_RADIUS_OVERWORLD_M` | `100.0 m` | Exact `Ø = 200.0 m` in overworld (`1000:1200:200 = 5:6:1`) |
-| `CHUNK_GRID` | `5 × 6` (`30` chunks) | Each terrain chunk = `200.0 × 200.0 m` |
+| `WORLD_SCALE_FACTOR` | `1.0` | **Real 1:1 Scale**: `1.0 real km = 1000.0 Godot 3D meters` |
+| `OVERWORLD_SIZE_M` | `6250.0 × 7500.0 m` | `x ∈ [-3125.0, +3125.0]` (W→E), `z ∈ [-3750.0, +3750.0]` (N→S) |
+| `CITY_WALL_RADIUS_OVERWORLD_M` | `625.0 m` | Exact **`Ø = 1250.0 m`** (`1,25 km`) in BOTH Overworld & `Ciudad Central` |
+| `CHUNK_GRID` | `10 × 12` (`120` chunks) | Dual LOD per chunk (`subdiv = 18` up to `1850 m`, `7` for `1700–7400 m`) |
 | `MAX_REAL_ALTITUDE_M` | `1650.0 m` | Peaks `>1500 m` (`Cordillera Norte` & `Cordillera Oriental`) |
-| `VISUAL_HEIGHT_SCALE` | `0.055` | `1650 m real → ~90.75 m` dramatic stepped HD-2D vertical relief |
+| `VISUAL_HEIGHT_SCALE` | `0.38` (+ `0.90` soft knee `>600 m`) | `1650 m real → ~587.1 m` balanced alpine relief with carved rivers (`-3.4 m` bed / `-0.9 m` surface) |
+| `PLAYER_SPEED_M_S` | `2.6` walk / `6.4` sprint | Realistic 1:1 traversal speed (`~10–15 min` full E–W island sprint); Debug Menu `[O]` supports `0.5×..15×` + Fly/NoClip |
+| `FEET_ALIGNMENT` | `IDLE_OFFSET_Y = 28.5`, `WALK_OFFSET_Y = 30.5` | Opaque shoe soles flush at `+1.56 cm` above `y = 0.0` cobbles; non-negative stride bob; `ContactShadow` at `y = +0.008 m` |
+| `HORIZON_FOG_DOF` | `DoF = 0` (`Desactivada` default), `FOG_MODE_DEPTH` | Razor-sharp near/mid ground, Minecraft-style crisp distance fade (`begin = 380 m`, `end = 3600 m` overworld; `260–2100 m` city) |
+| `MAP_3D_SHADER` | `unshaded` pixel-art (`250×300` nearest) | World-space 4-band hillshade, exact splat RGBA (`R=rock, G=grass, B=sand, A=road`), `glow_enabled = false`, 4 golden gate markers (`N/S/E/O`) |
 
 ### Canonical Coordinate Conversion Formulas
 ```gdscript
 # World 3D (x, z) <-> Normalized Map UV (u, v in [0, 1]) <-> Real Kilometers
-u = (world_x + 500.0) / 1000.0       # 0 = West (0.00 km), 1 = East (6.25 km)
-v = (world_z + 600.0) / 1200.0       # 0 = North (0.00 km), 1 = South (7.50 km)
+u = (world_x + 3125.0) / 6250.0      # 0 = West (0.00 km), 1 = East (6.25 km)
+v = (world_z + 3750.0) / 7500.0      # 0 = North (0.00 km), 1 = South (7.50 km)
 x_km = u * 6.25
 z_km = v * 7.50
 real_altitude_m = height_norm * 1650.0  # (<0m ocean -> negative)
 ```
+
+---
+
+## 2.5. Permanent Unified UI Design Contract (`NexPanel` & `nex_ui_theme.tres`)
+
+> **MANDATORY PERMANENT RULE:** Every HUD, menu, modal, banner, prompt, and overlay in `NEX` MUST inherit the visual language of `ObjectiveCard` and `IslaA1Minimap` via `res://src/ui/nex_panel.gd` (`NexPanel`) and `res://src/ui/nex_ui_theme.tres`.
+
+* **Palette:** Slate-navy body (`#131c28`–`#1b2736`), dark obsidian outer line (`#090c12`), double steel bevel (`#2e4054`), riveted copper/bronze L-brackets (`#6b3e1a` / `#c2813d` / `#f4c66e`), pulsing top-right cyan gem (`#64e6ff`), gold titles (`#f2c95e`), crisp white text (`#f1f5fa`).
+* **Borders:** Strictly **straight pixel-art edges (`corner_radius = 0`)** via 9-patch textures (`nex_panel_frame.png` `96×96` full; `nex_panel_compact.png` `48×48` micro-HUDs; `nex_button_{normal,hover,pressed,disabled}.png`). **NEVER** use translucent rounded cyan glass `StyleBoxFlat` panels!
+* **Non-Overlap 1920×1080 Safe Zones (guaranteed `>= 48 px` clearance):**
+  * Top-Left `ObjectiveCard`: `x ∈ [28..648], y ∈ [24..176]` (`BASE_ANCHOR_POS = (28, 24)`, never shifts negative X).
+  * Top-Center `ZoneBanner` / `WaypointCompassBadge`: `x ∈ [740..1180], y ∈ [20..168]` (`92 px` left gap, `526 px` right gap).
+  * Top-Right `FpsOverlay`: `x ∈ [1706..1900], y ∈ [20..60]`.
+  * Bottom-Left Telemetry: `x ∈ [24..390]`; Bottom-Center Controls Bar: `x ∈ [580..1340]`; Bottom-Right `IslaA1Minimap`: `x ∈ [1660..1896]` (toggled live via `SaveManager` `show_minimap`).
 
 ### Canonical Landmarks (`data/world_a1/a1_landmarks.json`)
 All normalized `(u, v)` coordinates measured directly on the `6.25 × 7.50 km` island bounding box:

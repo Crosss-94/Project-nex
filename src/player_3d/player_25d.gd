@@ -3,7 +3,7 @@ extends CharacterBody3D
 
 # 2.5D HD-2D Chibi Player Controller for Isla A1 (Marcos & Hector)
 # Conforms strictly to docs/ISLA_A1_ARCHITECTURE.md:
-#   - TEXELS_PER_METER = 20.0 -> AnimatedSprite3D pixel_size = 0.025
+#   - TEXELS_PER_METER = 16.0 -> AnimatedSprite3D pixel_size = 0.03125
 #   - Group "player_25d", collision_layer = 2, collision_mask = 1
 #   - floor_snap_length = 0.65, floor_max_angle = deg_to_rad(52.0)
 #   - Camera-relative movement, HD-2D Camera3D rig (-35 deg, FOV 36, zoom 11.5..20.0, DoF sync)
@@ -15,34 +15,40 @@ signal interactable_changed(target: Node)
 signal attack_performed(weapon_type: String)
 
 const CHIBI_BASE_DIR: String = "res://assets/sprites/characters_a1"
-const TEXELS_PER_METER: float = 20.0
-const SPRITE_PIXEL_SIZE: float = 0.025
+const TEXELS_PER_METER: float = 16.0
+const SPRITE_PIXEL_SIZE: float = 0.03125 # 16.0 logical texels/m -> 56 px body = exact 1.75 m hero!
 const WALK_CELL_W: int = 48
 const WALK_CELL_H: int = 64
-const SPRITE_OFFSET_Y: float = 28.0 # Aligns pixel row y=60 (feet bottom) exactly to ground y=0.0
+const IDLE_OFFSET_Y: float = 28.5 # idle/ready/attack bottom shoe row y=59 -> +0.5 px (+1.56 cm) flush above y=0.0
+const WALK_OFFSET_Y: float = 30.5 # walk_sheet bottom shoe row y=61 -> +0.5 px (+1.56 cm) flush above y=0.0
+const SPRITE_OFFSET_Y: float = IDLE_OFFSET_Y
 const READY_TORSO_OFFSET_X: float = 6.0 # ready.png torso at x=26 in 64px -> +/-6px keeps torso centered at x=0
 
-const WALK_SPEED: float = 7.2
-const SPRINT_SPEED: float = 12.2
-const ACCEL: float = 34.0
-const DECEL: float = 38.0
+# Realistic calibrated speeds for 6.25 x 7.50 km Isla A1 (no foot sliding!)
+const WALK_SPEED: float = 2.6
+const SPRINT_SPEED: float = 6.4
+const ACCEL: float = 26.0
+const DECEL: float = 30.0
 const GRAVITY: float = 26.0
-const WALK_BASE_FPS: float = 8.0
+const WALK_BASE_FPS: float = 10.5
 
-const CAM_PITCH_DEG: float = -35.0
-const CAM_FOV: float = 36.0
-const CAM_LERP_SPEED: float = 8.0
-const CAM_DIST_MIN: float = 11.5
-const CAM_DIST_MAX: float = 20.0
-const CAM_DIST_DEFAULT: float = 14.5
-const CAM_ZOOM_STEP: float = 1.15
-const CAM_ORBIT_MAX_DEG: float = 22.0
-const CAM_ORBIT_SPEED_DEG: float = 44.0
+# EthrA-style Free 360° Third-Person Orbital Camera
+const CAM_PITCH_DEFAULT_DEG: float = -22.0
+const CAM_PITCH_MIN_DEG: float = -72.0
+const CAM_PITCH_MAX_DEG: float = -8.0
+const CAM_FOV: float = 44.0
+const CAM_LERP_SPEED: float = 10.0
+const CAM_DIST_MIN: float = 4.5
+const CAM_DIST_MAX: float = 18.0
+const CAM_DIST_DEFAULT: float = 8.5
+const CAM_ZOOM_STEP: float = 1.0
+const CAM_KEY_ORBIT_SPEED_DEG: float = 95.0
+const CAM_KEY_PITCH_SPEED_DEG: float = 55.0
 
 const SAMPLE_RATE: int = 22050
 
 @export var default_surface: String = "grass"
-@export var camera_follow_height: float = 0.85
+@export var camera_follow_height: float = 1.35
 
 @onready var sprite: AnimatedSprite3D = $AnimatedSprite3D
 @onready var contact_shadow: MeshInstance3D = $ContactShadow
@@ -59,19 +65,34 @@ const SAMPLE_RATE: int = 22050
 @onready var prompt_layer: CanvasLayer = $PromptLayer
 
 var controls_locked: bool = false
+var debug_fly_enabled: bool = false
+var debug_noclip_enabled: bool = false
+var debug_speed_multiplier: float = 1.0
 
 var _loaded_character: String = ""
-var _facing_dir: String = "down"
+var _facing_dir: String = "up"
+var _world_facing_xz: Vector2 = Vector2(0.0, -1.0) # True world-space heading (for 360° camera-relative sprite facing!)
 var _last_horiz_sign: int = 1 # +1 right, -1 left
 var _cinematic_mode: bool = false
 
-# Camera rig state
+# Free 360° EthrA orbital camera rig state
 var _target_cam_dist: float = CAM_DIST_DEFAULT
 var _current_cam_dist: float = CAM_DIST_DEFAULT
-var _target_orbit_deg: float = 0.0
-var _current_orbit_deg: float = 0.0
+var _target_yaw_deg: float = 0.0
+var _current_yaw_deg: float = 0.0
+var _target_pitch_deg: float = CAM_PITCH_DEFAULT_DEG
+var _current_pitch_deg: float = CAM_PITCH_DEFAULT_DEG
+var _camera_sensitivity: float = 0.35
+var _camera_invert_y: bool = false
+var _camera_rmb_only: bool = false
+var _rmb_orbiting: bool = false
+var _walk_frame_count: int = 4
 var _cam_attributes: CameraAttributesPractical = null
-var _dof_mode: int = 1 # 0=Desactivada, 1=Sutil, 2=Activada
+var _dof_mode: int = 0 # 0=Desactivada (default crisp horizon), 1=Sutil, 2=Activada
+
+# Custom waypoint compass HUD (for Horizon-style [M] map marker!)
+var _compass_panel: PanelContainer = null
+var _compass_label: Label = null
 
 # Animation & footsteps state
 var _last_walk_frame: int = -1
@@ -139,6 +160,12 @@ func _ready() -> void:
 	refresh_character()
 	set_facing_direction(_facing_dir)
 	snap_camera_to_player()
+	_sync_mouse_capture(is_input_blocked())
+
+
+func _exit_tree() -> void:
+	if DisplayServer.get_name() != "headless":
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
 func _get_game_state() -> Node:
@@ -163,14 +190,24 @@ func _get_scene_manager() -> Node:
 
 func set_facing_direction(dir: String) -> void:
 	match dir:
-		"up", "down", "left", "right":
-			_facing_dir = dir
+		"up":
+			_facing_dir = "up"
+			_world_facing_xz = Vector2(0.0, -1.0)
+		"down":
+			_facing_dir = "down"
+			_world_facing_xz = Vector2(0.0, 1.0)
+		"left":
+			_facing_dir = "left"
+			_world_facing_xz = Vector2(-1.0, 0.0)
+			_last_horiz_sign = -1
+		"right":
+			_facing_dir = "right"
+			_world_facing_xz = Vector2(1.0, 0.0)
+			_last_horiz_sign = 1
 		_:
 			_facing_dir = "down"
-	if _facing_dir == "left":
-		_last_horiz_sign = -1
-	elif _facing_dir == "right":
-		_last_horiz_sign = 1
+			_world_facing_xz = Vector2(0.0, 1.0)
+	_update_sprite_facing_from_camera()
 	if not _is_attacking:
 		_play_locomotion_anim(false, false)
 
@@ -253,9 +290,64 @@ func snap_camera_to_player() -> void:
 func is_input_blocked() -> bool:
 	var dm: Node = _get_dialogue_manager()
 	var sm: Node = _get_scene_manager()
+	var dbg: Node = get_node_or_null("/root/DebugMenu")
 	var dlg_active: bool = dm != null and bool(dm.get("is_active"))
 	var scene_busy: bool = sm != null and bool(sm.get("is_transitioning"))
-	return controls_locked or _cinematic_mode or dlg_active or scene_busy
+	var debug_open: bool = dbg != null and bool(dbg.get("is_open"))
+	var map_open: bool = false
+	if get_tree() != null:
+		for m in get_tree().get_nodes_in_group("isla_a1_map"):
+			if is_instance_valid(m) and bool(m.get("_is_open")):
+				map_open = true
+				break
+	return controls_locked or _cinematic_mode or dlg_active or scene_busy or map_open or debug_open
+
+
+func set_debug_fly(enabled: bool, noclip: bool = false) -> void:
+	debug_fly_enabled = enabled
+	debug_noclip_enabled = enabled and noclip
+	if debug_fly_enabled and debug_noclip_enabled:
+		collision_mask = 0
+	else:
+		collision_mask = 1
+	if not debug_fly_enabled:
+		velocity = Vector3.ZERO
+		# Safe floor recovery so disabling fly/noclip never drops the player into the void
+		var safe_y: float = 0.08
+		var tree: SceneTree = get_tree()
+		if tree != null and tree.current_scene != null and tree.current_scene.has_method("get_height_at"):
+			safe_y = float(tree.current_scene.call("get_height_at", global_position.x, global_position.z)) + 0.14
+		if global_position.y < safe_y:
+			global_position.y = safe_y
+
+
+func set_debug_speed_multiplier(mult: float) -> void:
+	debug_speed_multiplier = clampf(mult, 0.5, 15.0)
+
+
+func get_camera_yaw_deg() -> float:
+	return _current_yaw_deg
+
+
+func get_camera_pitch_deg() -> float:
+	return _current_pitch_deg
+
+
+func _sync_mouse_capture(blocked: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if blocked:
+		_rmb_orbiting = false
+		if Input.get_mouse_mode() != Input.MOUSE_MODE_VISIBLE:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		return
+	if _camera_rmb_only:
+		var want_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if _rmb_orbiting else Input.MOUSE_MODE_VISIBLE
+		if Input.get_mouse_mode() != want_mode:
+			Input.set_mouse_mode(want_mode)
+	else:
+		if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 # ==============================================================================
@@ -284,7 +376,7 @@ func _setup_contact_shadow() -> void:
 	mesh.size = Vector2(0.86, 0.58)
 	contact_shadow.mesh = mesh
 	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	contact_shadow.position = Vector3(0.0, 0.04, 0.0)
+	contact_shadow.position = Vector3(0.0, 0.008, 0.0)
 
 	# Generate soft elliptical radial contact shadow texture
 	var sz: int = 64
@@ -426,7 +518,7 @@ func _setup_camera_rig() -> void:
 	if camera_rig != null:
 		camera_rig.top_level = true
 	if camera_pitch != null:
-		camera_pitch.rotation_degrees = Vector3(CAM_PITCH_DEG, 0.0, 0.0)
+		camera_pitch.rotation_degrees = Vector3(CAM_PITCH_DEFAULT_DEG, 0.0, 0.0)
 	if spring_arm != null:
 		spring_arm.spring_length = CAM_DIST_DEFAULT
 		spring_arm.collision_mask = 1
@@ -434,8 +526,8 @@ func _setup_camera_rig() -> void:
 		spring_arm.add_excluded_object(get_rid())
 	if camera != null:
 		camera.fov = CAM_FOV
-		camera.near = 0.2
-		camera.far = 2600.0
+		camera.near = 0.25
+		camera.far = 6500.0
 		camera.current = not _cinematic_mode
 		_cam_attributes = CameraAttributesPractical.new()
 		camera.attributes = _cam_attributes
@@ -458,8 +550,15 @@ func _connect_save_manager_settings() -> void:
 
 func _on_settings_changed(cfg: Dictionary) -> void:
 	if cfg.has("dof_mode"):
-		_dof_mode = clampi(int(cfg.get("dof_mode", 1)), 0, 2)
+		_dof_mode = clampi(int(cfg.get("dof_mode", 0)), 0, 2)
 		_apply_dof_settings()
+	if cfg.has("camera_sensitivity"):
+		_camera_sensitivity = clampf(float(cfg.get("camera_sensitivity", 0.35)), 0.10, 1.50)
+	if cfg.has("camera_invert_y"):
+		_camera_invert_y = bool(cfg.get("camera_invert_y", false))
+	if cfg.has("camera_rmb_only"):
+		_camera_rmb_only = bool(cfg.get("camera_rmb_only", false))
+		_sync_mouse_capture(is_input_blocked())
 
 
 func _apply_dof_settings() -> void:
@@ -591,34 +690,21 @@ func _setup_interact_prompt_ui() -> void:
 	_prompt_panel.name = "PromptPill"
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.visible = false
-
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.07, 0.13, 0.92)
-	sb.border_color = Color(0.32, 0.88, 1.0, 0.90)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 16
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 7
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	sb.shadow_size = 8
-	sb.shadow_offset = Vector2(0.0, 3.0)
-	_prompt_panel.add_theme_stylebox_override("panel", sb)
+	NexPanel.apply_to_panel(_prompt_panel, true, 14.0, 7.0, false)
 
 	var hbox: HBoxContainer = HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 10)
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.add_child(hbox)
 
-	# Crisp keycap [E] badge
+	# Crisp pixel-art keycap [E] badge (straight borders, bronze/cyan accent)
 	var key_badge: PanelContainer = PanelContainer.new()
 	key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ksb: StyleBoxFlat = StyleBoxFlat.new()
-	ksb.bg_color = Color(0.14, 0.32, 0.45, 0.95)
-	ksb.border_color = Color(0.55, 0.94, 1.0, 0.95)
+	ksb.bg_color = Color(0.11, 0.21, 0.30, 0.96)
+	ksb.border_color = NexPanel.COLOR_BRONZE
 	ksb.set_border_width_all(2)
-	ksb.set_corner_radius_all(5)
+	ksb.set_corner_radius_all(0)
 	ksb.content_margin_left = 8
 	ksb.content_margin_right = 8
 	ksb.content_margin_top = 2
@@ -629,7 +715,7 @@ func _setup_interact_prompt_ui() -> void:
 	var key_lbl: Label = Label.new()
 	key_lbl.text = "E"
 	key_lbl.add_theme_font_size_override("font_size", 18)
-	key_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0))
+	key_lbl.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
 	key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key_badge.add_child(key_lbl)
 
@@ -701,14 +787,20 @@ func _build_sprite_frames(char_id: String) -> void:
 		"left": idle_left_tex,
 	}
 
+	# Auto-detect 8-frame (384x256) or 4-frame (192x256) walk sheet cleanly!
+	_walk_frame_count = 4
+	if walk_tex != null:
+		var detected_cols: int = maxi(1, int(walk_tex.get_width() / WALK_CELL_W))
+		_walk_frame_count = detected_cols
+
 	for dir_name in ["down", "up", "right", "left"]:
 		var row: int = int(dir_rows[dir_name])
 		var walk_anim: String = "walk_" + dir_name
 		frames.add_animation(walk_anim)
-		frames.set_animation_speed(walk_anim, WALK_BASE_FPS)
+		frames.set_animation_speed(walk_anim, WALK_BASE_FPS if _walk_frame_count >= 8 else 8.0)
 		frames.set_animation_loop(walk_anim, true)
 		if walk_tex != null:
-			for col in range(4):
+			for col in range(_walk_frame_count):
 				frames.add_frame(walk_anim, _make_atlas_frame(walk_tex, col, row))
 
 		var idle_anim: String = "idle_" + dir_name
@@ -744,6 +836,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_input_blocked():
 		return
 
+	# EthrA Free 360° Mouse Look (when mouse captured OR right mouse held)
+	if event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		var allow_orbit: bool = (
+			(not _camera_rmb_only and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED)
+			or _rmb_orbiting
+		)
+		if allow_orbit:
+			var sens: float = _camera_sensitivity * 0.42
+			_target_yaw_deg = wrapf(_target_yaw_deg - mm.relative.x * sens, -180.0, 180.0)
+			var y_sign: float = 1.0 if _camera_invert_y else -1.0
+			_target_pitch_deg = clampf(
+				_target_pitch_deg + mm.relative.y * sens * y_sign,
+				CAM_PITCH_MIN_DEG,
+				CAM_PITCH_MAX_DEG
+			)
+			get_viewport().set_input_as_handled()
+			return
+
 	# Interact trigger ([E], Space, Enter)
 	if event.is_action_pressed("interact") and is_instance_valid(_active_interactable):
 		if _is_interactable_enabled(_active_interactable):
@@ -751,9 +862,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_trigger_interact(_active_interactable)
 			return
 
-	# Mouse wheel smooth HD-2D zoom (11.5..20.0)
+	# Mouse buttons: Wheel Zoom (4.5..18.0 m), RMB Orbit toggle, LMB Attack / Recapture
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			_rmb_orbiting = mb.pressed
+			_sync_mouse_capture(false)
+			get_viewport().set_input_as_handled()
+			return
 		if mb.pressed:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 				_target_cam_dist = clampf(_target_cam_dist - CAM_ZOOM_STEP, CAM_DIST_MIN, CAM_DIST_MAX)
@@ -764,6 +880,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			elif mb.button_index == MOUSE_BUTTON_LEFT:
+				if not _camera_rmb_only and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+					_sync_mouse_capture(false)
+					get_viewport().set_input_as_handled()
+					return
 				get_viewport().set_input_as_handled()
 				trigger_attack()
 				return
@@ -789,6 +909,7 @@ func _physics_process(delta: float) -> void:
 	_update_attack_sequence(delta)
 
 	var blocked: bool = is_input_blocked()
+	_sync_mouse_capture(blocked)
 	var input_vec: Vector2 = Vector2.ZERO
 	var is_sprinting: bool = false
 
@@ -796,55 +917,92 @@ func _physics_process(delta: float) -> void:
 		input_vec = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		is_sprinting = Input.is_action_pressed("sprint")
 
-	# Horizontal camera-relative movement
-	if _is_attacking:
-		velocity.x = move_toward(velocity.x, 0.0, DECEL * 0.55 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, DECEL * 0.55 * delta)
-	elif input_vec.length_squared() > 0.01:
-		var cam_forward: Vector3 = _get_camera_forward_xz()
-		var cam_right: Vector3 = _get_camera_right_xz()
-		var move_dir: Vector3 = (cam_right * input_vec.x + cam_forward * (-input_vec.y))
-		if move_dir.length_squared() > 0.0001:
-			move_dir = move_dir.normalized()
-		var target_speed: float = SPRINT_SPEED if is_sprinting else WALK_SPEED
-		velocity.x = move_toward(velocity.x, move_dir.x * target_speed, ACCEL * delta)
-		velocity.z = move_toward(velocity.z, move_dir.z * target_speed, ACCEL * delta)
-		_update_facing_from_input(input_vec)
-		_play_locomotion_anim(true, is_sprinting)
+	# Horizontal camera-relative movement (WASD projected strictly onto current 360° camera XZ!)
+	var is_moving: bool = false
+	var speed_mult: float = clampf(debug_speed_multiplier, 0.5, 15.0)
+
+	if debug_fly_enabled:
+		if not blocked:
+			var cam_forward: Vector3 = _get_camera_forward_xz()
+			var cam_right: Vector3 = _get_camera_right_xz()
+			var fly_dir: Vector3 = (cam_right * input_vec.x + cam_forward * (-input_vec.y))
+			if fly_dir.length_squared() > 0.0001:
+				fly_dir = fly_dir.normalized()
+				_world_facing_xz = Vector2(fly_dir.x, fly_dir.z).normalized()
+				is_moving = true
+			var fly_v: float = 0.0
+			if Input.is_key_pressed(KEY_SPACE):
+				fly_v += 1.0
+			if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C):
+				fly_v -= 1.0
+			var fly_horiz_spd: float = (28.0 if is_sprinting else 12.0) * speed_mult
+			var fly_vert_spd: float = (22.0 if is_sprinting else 10.0) * speed_mult
+			velocity.x = move_toward(velocity.x, fly_dir.x * fly_horiz_spd, ACCEL * 4.5 * delta)
+			velocity.z = move_toward(velocity.z, fly_dir.z * fly_horiz_spd, ACCEL * 4.5 * delta)
+			velocity.y = move_toward(velocity.y, fly_v * fly_vert_spd, ACCEL * 4.5 * delta)
+		else:
+			velocity = Vector3.ZERO
+
+		if debug_noclip_enabled:
+			global_position += velocity * delta
+		else:
+			move_and_slide()
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, DECEL * delta)
-		velocity.z = move_toward(velocity.z, 0.0, DECEL * delta)
-		_play_locomotion_anim(false, false)
+		if _is_attacking:
+			velocity.x = move_toward(velocity.x, 0.0, DECEL * 0.55 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, DECEL * 0.55 * delta)
+		elif input_vec.length_squared() > 0.01:
+			var cam_forward: Vector3 = _get_camera_forward_xz()
+			var cam_right: Vector3 = _get_camera_right_xz()
+			var move_dir: Vector3 = (cam_right * input_vec.x + cam_forward * (-input_vec.y))
+			if move_dir.length_squared() > 0.0001:
+				move_dir = move_dir.normalized()
+				_world_facing_xz = Vector2(move_dir.x, move_dir.z).normalized()
+			var target_speed: float = (SPRINT_SPEED if is_sprinting else WALK_SPEED) * speed_mult
+			velocity.x = move_toward(velocity.x, move_dir.x * target_speed, ACCEL * maxf(1.0, speed_mult) * delta)
+			velocity.z = move_toward(velocity.z, move_dir.z * target_speed, ACCEL * maxf(1.0, speed_mult) * delta)
+			is_moving = true
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, DECEL * maxf(1.0, speed_mult * 0.5) * delta)
+			velocity.z = move_toward(velocity.z, 0.0, DECEL * maxf(1.0, speed_mult * 0.5) * delta)
 
-	# Gravity & floor snapping
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
-	elif velocity.y < 0.0:
-		velocity.y = -0.15
+		# Gravity & floor snapping
+		if not is_on_floor():
+			velocity.y -= GRAVITY * delta
+		elif velocity.y < 0.0:
+			velocity.y = -0.15
 
-	move_and_slide()
+		move_and_slide()
+
+	# Free 360° EthrA Camera rig update BEFORE computing angle-relative sprite facing!
+	_update_camera_rig(delta, blocked)
+
+	# Update 2.5D sprite view angle dynamically relative to live 360° camera (even when standing still!)
+	if not _is_attacking:
+		_update_sprite_facing_from_camera()
+		_play_locomotion_anim(is_moving, is_sprinting)
 
 	# Ground raycast -> surface detection & normal-aligned contact shadow
 	_update_ground_surface_and_shadow(delta)
 
 	# Sprint ground dust particles
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
-	var show_dust: bool = (not blocked) and (not _is_attacking) and is_sprinting and is_on_floor() and horiz_speed > WALK_SPEED * 1.1
+	var show_dust: bool = (not blocked) and (not _is_attacking) and is_sprinting and is_on_floor() and horiz_speed > WALK_SPEED * 1.15
 	if sprint_dust != null:
 		sprint_dust.emitting = show_dust
 
-	# Footsteps synced strictly to walk frames 1 and 3
-	_update_footsteps(not blocked and not _is_attacking and is_on_floor() and horiz_speed > 1.2)
+	# Footsteps synced strictly to stride contact frames (1/3 for 4-frame, 0/4 for 8-frame)
+	_update_footsteps(not blocked and not _is_attacking and is_on_floor() and horiz_speed > 0.65)
 
-	# HD-2D Camera rig smooth follow, zoom & optional gentle Q/E orbit
-	_update_camera_rig(delta, blocked)
-
-	# Nearest 3D interactable & projected 1080p HUD prompt
+	# Nearest 3D interactable, projected [E] prompt & custom waypoint compass
 	if blocked:
 		_clear_active_interactable()
+		if _compass_panel != null:
+			_compass_panel.visible = false
 	else:
 		_update_active_interactable()
 		_update_interact_prompt_position(delta)
+		_update_waypoint_compass()
 
 
 func _get_camera_forward_xz() -> Vector3:
@@ -865,29 +1023,67 @@ func _get_camera_right_xz() -> Vector3:
 	return Vector3.RIGHT
 
 
-func _update_facing_from_input(input_vec: Vector2) -> void:
-	if absf(input_vec.x) >= absf(input_vec.y) * 0.85:
-		if input_vec.x < 0.0:
-			_facing_dir = "left"
-			_last_horiz_sign = -1
-		else:
+func _update_sprite_facing_from_camera() -> void:
+	# EthrA-style angle-relative 2.5D sprite facing:
+	# Compare character's true world heading (_world_facing_xz) against current 360° camera forward!
+	# Orbiting the camera around a stationary character seamlessly rotates front/side/back views!
+	var cam_fwd3: Vector3 = _get_camera_forward_xz()
+	var cam_rgt3: Vector3 = _get_camera_right_xz()
+	var cam_fwd: Vector2 = Vector2(cam_fwd3.x, cam_fwd3.z).normalized()
+	var cam_rgt: Vector2 = Vector2(cam_rgt3.x, cam_rgt3.z).normalized()
+	var heading: Vector2 = _world_facing_xz.normalized() if _world_facing_xz.length_squared() > 0.001 else Vector2(0.0, -1.0)
+
+	var dot_fwd: float = heading.dot(cam_fwd)
+	var dot_rgt: float = heading.dot(cam_rgt)
+	if absf(dot_fwd) >= absf(dot_rgt) * 0.92:
+		_facing_dir = "up" if dot_fwd > 0.0 else "down"
+	else:
+		if dot_rgt >= 0.0:
 			_facing_dir = "right"
 			_last_horiz_sign = 1
-	else:
-		_facing_dir = "up" if input_vec.y < 0.0 else "down"
+		else:
+			_facing_dir = "left"
+			_last_horiz_sign = -1
 
 
 func _play_locomotion_anim(moving: bool, sprinting: bool) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
 	sprite.flip_h = false
-	sprite.offset = Vector2(0.0, SPRITE_OFFSET_Y)
 	var anim_name: String = ("walk_" if moving else "idle_") + _facing_dir
 	if not sprite.sprite_frames.has_animation(anim_name):
 		return
-	sprite.speed_scale = 1.45 if (moving and sprinting) else 1.0
-	if sprite.animation != anim_name or not sprite.is_playing():
+
+	# Calibrate animation speed directly to live physical velocity (ZERO foot sliding!)
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	if moving:
+		var speed_ratio: float = clampf(horiz_speed / WALK_SPEED, 0.72, 2.2)
+		sprite.speed_scale = clampf(speed_ratio * (0.95 if not sprinting else 0.78), 0.80, 1.75)
+		# Strictly non-negative subtle vertical stride bob (NEVER dips shoes below y=0.0!)
+		var bob_px: float = 0.0
+		if _walk_frame_count >= 8:
+			var f: int = sprite.frame % 8
+			bob_px = 1.5 if (f == 3 or f == 7) else (0.5 if (f == 2 or f == 6) else 0.0)
+		else:
+			bob_px = 1.0 if (sprite.frame == 1 or sprite.frame == 3) else 0.0
+		sprite.offset = Vector2(0.0, WALK_OFFSET_Y + bob_px)
+	else:
+		sprite.speed_scale = 1.0
+		sprite.offset = Vector2(0.0, IDLE_OFFSET_Y)
+
+	# Preserve current stride frame index when camera orbits across facing boundaries mid-walk!
+	if sprite.animation != anim_name:
+		var prev_frame: int = sprite.frame
+		var prev_prog: float = sprite.frame_progress
+		var was_walking: bool = sprite.animation.begins_with("walk_")
 		sprite.play(anim_name)
+		if moving and was_walking:
+			var fcount: int = sprite.sprite_frames.get_frame_count(anim_name)
+			if fcount > 0:
+				sprite.set_frame_and_progress(prev_frame % fcount, prev_prog)
+	elif not sprite.is_playing():
+		sprite.play(anim_name)
+
 	if not moving:
 		_last_walk_frame = -1
 
@@ -965,10 +1161,10 @@ func _update_ground_surface_and_shadow(delta: float) -> void:
 		var collider: Object = ground_ray.get_collider()
 		_current_surface = _detect_surface(collider)
 
-		# Keep shadow grounded right at y + 0.04 following ground height & slope normal
+		# Keep shadow grounded right at y + 0.008 (below +1.56 cm shoe soles, zero boot clipping!)
 		var height_above: float = clampf(global_position.y - hit_pos.y, 0.0, 2.0)
 		contact_shadow.visible = height_above < 1.8
-		contact_shadow.global_position = Vector3(global_position.x, hit_pos.y + 0.04, global_position.z)
+		contact_shadow.global_position = Vector3(global_position.x, hit_pos.y + 0.008, global_position.z)
 
 		var target_basis: Basis = _basis_aligned_to_normal(hit_normal)
 		var cur_rot: Basis = contact_shadow.global_transform.basis.orthonormalized()
@@ -976,7 +1172,7 @@ func _update_ground_surface_and_shadow(delta: float) -> void:
 		var shrink: float = clampf(1.0 - height_above * 0.32, 0.45, 1.0)
 		contact_shadow.global_transform.basis = blended_rot.scaled(Vector3(shrink, 1.0, shrink))
 	else:
-		contact_shadow.position = Vector3(0.0, 0.04, 0.0)
+		contact_shadow.position = Vector3(0.0, 0.008, 0.0)
 		contact_shadow.rotation = Vector3.ZERO
 		contact_shadow.scale = Vector3.ONE
 		contact_shadow.visible = is_on_floor()
@@ -1045,7 +1241,8 @@ func _update_footsteps(is_walking: bool) -> void:
 	var cur_frame: int = sprite.frame
 	if cur_frame != _last_walk_frame:
 		_last_walk_frame = cur_frame
-		if cur_frame == 1 or cur_frame == 3:
+		var step_hit: bool = (cur_frame == 0 or cur_frame == 4) if _walk_frame_count >= 8 else (cur_frame == 1 or cur_frame == 3)
+		if step_hit:
 			_play_surface_footstep(_current_surface)
 
 
@@ -1080,28 +1277,105 @@ func _update_camera_rig(delta: float, blocked: bool) -> void:
 	var follow_t: float = 1.0 - exp(-CAM_LERP_SPEED * delta)
 	camera_rig.global_position = camera_rig.global_position.lerp(target_pos, follow_t)
 
-	# Optional gentle horizontal Q/E orbit (+/- 22 deg). Only uses E when no interactable is active!
+	# Keyboard fallback for 360° free orbit (Q / R yaw, PageUp / PageDown pitch)
 	if not blocked:
-		var orbit_dir: float = 0.0
+		var yaw_dir: float = 0.0
 		if Input.is_physical_key_pressed(KEY_Q):
-			orbit_dir -= 1.0
-		if Input.is_physical_key_pressed(KEY_E) and _active_interactable == null:
-			orbit_dir += 1.0
-		if orbit_dir != 0.0:
-			_target_orbit_deg = clampf(_target_orbit_deg + orbit_dir * CAM_ORBIT_SPEED_DEG * delta, -CAM_ORBIT_MAX_DEG, CAM_ORBIT_MAX_DEG)
+			yaw_dir += 1.0
+		if Input.is_physical_key_pressed(KEY_R):
+			yaw_dir -= 1.0
+		if yaw_dir != 0.0:
+			_target_yaw_deg = wrapf(_target_yaw_deg + yaw_dir * CAM_KEY_ORBIT_SPEED_DEG * delta, -180.0, 180.0)
 
-	var smooth_t: float = 1.0 - exp(-9.0 * delta)
-	_current_orbit_deg = lerpf(_current_orbit_deg, _target_orbit_deg, smooth_t)
+		var pitch_dir: float = 0.0
+		if Input.is_physical_key_pressed(KEY_PAGEUP):
+			pitch_dir += 1.0
+		if Input.is_physical_key_pressed(KEY_PAGEDOWN):
+			pitch_dir -= 1.0
+		if pitch_dir != 0.0:
+			_target_pitch_deg = clampf(_target_pitch_deg + pitch_dir * CAM_KEY_PITCH_SPEED_DEG * delta, CAM_PITCH_MIN_DEG, CAM_PITCH_MAX_DEG)
+
+	var smooth_t: float = 1.0 - exp(-14.0 * delta)
+	var yaw_diff: float = wrapf(_target_yaw_deg - _current_yaw_deg, -180.0, 180.0)
+	_current_yaw_deg = wrapf(_current_yaw_deg + yaw_diff * smooth_t, -180.0, 180.0)
+	_current_pitch_deg = lerpf(_current_pitch_deg, _target_pitch_deg, smooth_t)
+
 	if camera_yaw != null:
-		camera_yaw.rotation_degrees.y = _current_orbit_deg
+		camera_yaw.rotation_degrees.y = _current_yaw_deg
+	if camera_pitch != null:
+		camera_pitch.rotation_degrees.x = _current_pitch_deg
 
-	# Smooth zoom distance & live DoF focal range sync
+	# Smooth zoom distance (4.5..18.0 m) & live DoF focal range sync
 	var prev_dist: float = _current_cam_dist
 	_current_cam_dist = lerpf(_current_cam_dist, _target_cam_dist, smooth_t)
 	if spring_arm != null:
 		spring_arm.spring_length = _current_cam_dist
 	if absf(_current_cam_dist - prev_dist) > 0.01:
 		_apply_dof_settings()
+
+
+func _update_waypoint_compass() -> void:
+	var gs: Node = _get_game_state()
+	if gs == null:
+		return
+	var has_wp: bool = bool(gs.get("has_custom_waypoint"))
+	if not has_wp:
+		if _compass_panel != null:
+			_compass_panel.visible = false
+		return
+
+	if _compass_panel == null and _prompt_root != null:
+		_compass_panel = PanelContainer.new()
+		_compass_panel.name = "WaypointCompassBadge"
+		_compass_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_compass_panel.offset_left = -175.0
+		_compass_panel.offset_right = 175.0
+		_compass_panel.offset_top = 20.0
+		_compass_panel.offset_bottom = 58.0
+		_compass_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		NexPanel.apply_to_panel(_compass_panel, true, 16.0, 6.0, false)
+		_compass_label = Label.new()
+		_compass_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_compass_label.add_theme_font_size_override("font_size", 16)
+		_compass_label.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+		_compass_label.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+		_compass_label.add_theme_constant_override("outline_size", 3)
+		_compass_panel.add_child(_compass_label)
+		_prompt_root.add_child(_compass_panel)
+
+	if _compass_panel == null or _compass_label == null:
+		return
+
+	var wp_v: Variant = gs.get("custom_waypoint_world")
+	if not (wp_v is Vector2):
+		_compass_panel.visible = false
+		return
+	var wp_xz: Vector2 = wp_v as Vector2
+	var to_wp: Vector2 = wp_xz - Vector2(global_position.x, global_position.z)
+	var dist_m: float = to_wp.length()
+	if dist_m < 14.0:
+		gs.set("has_custom_waypoint", false)
+		_compass_panel.visible = false
+		return
+
+	var cam_fwd3: Vector3 = _get_camera_forward_xz()
+	var cam_rgt3: Vector3 = _get_camera_right_xz()
+	var dir_n: Vector2 = to_wp / maxf(dist_m, 0.01)
+	var fwd_dot: float = dir_n.dot(Vector2(cam_fwd3.x, cam_fwd3.z).normalized())
+	var rgt_dot: float = dir_n.dot(Vector2(cam_rgt3.x, cam_rgt3.z).normalized())
+	var arrow: String = "▲"
+	if fwd_dot > 0.72:
+		arrow = "▲"
+	elif fwd_dot < -0.72:
+		arrow = "▼"
+	elif rgt_dot > 0.35:
+		arrow = "↗" if fwd_dot > 0.15 else ("↘" if fwd_dot < -0.15 else "►")
+	else:
+		arrow = "↖" if fwd_dot > 0.15 else ("↙" if fwd_dot < -0.15 else "◄")
+
+	var dist_str: String = "%d m" % int(round(dist_m)) if dist_m < 1000.0 else ("%.2f km" % (dist_m / 1000.0)).replace(".", ",")
+	_compass_label.text = "◆  MARCADOR  %s  %s" % [arrow, dist_str]
+	_compass_panel.visible = true
 
 
 # ==============================================================================

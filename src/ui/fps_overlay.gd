@@ -15,6 +15,8 @@ var _frames: int = 0
 
 func _ready() -> void:
 	layer = 120
+	if panel != null:
+		NexPanel.apply_to_panel(panel, true, 14.0, 7.0, false)
 	visible = _enabled
 	set_process(_enabled)
 	_refresh_display(Engine.get_frames_per_second(), 16.6)

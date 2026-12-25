@@ -2,49 +2,52 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 // HD-2D World-Space Nearest-Neighbor Triplanar Terrain Shader for Isla A1 (NEX).
-// Strict Unified Texel Density Contract (ISLA_A1_ARCHITECTURE.md):
-//   TEXELS_PER_METER = 20.0
-//   Texture Size     = 64 x 64 px
-//   WORLD_UV_SCALE   = 20.0 / 64.0 = 0.3125  (1 tile = 3.2 m x 3.2 m)
+// EthrA-inspired altitude + slope + macro-noise + riverbed pixel-art shading (ZERO bricks on mountains!):
+//   TEXELS_PER_METER = 16.0  ->  WORLD_UV_SCALE = 16.0 / 64.0 = 0.25 (exact binary texel density!)
 //
-// Vertex Color Biome Splat Convention (when mesh carries painted vertex colors):
+// Vertex Attributes:
 //   COLOR.r = Sand / Beach weight
-//   COLOR.g = Grass / Meadow weight (auto-dithers grass_tex & grass_flower_tex)
+//   COLOR.g = Grass / Meadow weight (auto-dithers grass_meadow & wildflowers)
 //   COLOR.b = Dirt Road / Path weight
 //   COLOR.a = Snow / Alpine Peak weight
-// If a mesh has default white vertex colors (r+g+b+a > 3.92) or use_vertex_splat=false,
-// biomes automatically derive from world altitude (v_world_pos.y) + slope normal!
+//   UV2.x   = Carved Riverbed / Wet Bank weight [0..1] -> blends riverbed_pebbles.png
 
-uniform float world_uv_scale = 0.3125;
-uniform float cliff_uv_scale = 0.3125;
-uniform float texels_per_meter = 20.0;
+uniform float world_uv_scale = 0.25;
+uniform float cliff_uv_scale = 0.25;
+uniform float texels_per_meter = 16.0;
 
 uniform sampler2D grass_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D grass_flower_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D sand_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D road_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D cliff_tex : source_color, filter_nearest, repeat_enable;
+uniform sampler2D high_mountain_tex : source_color, filter_nearest, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_nearest, repeat_enable;
+uniform sampler2D riverbed_tex : source_color, filter_nearest, repeat_enable;
 
 uniform bool use_vertex_splat = true;
-uniform float cliff_slope_threshold : hint_range(0.2, 0.95) = 0.72;
+uniform float cliff_slope_threshold : hint_range(0.2, 0.95) = 0.74;
 uniform float cliff_slope_softness : hint_range(0.01, 0.35) = 0.14;
 uniform float dither_strength : hint_range(0.0, 1.0) = 0.85;
-uniform float flower_patch_density : hint_range(0.0, 1.0) = 0.36;
+uniform float flower_patch_density : hint_range(0.0, 1.0) = 0.34;
 
-// Fallback altitude thresholds (Godot meters) when vertex colors are unpainted white
-uniform float sand_max_height = 2.6;
-uniform float snow_min_height = 58.0;
-uniform float height_blend_range = 3.5;
+// World-Y altitude bands calibrated for real 6.25x7.5 km Isla A1 (VISUAL_HEIGHT_SCALE = 0.38 + gentle >600m compression):
+//   755 m real -> 281 m world Y | 1320 m real -> 474 m world Y
+uniform float sand_max_height = 5.5;
+uniform float high_rock_min_height = 280.0;
+uniform float snow_min_height = 475.0;
+uniform float height_blend_range = 36.0;
 
-// Subtle macro world tinting to break up large overworld chunks without losing crisp texels
-uniform float macro_variation : hint_range(0.0, 0.25) = 0.07;
-uniform vec3 warm_sun_tint : source_color = vec3(1.04, 1.02, 0.94);
-uniform vec3 cool_shade_tint : source_color = vec3(0.92, 0.96, 1.04);
+// Multi-scale macro variation so 6.25x7.5 km plains never feel like repetitive tiles (EthrA style!)
+uniform float macro_variation : hint_range(0.0, 0.35) = 0.14;
+uniform vec3 warm_sun_tint : source_color = vec3(1.07, 1.03, 0.91);
+uniform vec3 cool_shade_tint : source_color = vec3(0.86, 0.94, 1.02);
+uniform vec3 dry_meadow_tint : source_color = vec3(1.06, 0.94, 0.76);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
 varying vec4 v_splat;
+varying float v_river_w;
 
 float bayer4x4(vec2 texel_coord) {
 	int x = int(mod(floor(texel_coord.x), 4.0));
@@ -76,7 +79,6 @@ float value_noise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Crisp Bayer-dithered pixel-art transition between two colors (avoids blurry mixels!)
 vec3 dither_blend(vec3 a, vec3 b, float weight, float bayer_val) {
 	float hard_mask = step(bayer_val, weight);
 	float soft_mask = clamp(weight, 0.0, 1.0);
@@ -88,30 +90,36 @@ void vertex() {
 	v_world_pos = wp.xyz;
 	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_splat = COLOR;
+	v_river_w = UV2.x;
 }
 
 void fragment() {
 	vec3 wn = normalize(v_world_normal);
 	vec3 abs_n = abs(wn);
 
-	// Exact 20.0 texels/m world-space coordinates for crisp nearest sampling & Bayer grid
+	// Exact unified world-space pixel grid (ZERO mixels)
 	vec2 uv_top = v_world_pos.xz * world_uv_scale;
 	vec2 texel_xz = v_world_pos.xz * texels_per_meter;
 	float bayer_top = bayer4x4(texel_xz);
 
-	// Sample top-projected pixel-art biome tiles (ALL filter_nearest, repeat_enable)
 	vec3 col_grass = texture(grass_tex, uv_top).rgb;
 	vec3 col_flower = texture(grass_flower_tex, uv_top).rgb;
 	vec3 col_sand = texture(sand_tex, uv_top).rgb;
 	vec3 col_road = texture(road_tex, uv_top).rgb;
 	vec3 col_snow = texture(snow_tex, uv_top).rgb;
+	vec3 col_high_rock_top = texture(high_mountain_tex, uv_top).rgb;
+	vec3 col_riverbed = texture(riverbed_tex, uv_top).rgb;
 
-	// Natural wildflower patches inside grassy meadows (dithered cleanly on pixel grid)
-	float flower_n = value_noise(v_world_pos.xz * 0.055 + vec2(7.3, 13.1));
+	// Natural meadow variation: lush green + golden-olive dry hillside patches + wildflowers
+	float flower_n = value_noise(v_world_pos.xz * 0.032 + vec2(7.3, 13.1));
 	float flower_weight = smoothstep(1.0 - flower_patch_density, 1.0 - flower_patch_density * 0.25, flower_n);
 	vec3 meadow_col = dither_blend(col_grass, col_flower, flower_weight, bayer_top);
 
-	// Determine biome splat weights (vertex colors OR altitude fallback for unpainted white meshes)
+	float dry_n = value_noise(v_world_pos.xz * 0.0085 + vec2(41.2, 19.7));
+	float dry_w = smoothstep(0.54, 0.84, dry_n) * 0.42;
+	meadow_col = mix(meadow_col, meadow_col * dry_meadow_tint, dry_w);
+
+	// Determine biome weights (vertex splat OR altitude fallback)
 	float splat_sum = v_splat.r + v_splat.g + v_splat.b + v_splat.a;
 	bool unpainted_white = (splat_sum > 3.92) || (splat_sum < 0.001) || !use_vertex_splat;
 
@@ -121,7 +129,7 @@ void fragment() {
 	float w_snow = 0.0;
 
 	if (unpainted_white) {
-		w_sand = 1.0 - smoothstep(sand_max_height - height_blend_range * 0.5, sand_max_height + height_blend_range * 0.5, v_world_pos.y);
+		w_sand = 1.0 - smoothstep(sand_max_height - 2.0, sand_max_height + 2.0, v_world_pos.y);
 		w_snow = smoothstep(snow_min_height - height_blend_range, snow_min_height + height_blend_range, v_world_pos.y);
 		w_grass = max(0.0, 1.0 - w_sand - w_snow);
 	} else {
@@ -132,18 +140,29 @@ void fragment() {
 		w_snow = v_splat.a * inv_sum;
 	}
 
-	// Sequential crisp pixel-dithered biome compositing
+	// Altitude-driven high-mountain bare granite belt (between 340 m and snowline)
+	float alt_jitter = (value_noise(v_world_pos.xz * 0.012) - 0.5) * 48.0;
+	float high_rock_w = smoothstep(high_rock_min_height - height_blend_range, high_rock_min_height + height_blend_range, v_world_pos.y + alt_jitter);
+	float snow_alt_w = smoothstep(snow_min_height - height_blend_range, snow_min_height + height_blend_range, v_world_pos.y + alt_jitter * 0.7);
+	float total_snow_w = max(w_snow, snow_alt_w);
+
 	vec3 ground_col = meadow_col;
+	ground_col = dither_blend(ground_col, col_high_rock_top, high_rock_w * (1.0 - w_road), bayer_top);
+
 	float sand_ratio = w_sand / max(w_grass + w_sand, 0.0001);
-	ground_col = dither_blend(ground_col, col_sand, sand_ratio, bayer_top);
+	ground_col = dither_blend(ground_col, col_sand, sand_ratio * (1.0 - high_rock_w), bayer_top);
 
 	float non_road = w_grass + w_sand;
 	float road_ratio = w_road / max(non_road + w_road, 0.0001);
 	ground_col = dither_blend(ground_col, col_road, road_ratio, bayer_top);
 
-	ground_col = dither_blend(ground_col, col_snow, w_snow, bayer_top);
+	ground_col = dither_blend(ground_col, col_snow, total_snow_w, bayer_top);
 
-	// Crisp dominant-axis triplanar cliff sampling (flips Y so sunlit rock ledges face +Y!)
+	// Blend wet dark riverbed pebbles inside carved river channels & damp banks
+	float river_w = clamp(v_river_w, 0.0, 1.0);
+	ground_col = dither_blend(ground_col, col_riverbed, river_w, bayer_top);
+
+	// Crisp world-triplanar organic cliff & high-mountain rock on steep faces (ZERO bricks, ZERO stretching!)
 	vec2 uv_cliff_x = vec2(v_world_pos.z, -v_world_pos.y) * cliff_uv_scale;
 	vec2 uv_cliff_z = vec2(v_world_pos.x, -v_world_pos.y) * cliff_uv_scale;
 	vec2 cliff_texel = (abs_n.x >= abs_n.z)
@@ -152,37 +171,49 @@ void fragment() {
 	float bayer_side = bayer4x4(cliff_texel);
 
 	float side_axis_w = smoothstep(-0.18, 0.18, abs_n.x - abs_n.z);
-	vec3 col_cliff_x = texture(cliff_tex, uv_cliff_x).rgb;
-	vec3 col_cliff_z = texture(cliff_tex, uv_cliff_z).rgb;
-	vec3 col_cliff = dither_blend(col_cliff_z, col_cliff_x, side_axis_w, bayer_side);
+	vec3 col_cliff_low = dither_blend(
+		texture(cliff_tex, uv_cliff_z).rgb,
+		texture(cliff_tex, uv_cliff_x).rgb,
+		side_axis_w,
+		bayer_side
+	);
+	vec3 col_cliff_high = dither_blend(
+		texture(high_mountain_tex, uv_cliff_z).rgb,
+		texture(high_mountain_tex, uv_cliff_x).rgb,
+		side_axis_w,
+		bayer_side
+	);
+	vec3 col_cliff = dither_blend(col_cliff_low, col_cliff_high, high_rock_w, bayer_side);
 
-	// Subtle frost tint on sheer alpine rock cliffs above the snow line
-	float alpine_cliff_frost = smoothstep(snow_min_height - 6.0, snow_min_height + 10.0, v_world_pos.y) * 0.32;
-	col_cliff = mix(col_cliff, col_snow, alpine_cliff_frost);
+	// Crisp frost dusting on sheer alpine peaks above snowline
+	float alpine_frost = smoothstep(snow_min_height - 30.0, snow_min_height + 55.0, v_world_pos.y) * 0.36;
+	col_cliff = mix(col_cliff, col_snow, alpine_frost);
 
-	// Slope-driven stepped cliff transition (Ref #2 crisp basalt faces vs lush grassy plateaus)
 	float slope_up = clamp(wn.y, 0.0, 1.0);
 	float cliff_weight = 1.0 - smoothstep(
 		cliff_slope_threshold - cliff_slope_softness,
 		cliff_slope_threshold + cliff_slope_softness,
 		slope_up
 	);
+	// Never paint sheer cliffs over wet riverbed center
+	cliff_weight *= (1.0 - river_w * 0.7);
 
-	// Crisp grass-overhang micro-rim right at the plateau lip
 	float lip_shadow = smoothstep(0.35, 0.72, cliff_weight) * (1.0 - smoothstep(0.72, 0.98, cliff_weight));
-	col_cliff *= (1.0 - lip_shadow * 0.16);
+	col_cliff *= (1.0 - lip_shadow * 0.15);
 
 	vec3 final_col = dither_blend(ground_col, col_cliff, cliff_weight, mix(bayer_top, bayer_side, cliff_weight));
 
-	// Gentle low-frequency macro sunlight variation across large overworld plains
-	float macro_n = value_noise(v_world_pos.xz * 0.018);
+	// Two-octave macro light/color modulation breaking up tiling across the full 6.25x7.5 km island
+	float macro_a = value_noise(v_world_pos.xz * 0.0032);
+	float macro_b = value_noise(v_world_pos.xz * 0.015 + vec2(17.4, 31.8));
+	float macro_n = macro_a * 0.65 + macro_b * 0.35;
 	vec3 macro_tint = mix(cool_shade_tint, warm_sun_tint, macro_n);
 	final_col *= mix(vec3(1.0), macro_tint, macro_variation);
 
-	// Subtle alpine snow shimmer vs matte pixel-art grass/dirt/rock
-	float snow_surface = w_snow * (1.0 - cliff_weight);
+	float snow_surface = total_snow_w * (1.0 - cliff_weight);
+	float wet_surface = river_w * (1.0 - cliff_weight);
 	ALBEDO = final_col;
 	METALLIC = 0.0;
-	ROUGHNESS = mix(0.92, 0.70, snow_surface);
-	SPECULAR = mix(0.08, 0.34, snow_surface);
+	ROUGHNESS = mix(mix(0.92, 0.68, snow_surface), 0.38, wet_surface);
+	SPECULAR = mix(mix(0.08, 0.34, snow_surface), 0.42, wet_surface);
 }

@@ -20,8 +20,8 @@ const STONE_TEX_CANDIDATES: Array[String] = [
 	"res://assets/textures_a1/cobblestone.png",
 	"res://assets/textures_a1/cliff_rock.png",
 ]
-const WORLD_UV_SCALE_64: float = 20.0 / 64.0
-const WORLD_UV_SCALE_32: float = 20.0 / 32.0
+const WORLD_UV_SCALE_64: float = 16.0 / 64.0
+const WORLD_UV_SCALE_32: float = 16.0 / 32.0
 const PLAYER_COLLISION_LAYER: int = 2
 const WORLD_COLLISION_LAYER: int = 1
 
@@ -202,8 +202,8 @@ func _build_visuals() -> void:
 			_sprite_billboard.name = "ObeliskBillboard"
 			_sprite_billboard.texture = tex
 			var tex_h: float = maxf(float(tex.get_height()), 1.0)
-			# Conform to unified 20.0 texels/m (0.025 for 2x2-block sprites), clamped cleanly to 2.6-3.8 m tall
-			var px_size: float = 0.025
+			# Conform to unified 16.0 texels/m (0.03125 for 2x2-block sprites), clamped cleanly to 2.6-4.2 m tall
+			var px_size: float = 0.03125
 			var world_h: float = tex_h * px_size
 			if world_h < 2.2 or world_h > 4.4:
 				px_size = 3.25 / tex_h
@@ -568,6 +568,7 @@ func discover_obelisk(_from_interact: bool = false) -> void:
 	var already_unlocked: bool = _query_game_state_unlocked()
 	_unlocked = true
 	_unlock_in_game_state()
+	_reveal_regional_fog()
 	_apply_unlock_visuals(true, true)
 
 	if already_unlocked:
@@ -826,6 +827,15 @@ func _unlock_in_game_state() -> void:
 	gs.set_meta("unlocked_teleports", local_arr)
 
 
+func _reveal_regional_fog() -> void:
+	var gs: Node = get_node_or_null("/root/GameState")
+	if gs != null and gs.has_method("reveal_a1_fog_world"):
+		# Tallneck-style massive regional Fog of War reveal around the obelisk (1.65 km radius!)
+		var wx: float = 0.0 if teleport_id == "tp_central" else global_position.x
+		var wz: float = 0.0 if teleport_id == "tp_central" else global_position.z
+		gs.call("reveal_a1_fog_world", wx, wz, 1650.0)
+
+
 func _notify_objective_manager() -> void:
 	var obj_mgr: Node = get_node_or_null("/root/ObjectiveManager")
 	if obj_mgr == null:
@@ -922,17 +932,7 @@ func _show_toast_banner(header_text: String, title_text: String, subtitle_text: 
 	panel.custom_minimum_size = Vector2(560.0, 108.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.modulate.a = 0.0
-
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.07, 0.14, 0.92)
-	style.border_color = Color(0.24, 0.88, 1.0, 0.95)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 26.0
-	style.content_margin_right = 26.0
-	style.content_margin_top = 14.0
-	style.content_margin_bottom = 14.0
-	panel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(panel, false, 28.0, 16.0, true)
 	anchor.add_child(panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -943,21 +943,27 @@ func _show_toast_banner(header_text: String, title_text: String, subtitle_text: 
 	var lbl_header: Label = Label.new()
 	lbl_header.text = header_text
 	lbl_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_header.add_theme_color_override("font_color", Color(0.32, 0.94, 1.0, 1.0))
+	lbl_header.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+	lbl_header.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	lbl_header.add_theme_constant_override("outline_size", 4)
 	lbl_header.add_theme_font_size_override("font_size", 16)
 	vbox.add_child(lbl_header)
 
 	var lbl_title: Label = Label.new()
 	lbl_title.text = title_text
 	lbl_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_title.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90, 1.0))
+	lbl_title.add_theme_color_override("font_color", NexPanel.COLOR_WHITE)
+	lbl_title.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	lbl_title.add_theme_constant_override("outline_size", 4)
 	lbl_title.add_theme_font_size_override("font_size", 26)
 	vbox.add_child(lbl_title)
 
 	var lbl_sub: Label = Label.new()
 	lbl_sub.text = subtitle_text
 	lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_sub.add_theme_color_override("font_color", Color(0.76, 0.86, 0.96, 0.92))
+	lbl_sub.add_theme_color_override("font_color", NexPanel.COLOR_CYAN)
+	lbl_sub.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	lbl_sub.add_theme_constant_override("outline_size", 3)
 	lbl_sub.add_theme_font_size_override("font_size", 15)
 	vbox.add_child(lbl_sub)
 

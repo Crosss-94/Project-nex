@@ -18,12 +18,16 @@ const ISLA_WIDTH_KM: float = 6.25
 const ISLA_HEIGHT_KM: float = 7.50
 const CITY_DIAMETER_KM: float = 1.25
 const CITY_RADIUS_KM: float = 0.625
-const CHUNKS_X: int = 5
-const CHUNKS_Z: int = 6
+const CHUNKS_X: int = 10
+const CHUNKS_Z: int = 12
 const MAX_REAL_ALTITUDE_M: float = 1650.0
-const VISUAL_HEIGHT_SCALE: float = 0.055
-const TEXELS_PER_METER: float = 20.0
-const WORLD_UV_SCALE: float = TEXELS_PER_METER / 64.0  # 0.3125 exact
+const VISUAL_HEIGHT_SCALE: float = 0.38
+const HIGH_MOUNTAIN_SOFT_KNEE_M: float = 600.0
+const HIGH_MOUNTAIN_SOFT_RATIO: float = 0.90
+const TEXELS_PER_METER: float = 16.0
+const WORLD_UV_SCALE: float = TEXELS_PER_METER / 64.0  # 0.25 exact (16.0 texels/m)
+const RIVER_CARVE_DEPTH_M: float = 3.4
+const RIVER_SURFACE_DROP_M: float = 0.90
 
 const HEIGHTMAP_PATH: String = "res://assets/world_a1/a1_heightmap.png"
 const SPLATMAP_PATH: String = "res://assets/world_a1/a1_biome_splatmap.png"
@@ -46,18 +50,21 @@ const HEIGHT_BAND_ALTS: Array = [
 	-120.0, -2.0, 0.0, 100.0, 250.0, 500.0, 1000.0, 1500.0, 1650.0
 ]
 
-@export var world_scale_factor: float = 0.16
-@export var chunk_subdivisions: int = 36
-@export var terrace_step_m: float = 2.8
-@export var terrace_strength: float = 0.76
+@export var world_scale_factor: float = 1.0
+@export var chunk_subdivisions: int = 18
+@export var lod_chunk_subdivisions: int = 7
+@export var terrace_step_m: float = 7.5
+@export var terrace_strength: float = 0.48
 @export var water_level_y: float = 0.0
 @export var auto_build_on_ready: bool = true
 @export var build_vegetation: bool = true
 
-var overworld_width_m: float = 1000.0
-var overworld_height_m: float = 1200.0
-var city_wall_radius_m: float = 100.0
+var overworld_width_m: float = 6250.0
+var overworld_height_m: float = 7500.0
+var city_wall_radius_m: float = 625.0
 var is_built: bool = false
+var _near_grass_mmi: MultiMeshInstance3D = null
+var _near_grass_center: Vector2 = Vector2(99999.0, 99999.0)
 
 var _hm_w: int = 0
 var _hm_h: int = 0
@@ -94,7 +101,7 @@ func _process(delta: float) -> void:
 	if _core_crystal_pivot != null:
 		_core_anim_time += delta
 		_core_crystal_pivot.rotation.y += delta * 0.65
-		_core_crystal_pivot.position.y = 63.0 + sin(_core_anim_time * 1.6) * 0.9
+		_core_crystal_pivot.position.y = 158.0 + sin(_core_anim_time * 1.6) * 2.2
 
 
 func _recompute_dimensions() -> void:
@@ -180,12 +187,15 @@ func set_gate_triggers_enabled(enabled: bool) -> void:
 			area.set_deferred("monitoring", enabled)
 
 
-func get_height_at(world_x: float, world_z: float) -> float:
+func get_uncarved_height_at(world_x: float, world_z: float) -> float:
 	var uv: Vector2 = world_to_uv(world_x, world_z)
 	var raw_alt_m: float = byte_to_real_altitude_m(_sample_gray_bilinear(_hm_bytes, uv.x, uv.y))
-	var raw_y: float = raw_alt_m * VISUAL_HEIGHT_SCALE
+	var eff_alt_m: float = raw_alt_m
+	if eff_alt_m > HIGH_MOUNTAIN_SOFT_KNEE_M:
+		eff_alt_m = HIGH_MOUNTAIN_SOFT_KNEE_M + (eff_alt_m - HIGH_MOUNTAIN_SOFT_KNEE_M) * HIGH_MOUNTAIN_SOFT_RATIO
+	var raw_y: float = eff_alt_m * VISUAL_HEIGHT_SCALE
 
-	if raw_y <= water_level_y + 1.15:
+	if raw_y <= water_level_y + 2.0:
 		return raw_y
 
 	var splat: Color = _sample_rgba_bilinear(_splat_rgba, uv.x, uv.y)
@@ -196,10 +206,35 @@ func get_height_at(world_x: float, world_z: float) -> float:
 
 	var step_idx: float = floor(raw_y / terrace_step_m)
 	var frac: float = (raw_y / terrace_step_m) - step_idx
-	# Crisp flat grassy terrace across 68% of band, steep stepped rock cliff across top 28% (Ref #2!)
-	var stepped_frac: float = smoothstep(0.66, 0.96, frac)
+	var stepped_frac: float = smoothstep(0.62, 0.96, frac)
 	var terraced_y: float = (step_idx + stepped_frac) * terrace_step_m
 	return lerpf(raw_y, terraced_y, terrace_strength * t_mask)
+
+
+func get_height_at(world_x: float, world_z: float) -> float:
+	var base_y: float = get_uncarved_height_at(world_x, world_z)
+	if base_y <= water_level_y + 1.4:
+		return base_y
+	var r_city: float = sqrt(world_x * world_x + world_z * world_z)
+	if r_city <= city_wall_radius_m + 38.0:
+		return base_y
+	var uv: Vector2 = world_to_uv(world_x, world_z)
+	var rv: float = _sample_gray_bilinear(_rivers_bytes, uv.x, uv.y) / 255.0
+	if rv <= 0.05:
+		return base_y
+	# Smooth parabolic valley carve so inland rivers sit recessed below grassy banks (ZERO floating quads!)
+	var carve_t: float = smoothstep(0.05, 0.72, rv)
+	var carve_depth: float = carve_t * RIVER_CARVE_DEPTH_M
+	return maxf(water_level_y + 0.15, base_y - carve_depth)
+
+
+func get_river_weight_at(world_x: float, world_z: float) -> float:
+	var r_city: float = sqrt(world_x * world_x + world_z * world_z)
+	if r_city <= city_wall_radius_m + 38.0:
+		return 0.0
+	var uv: Vector2 = world_to_uv(world_x, world_z)
+	var rv: float = _sample_gray_bilinear(_rivers_bytes, uv.x, uv.y) / 255.0
+	return smoothstep(0.05, 0.52, rv)
 
 
 func get_surface_type(world_x: float, world_z: float) -> String:
@@ -339,16 +374,16 @@ func _cache_flat_pad_zones() -> void:
 		var rad: float = 0.0
 		match ltype:
 			"civilization":
-				rad = 36.0
+				rad = 95.0
 			"port":
-				rad = 24.0
+				rad = 75.0
 			"teleport":
 				if str(lid) != "tp_central":
-					rad = 20.0
+					rad = 55.0
 			"mystery":
-				rad = 24.0
+				rad = 65.0
 			"spawn":
-				rad = 22.0
+				rad = 55.0
 		if rad > 0.0:
 			var wx: float = (float(d.get("u", 0.5)) - 0.5) * overworld_width_m
 			var wz: float = (float(d.get("v", 0.5)) - 0.5) * overworld_height_m
@@ -400,13 +435,13 @@ func _sample_rgba_bilinear(buf: PackedByteArray, u: float, v: float) -> Color:
 
 func _compute_terrace_mask(wx: float, wz: float, raw_y: float, road_w: float) -> float:
 	# Smooth fade-in above coastal beaches
-	var mask: float = smoothstep(1.2, 3.6, raw_y)
+	var mask: float = smoothstep(3.0, 14.0, raw_y)
 	# Suppress terracing on walkable roads & mountain passes so ramps stay smooth
-	mask *= (1.0 - smoothstep(0.08, 0.42, road_w))
+	mask *= (1.0 - smoothstep(0.06, 0.36, road_w))
 	# Suppress terracing across Ciudad Central circular plateau & outer ring promenade
 	var r_city: float = sqrt(wx * wx + wz * wz)
-	if r_city < city_wall_radius_m + 34.0:
-		mask *= smoothstep(city_wall_radius_m + 14.0, city_wall_radius_m + 34.0, r_city)
+	if r_city < city_wall_radius_m + 95.0:
+		mask *= smoothstep(city_wall_radius_m + 35.0, city_wall_radius_m + 95.0, r_city)
 	# Suppress terracing across settlement, port, teleport & arrival clearings
 	for pad in _flat_pad_zones:
 		var dx: float = wx - pad.x
@@ -446,19 +481,22 @@ func _create_terrain_material() -> Material:
 			mat.set_shader_parameter("cliff_uv_scale", WORLD_UV_SCALE)
 			mat.set_shader_parameter("texels_per_meter", TEXELS_PER_METER)
 			mat.set_shader_parameter("use_vertex_splat", true)
-			mat.set_shader_parameter("cliff_slope_threshold", 0.72)
-			mat.set_shader_parameter("cliff_slope_softness", 0.13)
+			mat.set_shader_parameter("cliff_slope_threshold", 0.74)
+			mat.set_shader_parameter("cliff_slope_softness", 0.14)
 			mat.set_shader_parameter("dither_strength", 0.85)
-			mat.set_shader_parameter("flower_patch_density", 0.38)
-			mat.set_shader_parameter("snow_min_height", 62.0)
+			mat.set_shader_parameter("flower_patch_density", 0.34)
+			mat.set_shader_parameter("high_rock_min_height", 340.0)
+			mat.set_shader_parameter("snow_min_height", 590.0)
 
 			var tex_map: Dictionary = {
-				"grass_tex": "res://assets/textures_a1/grass.png",
+				"grass_tex": "res://assets/textures_a1/grass_meadow.png",
 				"grass_flower_tex": "res://assets/textures_a1/grass_flower.png",
-				"sand_tex": "res://assets/textures_a1/sand_beach.png",
-				"road_tex": "res://assets/textures_a1/dirt_road.png",
+				"sand_tex": "res://assets/textures_a1/coastal_sand.png",
+				"road_tex": "res://assets/textures_a1/dirt_path.png",
 				"cliff_tex": "res://assets/textures_a1/cliff_rock.png",
-				"snow_tex": "res://assets/textures_a1/snow_peak.png",
+				"high_mountain_tex": "res://assets/textures_a1/high_mountain_rock.png",
+				"snow_tex": "res://assets/textures_a1/alpine_snow_peak.png",
+				"riverbed_tex": "res://assets/textures_a1/riverbed_pebbles.png",
 			}
 			for param_name in tex_map.keys():
 				var tex: Texture2D = _load_texture_safe(str(tex_map[param_name]))
@@ -550,8 +588,8 @@ func _build_terrain_chunks() -> void:
 			_chunks_root.add_child(chunk_node)
 
 
-func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: float, chunk_d: float) -> Node3D:
-	var n: int = maxi(chunk_subdivisions, 8)
+func _build_chunk_array_mesh(wx0: float, wz0: float, chunk_w: float, chunk_d: float, subdivisions: int) -> ArrayMesh:
+	var n: int = maxi(subdivisions, 4)
 	var verts_per_side: int = n + 1
 	var vert_count: int = verts_per_side * verts_per_side
 	var step_x: float = chunk_w / float(n)
@@ -561,10 +599,12 @@ func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: floa
 	var normals: PackedVector3Array = PackedVector3Array()
 	var colors: PackedColorArray = PackedColorArray()
 	var uvs: PackedVector2Array = PackedVector2Array()
+	var uv2s: PackedVector2Array = PackedVector2Array()
 	positions.resize(vert_count)
 	normals.resize(vert_count)
 	colors.resize(vert_count)
 	uvs.resize(vert_count)
+	uv2s.resize(vert_count)
 
 	var eps_x: float = step_x * 0.5
 	var eps_z: float = step_z * 0.5
@@ -581,36 +621,30 @@ func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: floa
 			var h_c: float = get_height_at(wx, wz)
 			positions[idx] = Vector3(local_x, h_c, local_z)
 
-			# Seamless global central-difference normal (ZERO seams between adjacent chunks!)
 			var h_l: float = get_height_at(wx - eps_x, wz)
 			var h_r: float = get_height_at(wx + eps_x, wz)
 			var h_u: float = get_height_at(wx, wz - eps_z)
 			var h_d: float = get_height_at(wx, wz + eps_z)
-			var nrm: Vector3 = Vector3(h_l - h_r, 2.0 * eps_x, h_u - h_d).normalized()
-			normals[idx] = nrm
+			normals[idx] = Vector3(h_l - h_r, 2.0 * eps_x, h_u - h_d).normalized()
 
 			var uv_map: Vector2 = world_to_uv(wx, wz)
 			uvs[idx] = uv_map
+			uv2s[idx] = Vector2(get_river_weight_at(wx, wz), 0.0)
 
-			# Encode vertex color strictly matching shaders/world_3d/terrain_pixel_triplanar.gdshader:
-			#   COLOR.r = Sand/Beach, COLOR.g = Grass/Meadow, COLOR.b = Dirt Road, COLOR.a = Alpine Snow
-			#   (Steep rock cliffs are driven automatically by world normal wn.y in the triplanar shader!)
 			var splat: Color = _sample_rgba_bilinear(_splat_rgba, uv_map.x, uv_map.y)
 			var w_sand: float = splat.b
 			var w_grass: float = splat.g
 			var w_road: float = splat.a
-			var w_snow: float = smoothstep(58.0, 74.0, h_c)
-			if h_c <= water_level_y + 0.65:
+			var w_snow: float = smoothstep(560.0, 670.0, h_c)
+			if h_c <= water_level_y + 2.8:
 				w_sand = maxf(w_sand, 0.85)
 				w_grass *= 0.15
 				w_road = 0.0
-			# Keep city interior paved/flat stone-road tone
 			var r_city: float = sqrt(wx * wx + wz * wz)
-			if r_city < city_wall_radius_m + 3.0:
+			if r_city < city_wall_radius_m + 14.0:
 				w_road = 0.92
 				w_grass = 0.08
 				w_sand = 0.0
-			# Normalize strictly so sum == 1.0 (never triggers shader unpainted_white fallback!)
 			var w_sum: float = w_sand + w_grass + w_road + w_snow
 			if w_sum < 0.001:
 				colors[idx] = Color(0.0, 1.0, 0.0, 0.0)
@@ -643,21 +677,42 @@ func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: floa
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_INDEX] = indices
 
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, _terrain_material)
+	return mesh
+
+
+func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: float, chunk_d: float) -> Node3D:
+	var high_mesh: ArrayMesh = _build_chunk_array_mesh(wx0, wz0, chunk_w, chunk_d, chunk_subdivisions)
+	var lod_mesh: ArrayMesh = _build_chunk_array_mesh(wx0, wz0, chunk_w, chunk_d, lod_chunk_subdivisions)
 
 	var chunk_root: Node3D = Node3D.new()
 	chunk_root.name = "Chunk_%d_%d" % [cx, cz]
 	chunk_root.position = Vector3(wx0, 0.0, wz0)
 
+	# LOD 0 (near/mid high detail, up to 1750 m)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "TerrainMesh"
-	mi.mesh = mesh
+	mi.mesh = high_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.visibility_range_begin = 0.0
+	mi.visibility_range_end = 1850.0
+	mi.visibility_range_end_margin = 120.0
 	chunk_root.add_child(mi)
+
+	# LOD 1 (distant mountains & horizon up to 7200 m — silky 60 FPS across 6.25x7.5 km!)
+	var mi_lod: MeshInstance3D = MeshInstance3D.new()
+	mi_lod.name = "TerrainMeshLOD"
+	mi_lod.mesh = lod_mesh
+	mi_lod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi_lod.visibility_range_begin = 1700.0
+	mi_lod.visibility_range_begin_margin = 120.0
+	mi_lod.visibility_range_end = 7400.0
+	chunk_root.add_child(mi_lod)
 
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "TerrainCollider"
@@ -667,14 +722,14 @@ func _build_single_chunk(cx: int, cz: int, wx0: float, wz0: float, chunk_w: floa
 
 	var col: CollisionShape3D = CollisionShape3D.new()
 	col.name = "TrimeshShape"
-	col.shape = mesh.create_trimesh_shape()
+	col.shape = high_mesh.create_trimesh_shape()
 	body.add_child(col)
 
 	return chunk_root
 
 
 # ==============================================================================
-# 2. ANIMATED PIXEL-ART OCEAN, CARVED RIVER RIBBONS & WATERFALLS
+# 2. ANIMATED PIXEL-ART OCEAN, CARVED CONTINUOUS RIVER CHANNELS & WATERFALLS
 # ==============================================================================
 
 func _build_ocean_and_rivers() -> void:
@@ -682,24 +737,41 @@ func _build_ocean_and_rivers() -> void:
 	_water_root.name = "WaterSystem"
 	add_child(_water_root)
 
-	# Expansive pixel-art ocean plane extending smoothly to horizon fog around the 1000x1200m island
-	var ocean_mesh: PlaneMesh = PlaneMesh.new()
-	ocean_mesh.size = Vector2(overworld_width_m + 1800.0, overworld_height_m + 1800.0)
-	ocean_mesh.subdivide_width = 56
-	ocean_mesh.subdivide_depth = 64
+	# Expansive pixel-art ocean plane extending cleanly to horizon fog around 6250x7500 m island
+	var ocean_st: SurfaceTool = SurfaceTool.new()
+	ocean_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ow: float = overworld_width_m + 5200.0
+	var oh: float = overworld_height_m + 5200.0
+	var ox0: float = -ow * 0.5
+	var oz0: float = -oh * 0.5
+	var o_nx: int = 44
+	var o_nz: int = 52
+	for gz in range(o_nz):
+		var z0: float = oz0 + oh * (float(gz) / float(o_nz))
+		var z1: float = oz0 + oh * (float(gz + 1) / float(o_nz))
+		for gx in range(o_nx):
+			var x0: float = ox0 + ow * (float(gx) / float(o_nx))
+			var x1: float = ox0 + ow * (float(gx + 1) / float(o_nx))
+			ocean_st.set_color(Color(0.5, 0.0, 0.0, 1.0))  # is_river = 0.0
+			ocean_st.set_normal(Vector3.UP)
+			ocean_st.add_vertex(Vector3(x0, water_level_y, z0))
+			ocean_st.add_vertex(Vector3(x1, water_level_y, z0))
+			ocean_st.add_vertex(Vector3(x0, water_level_y, z1))
+			ocean_st.add_vertex(Vector3(x1, water_level_y, z0))
+			ocean_st.add_vertex(Vector3(x1, water_level_y, z1))
+			ocean_st.add_vertex(Vector3(x0, water_level_y, z1))
 	var ocean_mi: MeshInstance3D = MeshInstance3D.new()
 	ocean_mi.name = "OceanPlane"
-	ocean_mi.mesh = ocean_mesh
+	ocean_mi.mesh = ocean_st.commit()
 	ocean_mi.material_override = _water_material
-	ocean_mi.position = Vector3(0.0, water_level_y, 0.0)
 	ocean_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_root.add_child(ocean_mi)
 
-	# Inland river channel surface mesh generated from a1_rivers_mask.png
+	# Continuous connected river channel mesh nested INSIDE the carved riverbed valleys!
+	# Every vertex shares corners seamlessly with neighbors and sits BELOW the bank rim
+	# (uncarved_y - RIVER_SURFACE_DROP_M) so water NEVER juts out of green slopes as white squares!
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cell_w: float = overworld_width_m / float(maxi(_hm_w, 1))
-	var cell_d: float = overworld_height_m / float(maxi(_hm_h, 1))
 	var river_quads: int = 0
 
 	for gy in range(1, _hm_h - 1):
@@ -709,40 +781,58 @@ func _build_ocean_and_rivers() -> void:
 		var wz1: float = (v1 - 0.5) * overworld_height_m
 		var wz_mid: float = (wz0 + wz1) * 0.5
 		for gx in range(1, _hm_w - 1):
-			var rv: float = float(_rivers_bytes[gy * _hm_w + gx]) / 255.0
-			if rv < 0.25:
+			var rv00: float = float(_rivers_bytes[gy * _hm_w + gx]) / 255.0
+			var rv10: float = float(_rivers_bytes[gy * _hm_w + gx + 1]) / 255.0
+			var rv01: float = float(_rivers_bytes[(gy + 1) * _hm_w + gx]) / 255.0
+			var rv11: float = float(_rivers_bytes[(gy + 1) * _hm_w + gx + 1]) / 255.0
+			var rv_max: float = maxf(maxf(rv00, rv10), maxf(rv01, rv11))
+			if rv_max < 0.22:
 				continue
 			var u0: float = float(gx) / float(_hm_w)
 			var u1: float = float(gx + 1) / float(_hm_w)
 			var wx0: float = (u0 - 0.5) * overworld_width_m
 			var wx1: float = (u1 - 0.5) * overworld_width_m
 			var wx_mid: float = (wx0 + wx1) * 0.5
-			if sqrt(wx_mid * wx_mid + wz_mid * wz_mid) <= city_wall_radius_m + 12.0:
+			if sqrt(wx_mid * wx_mid + wz_mid * wz_mid) <= city_wall_radius_m + 36.0:
 				continue
-			if get_real_altitude_m(wx_mid, wz_mid) <= 1.5:
+			if get_real_altitude_m(wx_mid, wz_mid) <= 2.5:
 				continue
-			var pad_x: float = cell_w * 0.35
-			var pad_z: float = cell_d * 0.35
-			var y00: float = get_height_at(wx0 - pad_x, wz0 - pad_z) + 0.36
-			var y10: float = get_height_at(wx1 + pad_x, wz0 - pad_z) + 0.36
-			var y01: float = get_height_at(wx0 - pad_x, wz1 + pad_z) + 0.36
-			var y11: float = get_height_at(wx1 + pad_x, wz1 + pad_z) + 0.36
-			var p00: Vector3 = Vector3(wx0 - pad_x, y00, wz0 - pad_z)
-			var p10: Vector3 = Vector3(wx1 + pad_x, y10, wz0 - pad_z)
-			var p01: Vector3 = Vector3(wx0 - pad_x, y01, wz1 + pad_z)
-			var p11: Vector3 = Vector3(wx1 + pad_x, y11, wz1 + pad_z)
+
+			# Recessed smoothly inside carved river valley (below uncarved bank, above carved pebble bed)
+			var y00: float = maxf(water_level_y + 0.25, get_uncarved_height_at(wx0, wz0) - RIVER_SURFACE_DROP_M)
+			var y10: float = maxf(water_level_y + 0.25, get_uncarved_height_at(wx1, wz0) - RIVER_SURFACE_DROP_M)
+			var y01: float = maxf(water_level_y + 0.25, get_uncarved_height_at(wx0, wz1) - RIVER_SURFACE_DROP_M)
+			var y11: float = maxf(water_level_y + 0.25, get_uncarved_height_at(wx1, wz1) - RIVER_SURFACE_DROP_M)
+
+			var c00: Color = Color(clampf(rv00, 0.0, 1.0), 1.0, 0.0, 1.0)
+			var c10: Color = Color(clampf(rv10, 0.0, 1.0), 1.0, 0.0, 1.0)
+			var c01: Color = Color(clampf(rv01, 0.0, 1.0), 1.0, 0.0, 1.0)
+			var c11: Color = Color(clampf(rv11, 0.0, 1.0), 1.0, 0.0, 1.0)
+
+			var p00: Vector3 = Vector3(wx0, y00, wz0)
+			var p10: Vector3 = Vector3(wx1, y10, wz0)
+			var p01: Vector3 = Vector3(wx0, y01, wz1)
+			var p11: Vector3 = Vector3(wx1, y11, wz1)
+
 			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(0.0, 0.0))
+			st.set_color(c00)
+			st.set_uv(Vector2(u0, v0))
 			st.add_vertex(p00)
-			st.set_uv(Vector2(1.0, 0.0))
+			st.set_color(c10)
+			st.set_uv(Vector2(u1, v0))
 			st.add_vertex(p10)
-			st.set_uv(Vector2(0.0, 1.0))
+			st.set_color(c01)
+			st.set_uv(Vector2(u0, v1))
 			st.add_vertex(p01)
-			st.set_uv(Vector2(1.0, 0.0))
+
+			st.set_color(c10)
+			st.set_uv(Vector2(u1, v0))
 			st.add_vertex(p10)
-			st.set_uv(Vector2(1.0, 1.0))
+			st.set_color(c11)
+			st.set_uv(Vector2(u1, v1))
 			st.add_vertex(p11)
-			st.set_uv(Vector2(0.0, 1.0))
+			st.set_color(c01)
+			st.set_uv(Vector2(u0, v1))
 			st.add_vertex(p01)
 			river_quads += 1
 
@@ -862,20 +952,21 @@ func _build_ciudad_central_exterior() -> void:
 	plaza_mi.position = Vector3(0.0, -0.72, 0.0)
 	_city_root.add_child(plaza_mi)
 
-	# 48-segment circular battlement wall at exact r = 100.0 m (leaving 4 cardinal gateways!)
-	var seg_count: int = 48
-	var wall_h: float = 14.2
-	var wall_thick: float = 5.4
-	var seg_arc: float = (TAU * city_wall_radius_m) / float(seg_count) + 1.05
+	# 144-segment circular battlement wall at exact r = 625.0 m (Ø = 1250.0 m, 2.5 deg/seg)
+	# Exactly skips the 4 cardinal segments (0, 36, 72, 108) -> clean ±12.7 m open gateways flanked by twin towers!
+	var seg_count: int = 144
+	var wall_h: float = 24.0
+	var wall_thick: float = 9.0
+	var seg_arc: float = 2.0 * city_wall_radius_m * sin(PI / float(seg_count)) + 1.8
 	var gate_angles: Array[float] = [0.0, PI * 0.5, PI, PI * 1.5]  # E, S, W, N in atan2(z, x)
 
 	for i in range(seg_count):
-		var ang: float = (float(i) + 0.5) * (TAU / float(seg_count))
-		# Leave clean 16m gateway opening at the 4 exact cardinal directions
+		var ang: float = float(i) * (TAU / float(seg_count))
+		# Leave clean 25.5 m gateway opening at the 4 exact cardinal directions (E/S/W/N)
 		var is_gate_opening: bool = false
 		for ga in gate_angles:
 			var diff: float = absf(wrapf(ang - ga, -PI, PI))
-			if diff < 0.085:
+			if diff < 0.032:
 				is_gate_opening = true
 				break
 		if is_gate_opening:
@@ -896,39 +987,38 @@ func _build_ciudad_central_exterior() -> void:
 		_city_root.add_child(seg_mi)
 
 		# Crenellated battlement merlons atop every wall segment
-		for m_idx in range(-1, 2):
+		for m_idx in range(-2, 3):
 			var merlon: MeshInstance3D = MeshInstance3D.new()
 			var mm: BoxMesh = BoxMesh.new()
-			mm.size = Vector3(2.4, 2.2, 1.4)
+			mm.size = Vector3(4.2, 3.4, 2.0)
 			merlon.mesh = mm
 			merlon.material_override = dark_stone_mat
 			var tang: Vector3 = Vector3(-sin(ang), 0.0, cos(ang))
 			var rad_out: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-			merlon.position = Vector3(px, wall_h + 1.1, pz) + tang * (float(m_idx) * 4.2) + rad_out * (wall_thick * 0.36)
+			merlon.position = Vector3(px, wall_h + 1.7, pz) + tang * (float(m_idx) * 9.5) + rad_out * (wall_thick * 0.36)
 			merlon.rotation.y = rot_y
 			_city_root.add_child(merlon)
 
 		# Solid wall collider blocking player from clipping into the exterior diorama city
 		var col: CollisionShape3D = CollisionShape3D.new()
 		var box: BoxShape3D = BoxShape3D.new()
-		box.size = Vector3(seg_arc, wall_h + 4.0, wall_thick + 0.6)
+		box.size = Vector3(seg_arc, wall_h + 6.0, wall_thick + 1.0)
 		col.shape = box
-		col.position = Vector3(px, (wall_h + 4.0) * 0.5, pz)
+		col.position = Vector3(px, (wall_h + 6.0) * 0.5, pz)
 		col.rotation.y = rot_y
 		wall_body.add_child(col)
 
-	# 16 Perimeter Watchtowers around the circular battlements
-	for t_idx in range(16):
-		var ang: float = float(t_idx) * (TAU / 16.0)
-		# Skip exact cardinal axes (gatehouse twin towers replace them!)
-		if t_idx % 4 == 0:
+	# 24 Perimeter Watchtowers around the Ø = 1250 m circular battlements
+	for t_idx in range(24):
+		var ang: float = float(t_idx) * (TAU / 24.0)
+		if t_idx % 6 == 0:
 			continue
 		_build_watchtower(
 			_city_root,
 			"Watchtower_%02d" % t_idx,
-			Vector3(cos(ang) * (city_wall_radius_m + 1.2), 0.0, sin(ang) * (city_wall_radius_m + 1.2)),
-			5.4,
-			20.5,
+			Vector3(cos(ang) * (city_wall_radius_m + 2.0), 0.0, sin(ang) * (city_wall_radius_m + 2.0)),
+			8.5,
+			34.0,
 			wall_mat,
 			slate_mat
 		)
@@ -1006,10 +1096,11 @@ func _build_city_skyline_diorama(
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20260701
 
-	# Two concentric rings of fantasy townhouses & district guild halls (r=44m & r=72m)
+	# Three concentric rings of fantasy townhouses & guild halls inside the Ø = 1250 m walls
 	var rings: Array[Dictionary] = [
-		{"r": 44.0, "count": 18, "min_h": 11.0, "max_h": 17.0, "roof": slate_mat},
-		{"r": 74.0, "count": 28, "min_h": 8.5, "max_h": 14.0, "roof": terra_mat},
+		{"r": 210.0, "count": 28, "min_h": 16.0, "max_h": 26.0, "roof": slate_mat},
+		{"r": 370.0, "count": 40, "min_h": 12.0, "max_h": 20.0, "roof": terra_mat},
+		{"r": 515.0, "count": 52, "min_h": 10.0, "max_h": 17.0, "roof": terra_mat},
 	]
 	for r_spec in rings:
 		var radius: float = float(r_spec["r"])
@@ -1019,18 +1110,17 @@ func _build_city_skyline_diorama(
 		var roof_m: Material = r_spec["roof"] as Material
 		for i in range(cnt):
 			var ang: float = (float(i) + 0.5) * (TAU / float(cnt))
-			# Keep the 4 grand cardinal avenues open straight to El Núcleo!
 			var near_avenue: bool = false
 			for ga in [0.0, PI * 0.5, PI, PI * 1.5]:
-				if absf(wrapf(ang - ga, -PI, PI)) < 0.14:
+				if absf(wrapf(ang - ga, -PI, PI)) < 0.085:
 					near_avenue = true
 					break
 			if near_avenue:
 				continue
 
 			var bh: float = rng.randf_range(min_h, max_h)
-			var bw: float = rng.randf_range(9.5, 13.5)
-			var bd: float = rng.randf_range(9.5, 13.0)
+			var bw: float = rng.randf_range(24.0, 38.0)
+			var bd: float = rng.randf_range(22.0, 34.0)
 			var bpos: Vector3 = Vector3(cos(ang) * radius, bh * 0.5, sin(ang) * radius)
 
 			var house_mesh: BoxMesh = BoxMesh.new()
@@ -1043,11 +1133,11 @@ func _build_city_skyline_diorama(
 			skyline.add_child(house)
 
 			var gable_mesh: PrismMesh = PrismMesh.new()
-			gable_mesh.size = Vector3(bw + 1.2, 4.8, bd + 1.2)
+			gable_mesh.size = Vector3(bw + 2.0, 8.5, bd + 2.0)
 			var gable: MeshInstance3D = MeshInstance3D.new()
 			gable.mesh = gable_mesh
 			gable.material_override = roof_m if (i % 3 != 0) else (slate_mat if roof_m == terra_mat else terra_mat)
-			gable.position = Vector3(bpos.x, bh + 2.4, bpos.z)
+			gable.position = Vector3(bpos.x, bh + 4.25, bpos.z)
 			gable.rotation.y = -ang + PI * 0.5
 			skyline.add_child(gable)
 
@@ -1058,12 +1148,12 @@ func _build_torre_del_nucleo(dark_stone_mat: Material, wall_mat: Material, slate
 	core_node.add_to_group("a1_core")
 	_city_root.add_child(core_node)
 
-	# Stepped grand arcane plinth & octagonal spire rising 58 m into the sky
+	# Monumental stepped arcane spire rising 145 m into the sky (visible across all 7.5 km!)
 	var tiers: Array[Dictionary] = [
-		{"r_top": 19.0, "r_bot": 22.0, "h": 10.0, "y": 5.0, "mat": dark_stone_mat},
-		{"r_top": 13.5, "r_bot": 16.5, "h": 16.0, "y": 18.0, "mat": wall_mat},
-		{"r_top": 8.5, "r_bot": 11.2, "h": 18.0, "y": 35.0, "mat": dark_stone_mat},
-		{"r_top": 5.6, "r_bot": 7.6, "h": 14.0, "y": 51.0, "mat": slate_mat},
+		{"r_top": 46.0, "r_bot": 54.0, "h": 24.0, "y": 12.0, "mat": dark_stone_mat},
+		{"r_top": 32.0, "r_bot": 40.0, "h": 40.0, "y": 44.0, "mat": wall_mat},
+		{"r_top": 21.0, "r_bot": 28.0, "h": 44.0, "y": 86.0, "mat": dark_stone_mat},
+		{"r_top": 13.5, "r_bot": 19.0, "h": 34.0, "y": 125.0, "mat": slate_mat},
 	]
 	for t_idx in range(tiers.size()):
 		var t: Dictionary = tiers[t_idx]
@@ -1090,31 +1180,31 @@ func _build_torre_del_nucleo(dark_stone_mat: Material, wall_mat: Material, slate
 	for b_idx in range(4):
 		var ang: float = float(b_idx) * (PI * 0.5) + PI * 0.25
 		var fin_m: BoxMesh = BoxMesh.new()
-		fin_m.size = Vector3(2.4, 34.0, 5.2)
+		fin_m.size = Vector3(6.0, 82.0, 13.0)
 		var fin: MeshInstance3D = MeshInstance3D.new()
 		fin.mesh = fin_m
 		fin.material_override = dark_stone_mat
-		fin.position = Vector3(cos(ang) * 11.5, 39.0, sin(ang) * 11.5)
+		fin.position = Vector3(cos(ang) * 28.0, 96.0, sin(ang) * 28.0)
 		fin.rotation.y = -ang
 		core_node.add_child(fin)
 
 		var rune_m: BoxMesh = BoxMesh.new()
-		rune_m.size = Vector3(0.65, 28.0, 0.65)
+		rune_m.size = Vector3(1.8, 70.0, 1.8)
 		var rune: MeshInstance3D = MeshInstance3D.new()
 		rune.mesh = rune_m
 		rune.material_override = glow_mat
-		rune.position = Vector3(cos(ang) * 14.1, 39.5, sin(ang) * 14.1)
+		rune.position = Vector3(cos(ang) * 34.5, 97.0, sin(ang) * 34.5)
 		core_node.add_child(rune)
 
-	# Hovering rotating arcane ring & crystal at summit (y = 63 m)
+	# Hovering rotating arcane ring & crystal at summit (y = 158 m)
 	_core_crystal_pivot = Node3D.new()
 	_core_crystal_pivot.name = "CoreCrystalSummit"
-	_core_crystal_pivot.position = Vector3(0.0, 63.0, 0.0)
+	_core_crystal_pivot.position = Vector3(0.0, 158.0, 0.0)
 	core_node.add_child(_core_crystal_pivot)
 
 	var ring_m: TorusMesh = TorusMesh.new()
-	ring_m.inner_radius = 7.6
-	ring_m.outer_radius = 8.8
+	ring_m.inner_radius = 18.0
+	ring_m.outer_radius = 21.5
 	ring_m.rings = 24
 	ring_m.ring_segments = 8
 	var ring: MeshInstance3D = MeshInstance3D.new()
@@ -1123,11 +1213,11 @@ func _build_torre_del_nucleo(dark_stone_mat: Material, wall_mat: Material, slate
 	ring.rotation_degrees = Vector3(18.0, 0.0, 12.0)
 	_core_crystal_pivot.add_child(ring)
 
-	# Blazing 280-meter-tall cyan-violet spiraling Core Beam rising into the sky!
+	# Blazing 1400-meter-tall cyan-violet spiraling Core Beam rising into the sky!
 	var beam_mesh: CylinderMesh = CylinderMesh.new()
-	beam_mesh.top_radius = 5.4
-	beam_mesh.bottom_radius = 3.8
-	beam_mesh.height = 280.0
+	beam_mesh.top_radius = 18.0
+	beam_mesh.bottom_radius = 11.0
+	beam_mesh.height = 1400.0
 	beam_mesh.radial_segments = 20
 	beam_mesh.cap_top = false
 	beam_mesh.cap_bottom = false
@@ -1135,7 +1225,7 @@ func _build_torre_del_nucleo(dark_stone_mat: Material, wall_mat: Material, slate
 	var beam_mi: MeshInstance3D = MeshInstance3D.new()
 	beam_mi.name = "CoreSkyBeam"
 	beam_mi.mesh = beam_mesh
-	beam_mi.position = Vector3(0.0, 185.0, 0.0)
+	beam_mi.position = Vector3(0.0, 810.0, 0.0)
 	beam_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	if ResourceLoader.exists(CORE_BEAM_SHADER_PATH):
@@ -1184,18 +1274,44 @@ func _build_cardinal_gate(
 	gate_root.rotation.y = atan2(outward_dir.x, outward_dir.z)
 	_city_root.add_child(gate_root)
 
-	# Twin monumental gatehouse towers flanking the 14 m wide arched entry
-	_build_watchtower(gate_root, "GateTowerL", Vector3(-9.2, 0.0, 0.6), 4.6, 24.5, wall_mat, slate_mat)
-	_build_watchtower(gate_root, "GateTowerR", Vector3(9.2, 0.0, 0.6), 4.6, 24.5, wall_mat, slate_mat)
+	# Twin monumental gatehouse towers flanking the 15 m wide arched entry
+	_build_watchtower(gate_root, "GateTowerL", Vector3(-13.5, 0.0, 1.0), 6.2, 34.0, wall_mat, slate_mat)
+	_build_watchtower(gate_root, "GateTowerR", Vector3(13.5, 0.0, 1.0), 6.2, 34.0, wall_mat, slate_mat)
+
+	# Heavy open oak gate leaves & warm jamb lanterns matching interior Ciudad Central gates
+	var wood_door_mat: StandardMaterial3D = _create_pixel_building_mat("res://assets/textures_a1/wood_plank.png", Color(0.62, 0.44, 0.28))
+	var jamb_glow_mat: StandardMaterial3D = StandardMaterial3D.new()
+	jamb_glow_mat.albedo_color = Color(1.0, 0.78, 0.34)
+	jamb_glow_mat.emission_enabled = true
+	jamb_glow_mat.emission = Color(1.0, 0.72, 0.26)
+	jamb_glow_mat.emission_energy_multiplier = 2.8
+	for side_s in [-1.0, 1.0]:
+		var leaf_m: BoxMesh = BoxMesh.new()
+		leaf_m.size = Vector3(0.55, 11.2, 6.2)
+		var leaf: MeshInstance3D = MeshInstance3D.new()
+		leaf.name = "ExteriorOpenGateLeaf_" + ("L" if side_s < 0.0 else "R")
+		leaf.mesh = leaf_m
+		leaf.material_override = wood_door_mat
+		leaf.position = Vector3(side_s * 7.2, 5.6, -1.6)
+		leaf.rotation.y = -side_s * deg_to_rad(10.0)
+		gate_root.add_child(leaf)
+
+		var lamp_m: BoxMesh = BoxMesh.new()
+		lamp_m.size = Vector3(0.85, 1.35, 0.85)
+		var lamp: MeshInstance3D = MeshInstance3D.new()
+		lamp.mesh = lamp_m
+		lamp.material_override = jamb_glow_mat
+		lamp.position = Vector3(side_s * 8.2, 7.6, 5.2)
+		gate_root.add_child(lamp)
 
 	# Overhead gatehouse bridge lintel & crest
 	var lintel_m: BoxMesh = BoxMesh.new()
-	lintel_m.size = Vector3(16.0, 6.2, 6.4)
+	lintel_m.size = Vector3(24.0, 8.2, 9.6)
 	var lintel: MeshInstance3D = MeshInstance3D.new()
 	lintel.name = "GateArchLintel"
 	lintel.mesh = lintel_m
 	lintel.material_override = dark_stone_mat
-	lintel.position = Vector3(0.0, 12.8, 0.0)
+	lintel.position = Vector3(0.0, 17.5, 0.0)
 	gate_root.add_child(lintel)
 
 	# Glowing cyan entry threshold portal ribbon inside the open archway
@@ -1209,12 +1325,12 @@ func _build_cardinal_gate(
 	portal_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	var arch_glow_m: QuadMesh = QuadMesh.new()
-	arch_glow_m.size = Vector2(11.6, 9.2)
+	arch_glow_m.size = Vector2(16.0, 13.0)
 	var arch_glow: MeshInstance3D = MeshInstance3D.new()
 	arch_glow.name = "GateThresholdGlow"
 	arch_glow.mesh = arch_glow_m
 	arch_glow.material_override = portal_mat
-	arch_glow.position = Vector3(0.0, 4.6, -1.6)
+	arch_glow.position = Vector3(0.0, 6.5, -2.0)
 	arch_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gate_root.add_child(arch_glow)
 
@@ -1222,29 +1338,29 @@ func _build_cardinal_gate(
 	var lbl: Label3D = Label3D.new()
 	lbl.name = "GateBannerLabel"
 	lbl.text = banner_text
-	lbl.position = Vector3(0.0, 13.0, 3.45)
-	lbl.pixel_size = 0.016
-	lbl.font_size = 42
+	lbl.position = Vector3(0.0, 17.8, 5.2)
+	lbl.pixel_size = 0.022
+	lbl.font_size = 46
 	lbl.outline_size = 12
 	lbl.modulate = Color(0.96, 0.92, 0.78, 1.0)
 	lbl.outline_modulate = Color(0.04, 0.06, 0.12, 0.95)
 	gate_root.add_child(lbl)
 
 	# Solid colliders for the twin gatehouse towers + rear interior blocker
-	for side_x in [-9.2, 9.2]:
+	for side_x in [-13.5, 13.5]:
 		var t_col: CollisionShape3D = CollisionShape3D.new()
 		var t_cyl: CylinderShape3D = CylinderShape3D.new()
-		t_cyl.radius = 4.6
-		t_cyl.height = 24.0
+		t_cyl.radius = 6.2
+		t_cyl.height = 34.0
 		t_col.shape = t_cyl
-		t_col.position = gate_root.position + gate_root.basis * Vector3(side_x, 12.0, 0.6)
+		t_col.position = gate_root.position + gate_root.basis * Vector3(side_x, 17.0, 1.0)
 		wall_body.add_child(t_col)
 
 	var back_col: CollisionShape3D = CollisionShape3D.new()
 	var back_box: BoxShape3D = BoxShape3D.new()
-	back_box.size = Vector3(15.0, 14.0, 2.0)
+	back_box.size = Vector3(22.0, 18.0, 2.5)
 	back_col.shape = back_box
-	back_col.position = gate_root.position + gate_root.basis * Vector3(0.0, 7.0, -3.5)
+	back_col.position = gate_root.position + gate_root.basis * Vector3(0.0, 9.0, -4.8)
 	back_col.rotation.y = gate_root.rotation.y
 	wall_body.add_child(back_col)
 
@@ -1255,13 +1371,13 @@ func _build_cardinal_gate(
 	trigger.collision_mask = 2
 	trigger.monitoring = _gate_triggers_enabled
 	trigger.monitorable = false
-	trigger.position = Vector3(0.0, 2.5, -0.4)
+	trigger.position = Vector3(0.0, 3.0, -0.5)
 	gate_root.add_child(trigger)
 	_gate_areas.append(trigger)
 
 	var trig_col: CollisionShape3D = CollisionShape3D.new()
 	var trig_box: BoxShape3D = BoxShape3D.new()
-	trig_box.size = Vector3(11.0, 5.0, 4.2)
+	trig_box.size = Vector3(15.5, 6.0, 5.5)
 	trig_col.shape = trig_box
 	trigger.add_child(trig_col)
 	trigger.body_entered.connect(func(body: Node3D) -> void:
@@ -1274,10 +1390,10 @@ func _build_cardinal_gate(
 	# 2. Interactable3D ([E] Entrar a Ciudad Central) right in front of the archway!
 	var inter: Interactable3DClass = Interactable3DClass.new()
 	inter.name = "GateInteractable"
-	inter.position = Vector3(0.0, 0.0, 3.6)
+	inter.position = Vector3(0.0, 0.0, 5.8)
 	inter.prompt_label = "Entrar a Ciudad Central"
-	inter.prompt_height_offset = 2.6
-	inter.interaction_radius = 4.2
+	inter.prompt_height_offset = 3.2
+	inter.interaction_radius = 6.0
 	gate_root.add_child(inter)
 	inter.interacted.connect(func(_player: Node) -> void:
 		_trigger_city_gate(gate_id, target_spawn)
@@ -1298,7 +1414,7 @@ func _trigger_city_gate(gate_id: String, target_spawn: String) -> void:
 
 
 # ==============================================================================
-# 4. LUSH PIXEL-ART MULTIMESH FLORA & ROCKS (60 FPS ACROSS ALL 30 CHUNKS!)
+# 4. ETHRA-STYLE 3D CROSS-CARD FORESTS, BOULDERS & NEAR-PLAYER GRASS TUFTS (60 FPS!)
 # ==============================================================================
 
 func _build_multimesh_flora() -> void:
@@ -1322,85 +1438,271 @@ func _build_multimesh_flora() -> void:
 	var half_w: float = overworld_width_m * 0.49
 	var half_h: float = overworld_height_m * 0.49
 
-	# 1. Pines (midlands, valleys & mountain foothills)
-	for _i in range(7200):
-		if pine_xforms.size() >= 2100:
+	# 1. Towering EthrA-scale Pines (6-11 m tall 3D cross-cards across lowlands & foothills!)
+	for _i in range(18000):
+		if pine_xforms.size() >= 6200:
 			break
 		var wx: float = rng.randf_range(-half_w, half_w)
 		var wz: float = rng.randf_range(-half_h, half_h)
-		if not _is_valid_flora_spot(wx, wz, 22.0, 680.0, 0.34, true):
+		if not _is_valid_flora_spot(wx, wz, 24.0, 760.0, 0.48, true):
 			continue
 		var y: float = get_height_at(wx, wz)
-		var sc: float = rng.randf_range(0.92, 1.16)
-		var t: Transform3D = Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.16, wz))
+		var sc: float = rng.randf_range(1.45, 2.55)
+		var rot_y: float = rng.randf_range(0.0, TAU)
+		var t: Transform3D = Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.25, wz))
 		pine_xforms.append(t)
 
-	# 2. Cherry Blossom & Flowering Groves (sunlit lowlands, riverbanks, arrival vista!)
-	for _i in range(3400):
-		if blossom_xforms.size() >= 680:
+	# 2. Flowering Cherry/Autumn Accent Trees (sunlit lowlands, riverbanks, arrival vista!)
+	for _i in range(7200):
+		if blossom_xforms.size() >= 1800:
 			break
 		var wx: float = rng.randf_range(-half_w, half_w)
 		var wz: float = rng.randf_range(-half_h, half_h)
-		if not _is_valid_flora_spot(wx, wz, 14.0, 240.0, 0.28, true):
+		if not _is_valid_flora_spot(wx, wz, 14.0, 310.0, 0.40, true):
 			continue
 		var y: float = get_height_at(wx, wz)
-		var sc: float = rng.randf_range(0.92, 1.14)
-		var t: Transform3D = Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.16, wz))
+		var sc: float = rng.randf_range(1.30, 2.15)
+		var rot_y: float = rng.randf_range(0.0, TAU)
+		var t: Transform3D = Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.25, wz))
 		blossom_xforms.append(t)
 
 	# 3. Mossy Rocks & Boulders (coastal shores, hill slopes, alpine talus)
-	for _i in range(3600):
-		if rock_xforms.size() >= 920:
+	for _i in range(6000):
+		if rock_xforms.size() >= 1600:
 			break
 		var wx: float = rng.randf_range(-half_w, half_w)
 		var wz: float = rng.randf_range(-half_h, half_h)
-		if not _is_valid_flora_spot(wx, wz, 4.0, 1180.0, 0.52, false):
+		if not _is_valid_flora_spot(wx, wz, 4.0, 1280.0, 0.62, false):
 			continue
 		var y: float = get_height_at(wx, wz)
-		var sc: float = rng.randf_range(0.84, 1.10)
-		var t: Transform3D = Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.18, wz))
+		var sc: float = rng.randf_range(0.85, 1.45)
+		var rot_y: float = rng.randf_range(0.0, TAU)
+		var t: Transform3D = Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.22, wz))
 		rock_xforms.append(t)
 
-	# 4. Swaying Pixel-Art Grass & Wildflower Tufts (lush meadows & scenic arrival overlook!)
-	for _i in range(9500):
-		if grass_xforms.size() >= 4400:
-			break
-		var wx: float = rng.randf_range(-half_w, half_w)
-		var wz: float = rng.randf_range(-half_h, half_h)
-		if not _is_valid_flora_spot(wx, wz, 12.0, 420.0, 0.30, true):
-			continue
-		var y: float = get_height_at(wx, wz)
-		var sc: float = rng.randf_range(0.88, 1.14)
-		var t: Transform3D = Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), Vector3(wx, y - 0.04, wz))
-		grass_xforms.append(t)
-
-	# Add extra hand-framed blossom trees & lush grass tufts framing the Arrival Clearing overlook!
-	for _i in range(220):
+	# 4. Scenic Arrival Vista framing trees & meadows around (0, +720) looking toward South Gate (0, +625)!
+	for _i in range(280):
 		var ang: float = rng.randf_range(0.0, TAU)
-		var dist: float = rng.randf_range(12.5, 42.0)
+		var dist: float = rng.randf_range(16.0, 130.0)
 		var wx: float = cos(ang) * dist
-		var wz: float = 148.0 + sin(ang) * dist
-		# Keep the sightline straight north to South Gate wide open!
-		if absf(wx) < 11.0 and wz < 152.0:
+		var wz: float = 720.0 + sin(ang) * dist
+		# Keep the grand sightline north toward South Gate wide open!
+		if absf(wx) < 22.0 and wz < 735.0:
 			continue
-		if _is_valid_flora_spot(wx, wz, 12.0, 260.0, 0.30, true):
+		if _is_valid_flora_spot(wx, wz, 10.0, 320.0, 0.45, true):
 			var y: float = get_height_at(wx, wz)
-			if rng.randf() < 0.14:
-				var sc_b: float = rng.randf_range(0.95, 1.20)
-				blossom_xforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc_b, sc_b, sc_b)), Vector3(wx, y - 0.16, wz)))
+			var rot_y: float = rng.randf_range(0.0, TAU)
+			if rng.randf() < 0.22:
+				var sc_b: float = rng.randf_range(1.45, 2.25)
+				blossom_xforms.append(Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc_b, sc_b, sc_b)), Vector3(wx, y - 0.25, wz)))
+			elif rng.randf() < 0.42:
+				var sc_p: float = rng.randf_range(1.65, 2.45)
+				pine_xforms.append(Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc_p, sc_p, sc_p)), Vector3(wx, y - 0.25, wz)))
 			else:
-				var sc_g: float = rng.randf_range(0.85, 1.20)
-				grass_xforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc_g, sc_g, sc_g)), Vector3(wx, y - 0.04, wz)))
+				var sc_g: float = rng.randf_range(0.85, 1.25)
+				grass_xforms.append(Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc_g, sc_g, sc_g)), Vector3(wx, y - 0.05, wz)))
 
-	# Build the 4 MultiMeshInstance3D layers (exact 20.0 texels/m quads: 128px*0.025 = 3.2m!)
+	# Partition trees & rocks into regional visibility buckets (60 FPS + smooth fog fade!)
 	if pine_tex != null and not pine_xforms.is_empty():
-		_spawn_foliage_multimesh("PineTreesMultiMesh", pine_tex, Vector2(3.2, 3.2), pine_xforms, 0.10, 1.8, true)
+		_spawn_regional_flora("PineTrees", pine_tex, Vector2(4.0, 4.0), pine_xforms, 0.12, 1.8, true, true, 1450.0)
 	if blossom_tex != null and not blossom_xforms.is_empty():
-		_spawn_foliage_multimesh("BlossomTreesMultiMesh", blossom_tex, Vector2(3.2, 3.2), blossom_xforms, 0.13, 2.0, true)
+		_spawn_regional_flora("BlossomTrees", blossom_tex, Vector2(4.0, 4.0), blossom_xforms, 0.14, 2.0, true, true, 1350.0)
 	if rock_tex != null and not rock_xforms.is_empty():
-		_spawn_foliage_multimesh("MossyRocksMultiMesh", rock_tex, Vector2(3.2, 3.2), rock_xforms, 0.0, 0.0, false)
-	if grass_tuft_tex != null and not grass_xforms.is_empty():
-		_spawn_foliage_multimesh("GrassTuftsMultiMesh", grass_tuft_tex, Vector2(1.6, 1.0), grass_xforms, 0.18, 2.6, false)
+		_spawn_regional_flora("MossyRocks", rock_tex, Vector2(4.0, 4.0), rock_xforms, 0.0, 0.0, false, true, 850.0)
+
+	# Build dense dynamic EthrA-style swaying grass & golden flower ring around the player!
+	if grass_tuft_tex != null:
+		_build_near_player_grass_ring(grass_tuft_tex)
+		update_near_player_flora(Vector3(0.0, 0.0, 720.0))
+
+
+func _build_cross_card_mesh(quad_size: Vector2) -> ArrayMesh:
+	# 3D X-crossed double-card mesh (0 deg & 90 deg) so pixel-art trees & grass look genuinely 3D
+	# from ANY 360-degree EthrA orbital camera angle (never flat or vanishing edge-on!).
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hw: float = quad_size.x * 0.5
+	var h: float = quad_size.y
+	var angles: Array[float] = [0.0, PI * 0.5]
+	for ang in angles:
+		var ca: float = cos(ang)
+		var sa: float = sin(ang)
+		var p_bl: Vector3 = Vector3(-hw * ca, 0.0, -hw * sa)
+		var p_br: Vector3 = Vector3(hw * ca, 0.0, hw * sa)
+		var p_tl: Vector3 = Vector3(-hw * ca, h, -hw * sa)
+		var p_tr: Vector3 = Vector3(hw * ca, h, hw * sa)
+		var nrm: Vector3 = Vector3(-sa, 0.25, ca).normalized()
+		st.set_normal(nrm)
+		st.set_uv(Vector2(0.0, 1.0))
+		st.add_vertex(p_bl)
+		st.set_uv(Vector2(1.0, 1.0))
+		st.add_vertex(p_br)
+		st.set_uv(Vector2(0.0, 0.0))
+		st.add_vertex(p_tl)
+
+		st.set_uv(Vector2(1.0, 1.0))
+		st.add_vertex(p_br)
+		st.set_uv(Vector2(1.0, 0.0))
+		st.add_vertex(p_tr)
+		st.set_uv(Vector2(0.0, 0.0))
+		st.add_vertex(p_tl)
+	return st.commit()
+
+
+func _make_flora_material(tex: Texture2D, wind_strength: float, wind_speed: float, use_billboard: bool) -> Material:
+	if ResourceLoader.exists(FOLIAGE_SHADER_PATH):
+		var sh: Resource = ResourceLoader.load(FOLIAGE_SHADER_PATH)
+		if sh is Shader:
+			var smat: ShaderMaterial = ShaderMaterial.new()
+			smat.shader = sh as Shader
+			smat.set_shader_parameter("albedo_tex", tex)
+			smat.set_shader_parameter("billboard_y", use_billboard)
+			smat.set_shader_parameter("alpha_scissor_threshold", 0.5)
+			smat.set_shader_parameter("wind_strength", wind_strength)
+			smat.set_shader_parameter("wind_speed", wind_speed)
+			smat.set_shader_parameter("sun_translucency", 0.16 if wind_strength > 0.0 else 0.0)
+			return smat
+	var fb: StandardMaterial3D = StandardMaterial3D.new()
+	fb.albedo_texture = tex
+	fb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	fb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	fb.alpha_scissor_threshold = 0.5
+	fb.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if use_billboard else BaseMaterial3D.BILLBOARD_DISABLED
+	fb.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return fb
+
+
+func _spawn_regional_flora(
+	prefix: String,
+	tex: Texture2D,
+	quad_size: Vector2,
+	xforms: Array[Transform3D],
+	wind_strength: float,
+	wind_speed: float,
+	cast_shadows: bool,
+	use_cross_card: bool,
+	vis_range_end: float
+) -> void:
+	var grid_x: int = 5
+	var grid_z: int = 6
+	var buckets: Dictionary = {}
+	for xf in xforms:
+		var uv: Vector2 = world_to_uv(xf.origin.x, xf.origin.z)
+		var bx: int = clampi(int(uv.x * float(grid_x)), 0, grid_x - 1)
+		var bz: int = clampi(int(uv.y * float(grid_z)), 0, grid_z - 1)
+		var key: int = bz * grid_x + bx
+		if not buckets.has(key):
+			buckets[key] = []
+		(buckets[key] as Array).append(xf)
+
+	var mesh: Mesh = _build_cross_card_mesh(quad_size) if use_cross_card else _make_single_quad_mesh(quad_size)
+	var mat: Material = _make_flora_material(tex, wind_strength, wind_speed, not use_cross_card)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = absi(prefix.hash())
+
+	for key in buckets.keys():
+		var arr: Array = buckets[key] as Array
+		if arr.is_empty():
+			continue
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = arr.size()
+		for i in range(arr.size()):
+			mm.set_instance_transform(i, arr[i] as Transform3D)
+			var v_tint: float = rng.randf_range(0.86, 1.08)
+			mm.set_instance_color(i, Color(v_tint, clampf(v_tint * 1.02, 0.0, 1.1), v_tint * 0.96, 1.0))
+
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "%s_R%02d" % [prefix, int(key)]
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.visibility_range_end = vis_range_end
+		mmi.visibility_range_end_margin = 140.0
+		mmi.cast_shadow = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if cast_shadows
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		)
+		_flora_root.add_child(mmi)
+
+
+func _make_single_quad_mesh(quad_size: Vector2) -> QuadMesh:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = quad_size
+	quad.center_offset = Vector3(0.0, quad_size.y * 0.5, 0.0)
+	return quad
+
+
+func _build_near_player_grass_ring(grass_tex: Texture2D) -> void:
+	# Dense swaying EthrA pixel-art grass & wildflower tufts orbiting the player within 48 m!
+	var mesh: ArrayMesh = _build_cross_card_mesh(Vector2(1.45, 0.88))
+	var mat: Material = _make_flora_material(grass_tex, 0.20, 2.7, false)
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = 950
+	for i in range(950):
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0.0, -500.0, 0.0)))
+		mm.set_instance_color(i, Color.WHITE)
+	_near_grass_mmi = MultiMeshInstance3D.new()
+	_near_grass_mmi.name = "NearPlayerGrassTufts"
+	_near_grass_mmi.multimesh = mm
+	_near_grass_mmi.material_override = mat
+	_near_grass_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flora_root.add_child(_near_grass_mmi)
+
+
+func update_near_player_flora(player_pos: Vector3) -> void:
+	if _near_grass_mmi == null or not is_instance_valid(_near_grass_mmi):
+		return
+	var p2: Vector2 = Vector2(player_pos.x, player_pos.z)
+	if p2.distance_squared_to(_near_grass_center) < 20.0 * 20.0:
+		return
+	_near_grass_center = p2
+	var mm: MultiMesh = _near_grass_mmi.multimesh
+	if mm == null:
+		return
+
+	var count: int = mm.instance_count
+	var cell_step: float = 3.2
+	var base_gx: int = int(floor(p2.x / cell_step))
+	var base_gz: int = int(floor(p2.y / cell_step))
+	var placed: int = 0
+	var radius_cells: int = 16  # ~51 m radius around player
+
+	for dz in range(-radius_cells, radius_cells + 1):
+		if placed >= count:
+			break
+		for dx in range(-radius_cells, radius_cells + 1):
+			if placed >= count:
+				break
+			if dx * dx + dz * dz > radius_cells * radius_cells:
+				continue
+			var gx: int = base_gx + dx
+			var gz: int = base_gz + dz
+			# Deterministic spatial hash so grass blades stay rock-steady in world space!
+			var h1: int = absi((gx * 374761393 + gz * 668265263) ^ 0x5bf03635)
+			var f1: float = float(h1 & 0xFFFF) / 65535.0
+			var f2: float = float((h1 >> 16) & 0x7FFF) / 32767.0
+			var wx: float = (float(gx) + f1 * 0.85) * cell_step
+			var wz: float = (float(gz) + f2 * 0.85) * cell_step
+			if not _is_valid_flora_spot(wx, wz, 8.0, 560.0, 0.45, true):
+				continue
+			var wy: float = get_height_at(wx, wz)
+			var sc: float = 0.78 + f1 * 0.48
+			var rot_y: float = f2 * TAU
+			var xf: Transform3D = Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3(sc, sc, sc)), Vector3(wx, wy - 0.06, wz))
+			mm.set_instance_transform(placed, xf)
+			var tint: float = 0.86 + f2 * 0.22
+			mm.set_instance_color(placed, Color(tint, clampf(tint * 1.03, 0.0, 1.12), tint * 0.90, 1.0))
+			placed += 1
+
+	var hide_xf: Transform3D = Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3(0.0, -500.0, 0.0))
+	for i in range(placed, count):
+		mm.set_instance_transform(i, hide_xf)
 
 
 func _is_valid_flora_spot(
@@ -1412,95 +1714,31 @@ func _is_valid_flora_spot(
 	require_grass: bool
 ) -> bool:
 	var r_city: float = sqrt(wx * wx + wz * wz)
-	if r_city < city_wall_radius_m + 18.0:
+	if r_city < city_wall_radius_m + 34.0:
 		return false
 	var alt_m: float = get_real_altitude_m(wx, wz)
 	if alt_m < min_alt_m or alt_m > max_alt_m:
 		return false
 	var uv: Vector2 = world_to_uv(wx, wz)
 	var splat: Color = _sample_rgba_bilinear(_splat_rgba, uv.x, uv.y)
-	if splat.a > 0.12:
+	if splat.a > 0.14:
 		return false
-	if require_grass and splat.g < 0.35:
+	if require_grass and splat.g < 0.30:
 		return false
 	var river_v: float = _sample_gray_bilinear(_rivers_bytes, uv.x, uv.y) / 255.0
-	if river_v > 0.18:
+	if river_v > 0.14:
 		return false
 	for pad in _flat_pad_zones:
 		var dx: float = wx - pad.x
 		var dz: float = wz - pad.y
-		var clear_r: float = pad.z * 0.72
+		var clear_r: float = pad.z * 0.70
 		if dx * dx + dz * dz < clear_r * clear_r:
 			return false
-	# Check local slope so trees never jut out of sheer vertical cliff faces
 	var h0: float = get_height_at(wx, wz)
-	var hx: float = get_height_at(wx + 2.0, wz)
-	var hz: float = get_height_at(wx, wz + 2.0)
-	var slope: float = sqrt((hx - h0) * (hx - h0) + (hz - h0) * (hz - h0)) * 0.5
+	var hx: float = get_height_at(wx + 3.0, wz)
+	var hz: float = get_height_at(wx, wz + 3.0)
+	var slope: float = sqrt((hx - h0) * (hx - h0) + (hz - h0) * (hz - h0)) / 3.0
 	return slope <= max_slope
-
-
-func _spawn_foliage_multimesh(
-	node_name: String,
-	tex: Texture2D,
-	quad_size: Vector2,
-	xforms: Array[Transform3D],
-	wind_strength: float,
-	wind_speed: float,
-	cast_shadows: bool
-) -> void:
-	# Root-anchored quad (y from 0.0 to quad_size.y, UV.y=1 at bottom roots -> 0 sway at base!)
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = quad_size
-	quad.center_offset = Vector3(0.0, quad_size.y * 0.5, 0.0)
-
-	var mat: Material = null
-	if ResourceLoader.exists(FOLIAGE_SHADER_PATH):
-		var sh: Resource = ResourceLoader.load(FOLIAGE_SHADER_PATH)
-		if sh is Shader:
-			var smat: ShaderMaterial = ShaderMaterial.new()
-			smat.shader = sh as Shader
-			smat.set_shader_parameter("albedo_tex", tex)
-			smat.set_shader_parameter("billboard_y", true)
-			smat.set_shader_parameter("alpha_scissor_threshold", 0.5)
-			smat.set_shader_parameter("wind_strength", wind_strength)
-			smat.set_shader_parameter("wind_speed", wind_speed)
-			smat.set_shader_parameter("sun_translucency", 0.14 if wind_strength > 0.0 else 0.0)
-			mat = smat
-
-	if mat == null:
-		var fb: StandardMaterial3D = StandardMaterial3D.new()
-		fb.albedo_texture = tex
-		fb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		fb.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		fb.alpha_scissor_threshold = 0.5
-		fb.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		fb.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat = fb
-
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = quad
-	mm.instance_count = xforms.size()
-
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = absi(node_name.hash())
-	for i in range(xforms.size()):
-		mm.set_instance_transform(i, xforms[i])
-		var v_tint: float = rng.randf_range(0.88, 1.08)
-		mm.set_instance_color(i, Color(v_tint, clampf(v_tint * 1.02, 0.0, 1.1), v_tint * 0.96, 1.0))
-
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = node_name
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.cast_shadow = (
-		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if cast_shadows
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	)
-	_flora_root.add_child(mmi)
 
 
 func _create_pixel_grass_tuft_texture() -> ImageTexture:

@@ -21,8 +21,8 @@ const ISLA_MAP_SCENE_PATH: String = "res://src/ui/isla_a1_map.tscn"
 const ISLA_MINIMAP_SCENE_PATH: String = "res://src/ui/isla_a1_minimap.tscn"
 const OPTIONS_MENU_SCENE_PATH: String = "res://src/ui/options_menu.tscn"
 
-const ARRIVAL_OVERLOOK_XZ: Vector2 = Vector2(0.0, 148.0)
-const CITY_GATE_SPAWN_OFFSET_M: float = 114.0
+const ARRIVAL_OVERLOOK_XZ: Vector2 = Vector2(0.0, 720.0)
+const CITY_GATE_SPAWN_OFFSET_M: float = 650.0
 const MOUNTAIN_PRESET_ENTER_ALT_M: float = 550.0
 const MOUNTAIN_PRESET_EXIT_ALT_M: float = 480.0
 const OCEAN_GUARD_MIN_ALT_M: float = -3.2
@@ -51,7 +51,7 @@ var _arrival_running: bool = false
 var _gate_unlock_timer: float = 1.25
 var _in_highland_preset: bool = false
 var _last_region_name: String = ""
-var _last_dry_pos: Vector3 = Vector3(0.0, 4.0, 148.0)
+var _last_dry_pos: Vector3 = Vector3(0.0, 32.0, 720.0)
 var _hud_refresh_accum: float = 0.0
 
 
@@ -102,6 +102,11 @@ func _process(delta: float) -> void:
 		if gs != null:
 			gs.set("current_position_3d", pos)
 		_sync_player_surface_and_atmosphere(pos)
+		terrain.update_near_player_flora(pos)
+
+		# Progressive Fog-of-War reveal around player in GameState (radius ~420 m on 6.25x7.5 km map)
+		if gs != null and gs.has_method("reveal_a1_fog_world"):
+			gs.call("reveal_a1_fog_world", pos.x, pos.z, 420.0)
 
 		_hud_refresh_accum += delta
 		if _hud_refresh_accum >= 0.12:
@@ -347,8 +352,8 @@ func _spawn_player() -> void:
 			if cand_var is Vector3:
 				var cand: Vector3 = cand_var as Vector3
 				if cand != Vector3.ZERO:
-					var clamped_x: float = clampf(cand.x, -482.0, 482.0)
-					var clamped_z: float = clampf(cand.z, -582.0, 582.0)
+					var clamped_x: float = clampf(cand.x, -3095.0, 3095.0)
+					var clamped_z: float = clampf(cand.z, -3720.0, 3720.0)
 					var safe_alt: float = get_real_altitude_m(clamped_x, clamped_z)
 					if safe_alt > 1.0:
 						var ground_y: float = get_height_at(clamped_x, clamped_z)
@@ -597,8 +602,10 @@ func _on_obelisk_fast_travel_requested(_teleport_id: String) -> void:
 # SURFACE SYNC, ATMOSPHERE PRESET & SHORE GUARD
 # ==============================================================================
 func _enforce_island_bounds_and_shore(pos: Vector3) -> void:
-	var half_w: float = 492.0
-	var half_h: float = 592.0
+	if player != null and bool(player.get("debug_fly_enabled")):
+		return
+	var half_w: float = 3105.0
+	var half_h: float = 3730.0
 	var alt_m: float = get_real_altitude_m(pos.x, pos.z)
 
 	if absf(pos.x) <= half_w and absf(pos.z) <= half_h and alt_m >= 1.2:
@@ -644,16 +651,7 @@ func _build_overworld_hud_overlay() -> void:
 	telemetry_bg.offset_top = -76.0
 	telemetry_bg.offset_bottom = -18.0
 	telemetry_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tstyle: StyleBoxFlat = StyleBoxFlat.new()
-	tstyle.bg_color = Color(0.04, 0.06, 0.12, 0.72)
-	tstyle.border_color = Color(0.32, 0.76, 0.92, 0.48)
-	tstyle.set_border_width_all(1)
-	tstyle.set_corner_radius_all(5)
-	tstyle.content_margin_left = 14.0
-	tstyle.content_margin_right = 14.0
-	tstyle.content_margin_top = 6.0
-	tstyle.content_margin_bottom = 6.0
-	telemetry_bg.add_theme_stylebox_override("panel", tstyle)
+	NexPanel.apply_to_panel(telemetry_bg, true, 14.0, 8.0, false)
 	_hud_layer.add_child(telemetry_bg)
 
 	var tvb: VBoxContainer = VBoxContainer.new()
@@ -664,40 +662,38 @@ func _build_overworld_hud_overlay() -> void:
 	_region_hud_label = Label.new()
 	_region_hud_label.text = "ISLA A1 · Mirador Sur"
 	_region_hud_label.add_theme_font_size_override("font_size", 15)
-	_region_hud_label.add_theme_color_override("font_color", Color(0.58, 0.95, 1.0, 0.96))
+	_region_hud_label.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+	_region_hud_label.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	_region_hud_label.add_theme_constant_override("outline_size", 3)
 	tvb.add_child(_region_hud_label)
 
 	_coords_hud_label = Label.new()
 	_coords_hud_label.text = "3,12 km E · 4,68 km S · Alt. 72 m"
 	_coords_hud_label.add_theme_font_size_override("font_size", 13)
-	_coords_hud_label.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96, 0.88))
+	_coords_hud_label.add_theme_color_override("font_color", NexPanel.COLOR_CYAN)
+	_coords_hud_label.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	_coords_hud_label.add_theme_constant_override("outline_size", 2)
 	tvb.add_child(_coords_hud_label)
 
-	# Bottom-right crisp controls bar matching Ciudad Central
+	# Bottom-center crisp NexPanel controls bar (zero overlap with bottom-right minimap!)
 	var hint_bg: PanelContainer = PanelContainer.new()
-	hint_bg.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint_bg.offset_left = -660.0
-	hint_bg.offset_right = -24.0
+	hint_bg.name = "ControlsHintPanel"
+	hint_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_bg.offset_left = -380.0
+	hint_bg.offset_right = 380.0
 	hint_bg.offset_top = -54.0
 	hint_bg.offset_bottom = -18.0
 	hint_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hstyle: StyleBoxFlat = StyleBoxFlat.new()
-	hstyle.bg_color = Color(0.04, 0.06, 0.12, 0.72)
-	hstyle.border_color = Color(0.32, 0.76, 0.92, 0.45)
-	hstyle.set_border_width_all(1)
-	hstyle.set_corner_radius_all(5)
-	hstyle.content_margin_left = 14.0
-	hstyle.content_margin_right = 14.0
-	hstyle.content_margin_top = 6.0
-	hstyle.content_margin_bottom = 6.0
-	hint_bg.add_theme_stylebox_override("panel", hstyle)
+	NexPanel.apply_to_panel(hint_bg, true, 16.0, 7.0, false)
 	_hud_layer.add_child(hint_bg)
 
 	_controls_hint_label = Label.new()
-	_controls_hint_label.text = "[WASD] Mover  ·  [Shift] Correr  ·  [E] Interactuar  ·  [M] Mapa  ·  [J] Arma  ·  [Esc] Opciones"
-	_controls_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_controls_hint_label.add_theme_font_size_override("font_size", 14)
-	_controls_hint_label.add_theme_color_override("font_color", Color(0.88, 0.94, 0.98, 0.92))
+	_controls_hint_label.text = "[WASD] Mover  ·  [Shift] Correr  ·  [Ratón/Q·E] Cámara  ·  [E] Interactuar  ·  [M] Mapa  ·  [J] Arma  ·  [Esc] Opciones"
+	_controls_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_controls_hint_label.add_theme_font_size_override("font_size", 13)
+	_controls_hint_label.add_theme_color_override("font_color", NexPanel.COLOR_WHITE)
+	_controls_hint_label.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	_controls_hint_label.add_theme_constant_override("outline_size", 2)
 	hint_bg.add_child(_controls_hint_label)
 
 
@@ -717,9 +713,9 @@ func _update_overworld_hud(pos: Vector3) -> void:
 
 func _classify_region_name(pos: Vector3) -> String:
 	var dist_city: float = Vector2(pos.x, pos.z).length()
-	if dist_city <= 125.0:
+	if dist_city <= 685.0:
 		return "Murallas de Ciudad Central"
-	if Vector2(pos.x - ARRIVAL_OVERLOOK_XZ.x, pos.z - ARRIVAL_OVERLOOK_XZ.y).length() <= 26.0:
+	if Vector2(pos.x - ARRIVAL_OVERLOOK_XZ.x, pos.z - ARRIVAL_OVERLOOK_XZ.y).length() <= 68.0:
 		return "Claro de Llegada · Mirador Sur"
 	var uv: Vector2 = terrain.world_to_uv(pos.x, pos.z) if terrain != null else Vector2(0.5, 0.5)
 	if uv.distance_to(Vector2(0.608, 0.152)) < 0.075:
@@ -743,27 +739,22 @@ func _show_zone_banner(title_text: String, subtitle_text: String) -> void:
 	banner_layer.layer = 40
 	add_child(banner_layer)
 
+	var gs_b: Node = _get_game_state()
+	var top_off: float = 72.0 if (gs_b != null and bool(gs_b.get("has_custom_waypoint"))) else 24.0
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	center.offset_top = 34.0
-	center.offset_bottom = 132.0
+	center.offset_top = top_off
+	center.offset_bottom = top_off + 94.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_layer.add_child(center)
 
+	# Centered top banner (x in [740..1180]) -> >= 92 px clearance from ObjectiveCard [28..648] and FpsOverlay [1706..1900]
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(460.0, 82.0)
+	panel.name = "ZoneBannerPanel"
+	panel.custom_minimum_size = Vector2(440.0, 86.0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.modulate.a = 0.0
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.08, 0.15, 0.86)
-	style.border_color = Color(0.32, 0.88, 1.0, 0.85)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = 28.0
-	style.content_margin_right = 28.0
-	style.content_margin_top = 12.0
-	style.content_margin_bottom = 12.0
-	panel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(panel, false, 28.0, 14.0, true)
 	center.add_child(panel)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -774,15 +765,19 @@ func _show_zone_banner(title_text: String, subtitle_text: String) -> void:
 	var t_lbl: Label = Label.new()
 	t_lbl.text = "✦  %s  ✦" % title_text
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t_lbl.add_theme_font_size_override("font_size", 24)
-	t_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
+	t_lbl.add_theme_font_size_override("font_size", 23)
+	t_lbl.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
+	t_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	t_lbl.add_theme_constant_override("outline_size", 4)
 	vb.add_child(t_lbl)
 
 	var s_lbl: Label = Label.new()
 	s_lbl.text = subtitle_text
 	s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s_lbl.add_theme_font_size_override("font_size", 15)
-	s_lbl.add_theme_color_override("font_color", Color(0.90, 0.93, 0.98))
+	s_lbl.add_theme_color_override("font_color", NexPanel.COLOR_WHITE)
+	s_lbl.add_theme_color_override("font_outline_color", NexPanel.COLOR_OUTLINE)
+	s_lbl.add_theme_constant_override("outline_size", 3)
 	vb.add_child(s_lbl)
 
 	var tw: Tween = create_tween()
@@ -804,7 +799,7 @@ func _open_fallback_teleport_modal() -> void:
 
 	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.04, 0.09, 0.72)
+	bg.color = Color(0.015, 0.025, 0.055, 0.78)
 	_fallback_tp_layer.add_child(bg)
 
 	var center: CenterContainer = CenterContainer.new()
@@ -812,17 +807,9 @@ func _open_fallback_teleport_modal() -> void:
 	_fallback_tp_layer.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
+	panel.theme = NexPanel.get_ui_theme()
 	panel.custom_minimum_size = Vector2(560.0, 340.0)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.09, 0.17, 0.96)
-	style.border_color = Color(0.28, 0.90, 1.0, 0.92)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 26.0
-	style.content_margin_right = 26.0
-	style.content_margin_top = 22.0
-	style.content_margin_bottom = 22.0
-	panel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(panel, false, 26.0, 22.0, true)
 	center.add_child(panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -833,7 +820,7 @@ func _open_fallback_teleport_modal() -> void:
 	title.text = "✦ RED DE TELETRANSPORTE · ISLA A1 ✦"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
+	title.add_theme_color_override("font_color", NexPanel.COLOR_GOLD)
 	vbox.add_child(title)
 
 	var gs: Node = _get_game_state()

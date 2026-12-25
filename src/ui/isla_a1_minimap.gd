@@ -15,12 +15,12 @@ const PATH_GEM_GLOW: String = "res://assets/sprites/ui/objective_gem_glow.png"
 
 const ISLA_WIDTH_KM: float = 6.25
 const ISLA_HEIGHT_KM: float = 7.50
-const OVERWORLD_WIDTH_M: float = 1000.0
-const OVERWORLD_HEIGHT_M: float = 1200.0
-const CITY_WALL_RADIUS_OVERWORLD_M: float = 100.0
-const CITY_INTERIOR_WALL_RADIUS_M: float = 110.0
+const OVERWORLD_WIDTH_M: float = 6250.0
+const OVERWORLD_HEIGHT_M: float = 7500.0
+const CITY_WALL_RADIUS_OVERWORLD_M: float = 625.0
+const CITY_INTERIOR_WALL_RADIUS_M: float = 625.0
 const CITY_BASE_ALTITUDE_M: float = 65.0
-const VISUAL_HEIGHT_SCALE: float = 0.055
+const VISUAL_HEIGHT_SCALE: float = 0.38
 
 const DEFAULT_CROP_U0: float = 0.12
 const DEFAULT_CROP_V0: float = 0.16
@@ -80,6 +80,7 @@ var _heading_rad: float = -PI * 0.5  # Facing North by default
 var _in_city_cached: bool = false
 
 var _hud_visible: bool = true
+var _setting_show_minimap: bool = true
 var _suppressed_by_modal: bool = false
 var _manual_position_override: bool = false
 var _anim_time: float = 0.0
@@ -116,9 +117,37 @@ func _ready() -> void:
 		_corner_gem.pivot_offset = _corner_gem.size * 0.5
 
 	call_deferred("_sync_frame_overlays")
+	_bind_minimap_setting()
 	_sample_live_player(true)
 	_refresh_labels()
 	set_process(true)
+
+
+func _bind_minimap_setting() -> void:
+	var sm: Node = get_node_or_null("/root/SaveManager")
+	if sm == null:
+		return
+	if sm.has_method("get_settings"):
+		var cfg: Variant = sm.call("get_settings")
+		if cfg is Dictionary:
+			_setting_show_minimap = bool((cfg as Dictionary).get("show_minimap", true))
+	if sm.has_signal("settings_changed"):
+		var cb: Callable = Callable(self, "_on_settings_changed")
+		if not sm.is_connected("settings_changed", cb):
+			sm.connect("settings_changed", cb)
+	_apply_effective_visibility()
+
+
+func _on_settings_changed(cfg: Dictionary) -> void:
+	_setting_show_minimap = bool(cfg.get("show_minimap", true))
+	_apply_effective_visibility()
+
+
+func _apply_effective_visibility() -> void:
+	var eff: bool = _hud_visible and _setting_show_minimap and not _suppressed_by_modal
+	visible = eff
+	if _dock != null:
+		_dock.modulate.a = 1.0 if eff else 0.0
 
 
 func _sync_frame_overlays() -> void:
@@ -181,7 +210,7 @@ func set_hud_visible(vis: bool, instant: bool = false) -> void:
 	if _vis_tween != null and _vis_tween.is_valid():
 		_vis_tween.kill()
 
-	var effective_vis: bool = _hud_visible and not _suppressed_by_modal
+	var effective_vis: bool = _hud_visible and _setting_show_minimap and not _suppressed_by_modal
 	if instant:
 		visible = effective_vis
 		_dock.modulate.a = 1.0 if effective_vis else 0.0
@@ -195,7 +224,7 @@ func set_hud_visible(vis: bool, instant: bool = false) -> void:
 		_vis_tween = create_tween()
 		_vis_tween.tween_property(_dock, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_vis_tween.tween_callback(func() -> void:
-			if not (_hud_visible and not _suppressed_by_modal):
+			if not (_hud_visible and _setting_show_minimap and not _suppressed_by_modal):
 				visible = false
 		)
 
@@ -256,7 +285,7 @@ func _sync_modal_suppression() -> void:
 
 	if should_suppress != _suppressed_by_modal:
 		_suppressed_by_modal = should_suppress
-		var effective_vis: bool = _hud_visible and not _suppressed_by_modal
+		var effective_vis: bool = _hud_visible and _setting_show_minimap and not _suppressed_by_modal
 		if _dock != null:
 			if _vis_tween != null and _vis_tween.is_valid():
 				_vis_tween.kill()
@@ -520,10 +549,15 @@ func _on_map_draw() -> void:
 			var blip_pos: Vector2 = center + delta_ui
 
 			if kind == "city":
-				# Subtle golden circular ring marking Ciudad Central's Ø 1.25 km curtain wall
+				# Subtle golden circular ring marking Ciudad Central's Ø 1.25 km curtain wall + 4 cardinal gates (N/S/E/O)
 				var city_r_px: float = ((CITY_WALL_RADIUS_OVERWORLD_M / OVERWORLD_WIDTH_M) * (_crop_u1 - _crop_u0) * tex_sz.x) * px_to_ui
 				if delta_ui.length() < radius + city_r_px + 6.0:
-					_map_draw.draw_arc(blip_pos, city_r_px, 0.0, TAU, 40, Color(0.95, 0.78, 0.34, 0.52), 1.5, true)
+					_map_draw.draw_arc(blip_pos, city_r_px, 0.0, TAU, 40, Color(0.95, 0.78, 0.34, 0.56), 1.6, true)
+					for gate_dir in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(-1.0, 0.0)]:
+						var gp: Vector2 = blip_pos + gate_dir * city_r_px
+						if gp.distance_to(center) <= radius - 3.5:
+							_map_draw.draw_rect(Rect2(gp - Vector2(3.0, 3.0), Vector2(6.0, 6.0)), Color(0.05, 0.07, 0.12, 0.96), true)
+							_map_draw.draw_rect(Rect2(gp - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), Color(1.0, 0.86, 0.36, 1.0), true)
 				continue
 
 			if delta_ui.length() > radius - 7.0:
@@ -543,6 +577,22 @@ func _on_map_draw() -> void:
 				var col: Color = item["color"] as Color
 				_map_draw.draw_circle(blip_pos, 4.4, Color(0.04, 0.06, 0.11, 0.88))
 				_map_draw.draw_circle(blip_pos, 2.8, col)
+
+		# 3b. Custom map waypoint diamond (if placed in 3D Map)
+		var gs_wp: Node = get_node_or_null("/root/GameState")
+		if gs_wp != null and bool(gs_wp.get("has_custom_waypoint")):
+			var wp_v: Variant = gs_wp.get("custom_waypoint_world")
+			if wp_v is Vector2:
+				var wp_w: Vector2 = wp_v as Vector2
+				var wp_u: float = clampf((wp_w.x + OVERWORLD_WIDTH_M * 0.5) / OVERWORLD_WIDTH_M, 0.0, 1.0)
+				var wp_vv: float = clampf((wp_w.y + OVERWORLD_HEIGHT_M * 0.5) / OVERWORLD_HEIGHT_M, 0.0, 1.0)
+				var wp_px: Vector2 = _island_uv_to_tex_px(wp_u, wp_vv, tex_sz)
+				var wp_delta: Vector2 = (wp_px - player_tex_px) * px_to_ui
+				if wp_delta.length() <= radius - 6.0:
+					var wp_pos: Vector2 = center + wp_delta
+					_draw_diamond(_map_draw, wp_pos, 6.0, Color(0.04, 0.07, 0.11, 0.95))
+					_draw_diamond(_map_draw, wp_pos, 4.2, Color(0.98, 0.84, 0.32, 1.0))
+					_draw_diamond(_map_draw, wp_pos, 1.8, Color(0.35, 0.96, 1.0, 1.0))
 
 	# 4. Crisp live golden player arrow & aura at exact center
 	var p_pulse: float = 0.5 + 0.5 * sin(_anim_time * 4.4)
@@ -725,9 +775,9 @@ func _sample_overworld_altitude(p: Vector3) -> float:
 
 func _classify_city_zone(p: Vector3) -> String:
 	var r: float = Vector2(p.x, p.z).length()
-	if r <= 34.0:
+	if r <= 48.0:
 		return "Ciudad Central — El Núcleo"
-	if r >= 94.0:
+	if r >= 560.0:
 		if absf(p.z) >= absf(p.x):
 			return "Ciudad Central — Puerta Norte" if p.z < 0.0 else "Ciudad Central — Puerta Sur"
 		return "Ciudad Central — Puerta Este" if p.x > 0.0 else "Ciudad Central — Puerta Oeste"
@@ -746,7 +796,7 @@ func _classify_city_zone(p: Vector3) -> String:
 
 
 func _classify_overworld_zone(u: float, v: float, p: Vector3) -> String:
-	if Vector2(p.x, p.z).length() <= 125.0:
+	if Vector2(p.x, p.z).length() <= 760.0:
 		return "Ciudad Central — Murallas"
 	var uv: Vector2 = Vector2(u, v)
 	if uv.distance_to(Vector2(0.608, 0.152)) < 0.075:

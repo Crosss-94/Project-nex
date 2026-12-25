@@ -1,8 +1,8 @@
 extends Control
 
-## Modal Options Menu for NEX (Audio, Display, HD-2D Graphics, Gameplay).
-## Delegates persistence & live application to /root/SaveManager when available,
-## with a clean ConfigFile fallback for standalone scene testing.
+## Modal Options Menu for NEX (Audio, Display, HD-2D Graphics, Free 3D Camera, Gameplay/HUD).
+## Unified with NexPanel & nex_ui_theme.tres (slate-blue, bronze corners, cyan gem).
+## Delegates persistence & live application to /root/SaveManager when available.
 
 signal closed
 signal settings_saved(cfg: Dictionary)
@@ -15,33 +15,44 @@ const DEFAULT_CFG: Dictionary = {
 	"sfx_volume": 0.9,
 	"music_volume": 0.8,
 	"fullscreen": false,
-	"dof_mode": 1,
-	"volumetric_fog": true,
+	"dof_mode": 0,
+	"volumetric_fog": false,
 	"text_speed": "normal",
 	"show_fps": false,
+	"camera_sensitivity": 0.35,
+	"camera_invert_y": false,
+	"camera_rmb_only": false,
+	"show_minimap": true,
 }
 
 @onready var dim_backdrop: ColorRect = $DimBackdrop
 @onready var modal_frame: PanelContainer = $Center/OuterFrame
 
-@onready var slider_master: HSlider = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox/SliderMaster
-@onready var lbl_master_val: Label = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox/ValMaster
+@onready var slider_master: HSlider = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox/SliderMaster
+@onready var lbl_master_val: Label = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMaster/ControlBox/ValMaster
 
-@onready var slider_sfx: HSlider = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox/SliderSfx
-@onready var lbl_sfx_val: Label = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox/ValSfx
+@onready var slider_sfx: HSlider = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox/SliderSfx
+@onready var lbl_sfx_val: Label = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowSfx/ControlBox/ValSfx
 
-@onready var slider_music: HSlider = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox/SliderMusic
-@onready var lbl_music_val: Label = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox/ValMusic
+@onready var slider_music: HSlider = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox/SliderMusic
+@onready var lbl_music_val: Label = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMusic/ControlBox/ValMusic
 
-@onready var btn_fullscreen: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen/BtnFullscreen
-@onready var btn_dof: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowDof/BtnDof
-@onready var btn_fog: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFog/BtnFog
-@onready var btn_text_speed: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed/BtnTextSpeed
-@onready var btn_fps: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/Scroll/Rows/RowFps/BtnFps
+@onready var btn_fullscreen: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFullscreen/BtnFullscreen
+@onready var btn_dof: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowDof/BtnDof
+@onready var btn_fog: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFog/BtnFog
 
-@onready var btn_reset: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons/BtnReset
-@onready var btn_close: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons/BtnClose
-@onready var btn_save: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterButtons/BtnSave
+@onready var slider_cam_sens: HSlider = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens/ControlBox/SliderCamSens
+@onready var lbl_cam_sens_val: Label = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamSens/ControlBox/ValCamSens
+@onready var btn_cam_invert: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamInvert/BtnCamInvert
+@onready var btn_cam_rmb: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowCamRmb/BtnCamRmb
+
+@onready var btn_text_speed: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowTextSpeed/BtnTextSpeed
+@onready var btn_minimap: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowMinimap/BtnMinimap
+@onready var btn_fps: Button = $Center/OuterFrame/Margin/MainVBox/Scroll/Rows/RowFps/BtnFps
+
+@onready var btn_reset: Button = $Center/OuterFrame/Margin/MainVBox/FooterButtons/BtnReset
+@onready var btn_close: Button = $Center/OuterFrame/Margin/MainVBox/FooterButtons/BtnClose
+@onready var btn_save: Button = $Center/OuterFrame/Margin/MainVBox/FooterButtons/BtnSave
 
 var _is_open: bool = false
 var _suppress_signals: bool = false
@@ -49,9 +60,13 @@ var _initial_cfg: Dictionary = DEFAULT_CFG.duplicate(true)
 var _draft_cfg: Dictionary = DEFAULT_CFG.duplicate(true)
 var _saved_this_session: bool = false
 var _active_tween: Tween = null
+var _prev_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
 func _ready() -> void:
+	theme = NexPanel.get_ui_theme()
+	if modal_frame != null:
+		NexPanel.apply_to_panel(modal_frame, false, 26.0, 22.0, true)
 	visible = false
 	modulate.a = 0.0
 	_wire_controls()
@@ -61,11 +76,15 @@ func _wire_controls() -> void:
 	slider_master.value_changed.connect(_on_master_changed)
 	slider_sfx.value_changed.connect(_on_sfx_changed)
 	slider_music.value_changed.connect(_on_music_changed)
+	slider_cam_sens.value_changed.connect(_on_cam_sens_changed)
 
 	btn_fullscreen.pressed.connect(_toggle_fullscreen)
 	btn_dof.pressed.connect(func() -> void: _cycle_dof(1))
 	btn_fog.pressed.connect(_toggle_fog)
+	btn_cam_invert.pressed.connect(_toggle_cam_invert)
+	btn_cam_rmb.pressed.connect(_toggle_cam_rmb)
 	btn_text_speed.pressed.connect(_toggle_text_speed)
+	btn_minimap.pressed.connect(_toggle_minimap)
 	btn_fps.pressed.connect(_toggle_fps)
 
 	btn_reset.pressed.connect(_on_reset_pressed)
@@ -81,7 +100,11 @@ func _wire_controls() -> void:
 		btn_fullscreen,
 		btn_dof,
 		btn_fog,
+		slider_cam_sens,
+		btn_cam_invert,
+		btn_cam_rmb,
 		btn_text_speed,
+		btn_minimap,
 		btn_fps,
 		btn_reset,
 		btn_close,
@@ -97,7 +120,6 @@ func _wire_controls() -> void:
 				_play_hover()
 		)
 
-	# Wire clean vertical keyboard focus chain
 	var vertical_chain: Array[Control] = [
 		slider_master,
 		slider_sfx,
@@ -105,7 +127,11 @@ func _wire_controls() -> void:
 		btn_fullscreen,
 		btn_dof,
 		btn_fog,
+		slider_cam_sens,
+		btn_cam_invert,
+		btn_cam_rmb,
 		btn_text_speed,
+		btn_minimap,
 		btn_fps,
 		btn_save,
 	]
@@ -137,6 +163,10 @@ func open() -> void:
 		return
 	_is_open = true
 	_saved_this_session = false
+	if DisplayServer.get_name() != "headless":
+		_prev_mouse_mode = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 	_initial_cfg = _load_current_settings()
 	_draft_cfg = _initial_cfg.duplicate(true)
 	_sync_ui_from_draft()
@@ -164,6 +194,9 @@ func close(revert_if_unsaved: bool = true) -> void:
 	if revert_if_unsaved and not _saved_this_session:
 		_apply_preview(_initial_cfg)
 
+	if DisplayServer.get_name() != "headless" and _prev_mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_active_tween = create_tween().set_parallel(true)
@@ -189,7 +222,6 @@ func _input(event: InputEvent) -> void:
 	if focused == null:
 		return
 
-	# Support W/S navigation across rows in addition to Up/Down arrows
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
 		if kev.pressed:
@@ -230,7 +262,7 @@ func _move_focus(focused: Control, side: Side) -> void:
 
 
 func _handle_horizontal_adjust(focused: Control, delta_dir: int) -> bool:
-	if focused == slider_master or focused == slider_sfx or focused == slider_music:
+	if focused == slider_master or focused == slider_sfx or focused == slider_music or focused == slider_cam_sens:
 		var sl: HSlider = focused as HSlider
 		sl.value = clampf(sl.value + float(delta_dir) * 5.0, sl.min_value, sl.max_value)
 		return true
@@ -243,8 +275,17 @@ func _handle_horizontal_adjust(focused: Control, delta_dir: int) -> bool:
 	if focused == btn_fog:
 		_toggle_fog()
 		return true
+	if focused == btn_cam_invert:
+		_toggle_cam_invert()
+		return true
+	if focused == btn_cam_rmb:
+		_toggle_cam_rmb()
+		return true
 	if focused == btn_text_speed:
 		_toggle_text_speed()
+		return true
+	if focused == btn_minimap:
+		_toggle_minimap()
 		return true
 	if focused == btn_fps:
 		_toggle_fps()
@@ -290,6 +331,14 @@ func _on_music_changed(val: float) -> void:
 	_apply_preview(_draft_cfg)
 
 
+func _on_cam_sens_changed(val: float) -> void:
+	if _suppress_signals:
+		return
+	_draft_cfg["camera_sensitivity"] = clampf(val / 100.0, 0.10, 1.50)
+	lbl_cam_sens_val.text = "%d %%" % int(round(val))
+	_apply_preview(_draft_cfg)
+
+
 func _toggle_fullscreen() -> void:
 	_draft_cfg["fullscreen"] = not bool(_draft_cfg.get("fullscreen", false))
 	_play_confirm()
@@ -312,9 +361,30 @@ func _toggle_fog() -> void:
 	_apply_preview(_draft_cfg)
 
 
+func _toggle_cam_invert() -> void:
+	_draft_cfg["camera_invert_y"] = not bool(_draft_cfg.get("camera_invert_y", false))
+	_play_hover()
+	_sync_ui_from_draft()
+	_apply_preview(_draft_cfg)
+
+
+func _toggle_cam_rmb() -> void:
+	_draft_cfg["camera_rmb_only"] = not bool(_draft_cfg.get("camera_rmb_only", false))
+	_play_hover()
+	_sync_ui_from_draft()
+	_apply_preview(_draft_cfg)
+
+
 func _toggle_text_speed() -> void:
 	var cur: String = str(_draft_cfg.get("text_speed", "normal"))
 	_draft_cfg["text_speed"] = "fast" if cur != "fast" else "normal"
+	_play_hover()
+	_sync_ui_from_draft()
+	_apply_preview(_draft_cfg)
+
+
+func _toggle_minimap() -> void:
+	_draft_cfg["show_minimap"] = not bool(_draft_cfg.get("show_minimap", true))
 	_play_hover()
 	_sync_ui_from_draft()
 	_apply_preview(_draft_cfg)
@@ -353,6 +423,7 @@ func _sync_ui_from_draft() -> void:
 	var m_pct: int = int(round(clampf(float(_draft_cfg.get("master_volume", 0.9)), 0.0, 1.0) * 100.0))
 	var s_pct: int = int(round(clampf(float(_draft_cfg.get("sfx_volume", 0.9)), 0.0, 1.0) * 100.0))
 	var mu_pct: int = int(round(clampf(float(_draft_cfg.get("music_volume", 0.8)), 0.0, 1.0) * 100.0))
+	var cs_pct: int = int(round(clampf(float(_draft_cfg.get("camera_sensitivity", 0.35)), 0.10, 1.50) * 100.0))
 
 	slider_master.value = float(m_pct)
 	lbl_master_val.text = "%d %%" % m_pct
@@ -360,6 +431,8 @@ func _sync_ui_from_draft() -> void:
 	lbl_sfx_val.text = "%d %%" % s_pct
 	slider_music.value = float(mu_pct)
 	lbl_music_val.text = "%d %%" % mu_pct
+	slider_cam_sens.value = float(cs_pct)
+	lbl_cam_sens_val.text = "%d %%" % cs_pct
 
 	var is_fs: bool = bool(_draft_cfg.get("fullscreen", false))
 	btn_fullscreen.text = "◄  Activada  ►" if is_fs else "◄  Desactivada  ►"
@@ -373,9 +446,21 @@ func _sync_ui_from_draft() -> void:
 	btn_fog.text = "◄  Activada  ►" if fog_on else "◄  Desactivada  ►"
 	_style_value_button(btn_fog, fog_on)
 
+	var inv_on: bool = bool(_draft_cfg.get("camera_invert_y", false))
+	btn_cam_invert.text = "◄  Activado  ►" if inv_on else "◄  Desactivado  ►"
+	_style_value_button(btn_cam_invert, inv_on)
+
+	var rmb_on: bool = bool(_draft_cfg.get("camera_rmb_only", false))
+	btn_cam_rmb.text = "◄  Activado  ►" if rmb_on else "◄  Desactivado  ►"
+	_style_value_button(btn_cam_rmb, rmb_on)
+
 	var is_fast: bool = str(_draft_cfg.get("text_speed", "normal")) == "fast"
 	btn_text_speed.text = "◄  Rápida  ►" if is_fast else "◄  Normal  ►"
 	_style_value_button(btn_text_speed, true)
+
+	var mm_on: bool = bool(_draft_cfg.get("show_minimap", true))
+	btn_minimap.text = "◄  Activado  ►" if mm_on else "◄  Desactivado  ►"
+	_style_value_button(btn_minimap, mm_on)
 
 	var fps_on: bool = bool(_draft_cfg.get("show_fps", false))
 	btn_fps.text = "◄  Activado  ►" if fps_on else "◄  Desactivado  ►"
@@ -384,10 +469,10 @@ func _sync_ui_from_draft() -> void:
 
 
 func _style_value_button(btn: Button, active_tint: bool) -> void:
-	var col: Color = Color(0.55, 0.95, 1.0, 1.0) if active_tint else Color(0.68, 0.76, 0.86, 0.92)
+	var col: Color = NexPanel.COLOR_CYAN if active_tint else NexPanel.COLOR_SUBTLE
 	btn.add_theme_color_override("font_color", col)
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
-	btn.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_hover_color", NexPanel.COLOR_GOLD)
+	btn.add_theme_color_override("font_focus_color", NexPanel.COLOR_GOLD)
 
 
 func _load_current_settings() -> Dictionary:
@@ -397,7 +482,6 @@ func _load_current_settings() -> Dictionary:
 		if loaded is Dictionary:
 			return (loaded as Dictionary).duplicate(true)
 
-	# Standalone fallback if SaveManager autoload is not yet registered
 	var cfg: Dictionary = DEFAULT_CFG.duplicate(true)
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(SETTINGS_PATH) == OK:
@@ -409,6 +493,10 @@ func _load_current_settings() -> Dictionary:
 		cfg["volumetric_fog"] = bool(file.get_value("video", "volumetric_fog", cfg["volumetric_fog"]))
 		cfg["show_fps"] = bool(file.get_value("video", "show_fps", cfg["show_fps"]))
 		cfg["text_speed"] = str(file.get_value("gameplay", "text_speed", cfg["text_speed"]))
+		cfg["camera_sensitivity"] = float(file.get_value("camera", "sensitivity", cfg["camera_sensitivity"]))
+		cfg["camera_invert_y"] = bool(file.get_value("camera", "invert_y", cfg["camera_invert_y"]))
+		cfg["camera_rmb_only"] = bool(file.get_value("camera", "rmb_only", cfg["camera_rmb_only"]))
+		cfg["show_minimap"] = bool(file.get_value("hud", "show_minimap", cfg["show_minimap"]))
 	return cfg
 
 
@@ -438,6 +526,10 @@ func _persist_settings(cfg: Dictionary) -> void:
 	file.set_value("video", "volumetric_fog", bool(cfg.get("volumetric_fog", true)))
 	file.set_value("video", "show_fps", bool(cfg.get("show_fps", false)))
 	file.set_value("gameplay", "text_speed", str(cfg.get("text_speed", "normal")))
+	file.set_value("camera", "sensitivity", float(cfg.get("camera_sensitivity", 0.35)))
+	file.set_value("camera", "invert_y", bool(cfg.get("camera_invert_y", false)))
+	file.set_value("camera", "rmb_only", bool(cfg.get("camera_rmb_only", false)))
+	file.set_value("hud", "show_minimap", bool(cfg.get("show_minimap", true)))
 	file.save(SETTINGS_PATH)
 	_apply_preview(cfg)
 

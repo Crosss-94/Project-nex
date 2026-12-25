@@ -129,19 +129,14 @@ func _select_card(char_id: String) -> void:
 	_update_card_styles()
 
 
-func _make_card_style(selected: bool) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.065, 0.095, 0.19, 0.94) if selected else Color(0.04, 0.052, 0.105, 0.88)
-	sb.border_color = Color(0.42, 0.92, 1.0, 1.0) if selected else Color(0.32, 0.40, 0.58, 0.65)
-	sb.border_width_left = 4 if selected else 2
-	sb.border_width_top = 4 if selected else 2
-	sb.border_width_right = 4 if selected else 2
-	sb.border_width_bottom = 4 if selected else 2
-	sb.corner_radius_top_left = 12
-	sb.corner_radius_top_right = 12
-	sb.corner_radius_bottom_left = 12
-	sb.corner_radius_bottom_right = 12
-	return sb
+func _make_card_style(selected: bool) -> StyleBox:
+	if selected:
+		var sb: StyleBoxTexture = NexPanel.make_panel_stylebox(false, 22.0, 18.0)
+		sb.modulate_color = Color(1.08, 1.14, 1.22, 1.0)
+		return sb
+	var sb_idle: StyleBoxTexture = NexPanel.make_panel_stylebox(false, 22.0, 18.0)
+	sb_idle.modulate_color = Color(0.74, 0.78, 0.86, 0.92)
+	return sb_idle
 
 
 func _update_card_styles() -> void:

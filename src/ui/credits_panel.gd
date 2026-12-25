@@ -6,13 +6,16 @@ signal closed
 
 @onready var dim_backdrop: ColorRect = $DimBackdrop
 @onready var modal_frame: PanelContainer = $Center/OuterFrame
-@onready var btn_close: Button = $Center/OuterFrame/InnerFrame/Margin/MainVBox/FooterRow/BtnClose
+@onready var btn_close: Button = $Center/OuterFrame/Margin/MainVBox/FooterRow/BtnClose
 
 var _is_open: bool = false
 var _active_tween: Tween = null
 
 
 func _ready() -> void:
+	theme = NexPanel.get_ui_theme()
+	if modal_frame != null:
+		NexPanel.apply_to_panel(modal_frame, false, 26.0, 22.0, true)
 	visible = false
 	modulate.a = 0.0
 	btn_close.pressed.connect(_on_close_pressed)

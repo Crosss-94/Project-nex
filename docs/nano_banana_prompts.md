@@ -89,4 +89,36 @@ python3 tools/extract_a1_heightmap.py
 | `assets/sprites/characters_a1/{marcos,hector}/*.png` (14 assets) | `192×256` (`4×4`×`48×64`), `48×64`, `64×64` | `2×2` px (`pixel_size=0.025`) | **Rework chibi 16-bit exclusivo de Isla A1**: ciclo de caminar 4 direcciones × 4 frames + `idle_*` + `ready` + `attack` (espada + arco cian para Marcos; bate de madera + arco cian para Héctor). **0 agujeros interiores.** |
 | `assets/sprites/npcs_a1/npc_a1_01..08.png` | `64×64` | `2×2` px (`pixel_size=0.025`) | **8 NPCs 2.5D de Ciudad Central y puertos (Nano Banana 3)**: guardia, herrero, mercader, alquimista, recepcionista del gremio, posadero, pescador/aldeano y acólito de Nuclearis. **0 agujeros interiores.** |
 | `assets/sprites/props_a1/prop_*.png` (8 assets) | `128×128` | `2×2` px (`pixel_size=0.025`) | **8 props y vegetación HD-2D (Nano Banana 3)**: pino, árbol rosa en flor, farola, obelisco de teletransporte, puesto de mercado, fuente de piedra, rocas/flores y velero costero. |
-| `assets/textures_a1/*.png` (13 tiles) | `64×64` | `1×1` lógico (`WORLD_UV_SCALE=0.3125`) | 13 texturas *pixel art* sin costuras: hierba, pradera alta, camino de tierra, arena costera, roca de acantilado, roca montañosa, pico alpino, adoquines de Ciudad Central, muralla, fachadas cálidas, tejado terracota, tablones de muelle y piedra rúnica del Núcleo. |
+| `assets/textures_a1/*.png` (20 tiles) | `64×64` | `1×1` lógico (`WORLD_UV_SCALE=0.25` → `16,0 texels/m`) | 20 texturas *pixel art* sin costuras regeneradas (incluyendo `cliff_rock.png` orgánico sin ladrillos, `high_mountain_rock.png`, `riverbed_pebbles.png`, `grass_meadow.png`, `dirt_path.png`, `coastal_sand.png`, `alpine_snow_peak.png`, `city_cobblestone.png`, etc.). |
+
+---
+
+## 4. Prompts Listos para Nano Banana 3 (Refinamiento Opcional del Overhaul 1:1 / Chibis 8-Frame / UI)
+
+> Durante el **Overhaul 3D / Escala Real / Cámara Libre / Mapa HZD / UI Unificada** (ejecutado en hilo único con 0 subagentes por regla estricta de cuota), todos los *assets* listados abajo ya cuentan con versiones *pixel art* nítidas, sin costuras y auditadas (`0` agujeros, `0` mixels, `Lossless`, sin *mipmaps*, `16,0 texels/m`) en sus rutas finales de `res://assets/`. Si deseas sustituir cualquiera de ellos por variantes manuales de **Nano Banana 3**, usa estos prompts exactos y pásalos por `python3 tools/normalize_pixel_grid.py --fix-imports`:
+
+### 4.1. Texturas *Tileables* 3D de Terreno y Montaña (`64×64 px`, `16,0 texels/m`, `WORLD_UV_SCALE = 0.25`)
+* **`assets/textures_a1/cliff_rock.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit JRPG pixel art texture of natural jagged diagonal mountain cliff rock strata, organic fractured basalt and granite slabs with deep crevices, earthy warm grey-brown highlights and cool slate shadows, crisp nearest-neighbor pixels, NO bricks, NO mortar lines, NO rectangular masonry, top-down/triplanar lighting matching EthrA and Radiant Historia."*
+* **`assets/textures_a1/high_mountain_rock.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit pixel art texture of high-altitude dark alpine granite cliff rock with sharp angular ridges, wind-scoured cool grey-blue facets and faint frost in cracks, crisp pixel clusters, zero blur, zero bricks."*
+* **`assets/textures_a1/alpine_snow_peak.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit pixel art texture of sunlit alpine snowfield with subtle wind-blown drifts, pale ice-blue shadow creases and crisp white snow crests, nearest-neighbor pixel art, no noise muddiness."*
+* **`assets/textures_a1/riverbed_pebbles.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit pixel art texture of shallow wet riverbed gravel and smooth rounded river stones in cool slate-teal, sandy ochre, and dark pebble shadows, crisp pixel clusters, top-down view."*
+* **`assets/textures_a1/grass_meadow.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit HD-2D JRPG pixel art meadow grass texture inspired by EthrA and Octopath Traveler, rich sunlit emerald and warm moss grass blades with tiny subtle clover clusters, crisp pixel art, zero anti-aliasing."*
+* **`assets/textures_a1/dirt_path.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit JRPG pixel art packed country dirt road texture, warm ochre earth with subtle small pebbles and fine wheel-worn grain, crisp nearest-neighbor pixels."*
+* **`assets/textures_a1/coastal_sand.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit pixel art sunlit coastal beach sand with soft wind ripples and tiny shell flecks, warm golden-beige palette, crisp nearest-neighbor pixel clusters."*
+* **`assets/textures_a1/city_cobblestone.png`** (`64×64`, seamless tileable):
+  > *"Seamless tileable 64x64 16-bit medieval fantasy pixel art weathered limestone cobblestones for Ciudad Central, warm ash-grey stones with faint moss seams and crisp hand-shaded bevels, nearest-neighbor pixels."*
+
+### 4.2. Hoja Chibi 8 Fotogramas (`384×256 px`, `8 cols × 4 rows`, celda `48×64`, cuadrícula `2×2` px)
+* **`assets/sprites/characters_a1/marcos/walk_sheet.png`** y **`assets/sprites/characters_a1/hector/walk_sheet.png`**:
+  > *"Crisp 16-bit chibi RPG sprite sheet on transparent background (alpha=0), exact 8 columns x 4 rows grid (rows: down, up, right, left; cell size 24x32 logical pixels scaled 2x nearest-neighbor to 48x64 = 384x256 total). Smooth 8-frame walk cycle (Left Contact, Down, Left Passing, Left High, Right Contact, Down, Right Passing, Right High) with full leg swing, alternating forward/back feet, natural arm swing, and 1-texel head bob. Keep exact character design (Marcos: dark spiky hair, dark jacket with glowing cyan chest gem, sword sheath diagonally on back; Hector: curly light-brown hair, black athletic tee with light-blue shoulder stripes). Strictly zero interior transparent holes."*
+
+### 4.3. Marcos 9-Patch Pixel Art Unificados (`NexPanel`)
+* **`assets/sprites/ui/nex_panel_frame.png`** (`96×96`, 9-patch `22 px` margins) & **`assets/sprites/ui/nex_panel_compact.png`** (`48×48`, 9-patch `12 px` margins):
+  > *"16-bit fantasy JRPG UI 9-patch frame matching ObjectiveCard, straight crisp pixel-art edges (ZERO rounded corners), deep slate-navy interior (#151f2b-#1b2736), double metallic steel inner bevel (#2e4054), riveted bronze/copper L-brackets on all four corners (#6b3e1a, #c2813d, #f4c66e), transparent exterior."*

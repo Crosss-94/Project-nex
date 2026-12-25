@@ -6,9 +6,9 @@ extends CanvasLayer
 const PATH_CHECKBOX_EMPTY: String = "res://assets/sprites/ui/objective_checkbox_empty.png"
 const PATH_CHECKBOX_CHECKED: String = "res://assets/sprites/ui/objective_checkbox_checked.png"
 
-const BASE_ANCHOR_POS: Vector2 = Vector2(24.0, 24.0)
+const BASE_ANCHOR_POS: Vector2 = Vector2(28.0, 24.0)
 const MIN_CARD_WIDTH: float = 360.0
-const MAX_CARD_WIDTH: float = 780.0
+const MAX_CARD_WIDTH: float = 620.0
 const GEM_CORNER_OFFSET: Vector2 = Vector2(-24.0, -4.0)
 
 const COLOR_COUNTER_ACTIVE: Color = Color(0.392, 0.902, 1.0, 1.0)     # #64e6ff
@@ -48,7 +48,22 @@ func _ready() -> void:
 	_tex_checkbox_checked = _load_ui_texture(PATH_CHECKBOX_CHECKED)
 	_ensure_scene_textures()
 	_setup_bold_typography()
+	if slide_container != null:
+		slide_container.anchor_left = 0.0
+		slide_container.anchor_top = 0.0
+		slide_container.anchor_right = 0.0
+		slide_container.anchor_bottom = 0.0
+		slide_container.grow_horizontal = Control.GROW_DIRECTION_END
+		slide_container.grow_vertical = Control.GROW_DIRECTION_END
+		slide_container.position = BASE_ANCHOR_POS
 	if card_panel != null:
+		card_panel.anchor_left = 0.0
+		card_panel.anchor_top = 0.0
+		card_panel.anchor_right = 0.0
+		card_panel.anchor_bottom = 0.0
+		card_panel.grow_horizontal = Control.GROW_DIRECTION_END
+		card_panel.grow_vertical = Control.GROW_DIRECTION_END
+		card_panel.position = Vector2.ZERO
 		card_panel.resized.connect(_sync_gem_position)
 	if checkbox_icon != null:
 		checkbox_icon.pivot_offset = Vector2(12.0, 12.0)
@@ -203,15 +218,15 @@ func apply_objective_data(data: Dictionary, animate: bool = true) -> void:
 
 
 func _refit_card_size() -> void:
+	card_panel.position = Vector2.ZERO
 	card_panel.custom_minimum_size = Vector2(MIN_CARD_WIDTH, 0.0)
 	card_panel.size = Vector2.ZERO
 	card_panel.reset_size()
 
 	var min_sz: Vector2 = card_panel.get_combined_minimum_size()
 	if min_sz.x > MAX_CARD_WIDTH:
-		var reserved: float = 26.0 + 34.0 + 24.0 + 12.0
+		var reserved: float = 32.0 + 34.0 + 24.0 + 12.0
 		if counter_label != null and counter_label.visible:
-			# Account for HBox separation before CounterSpacer (12) + CounterSpacer width (6) + separation before CounterLabel (12)
 			reserved += counter_label.get_combined_minimum_size().x + 30.0
 		var max_task_w: float = maxf(240.0, MAX_CARD_WIDTH - reserved)
 		task_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -220,7 +235,12 @@ func _refit_card_size() -> void:
 		card_panel.reset_size()
 		min_sz = card_panel.get_combined_minimum_size()
 
-	card_panel.size = Vector2(maxf(min_sz.x, MIN_CARD_WIDTH), min_sz.y)
+	var final_w: float = clampf(maxf(min_sz.x, MIN_CARD_WIDTH), MIN_CARD_WIDTH, MAX_CARD_WIDTH)
+	card_panel.size = Vector2(final_w, min_sz.y)
+	card_panel.position = Vector2.ZERO
+	if slide_container != null:
+		slide_container.position.x = maxf(slide_container.position.x, BASE_ANCHOR_POS.x)
+		slide_container.size = Vector2(final_w + 16.0, min_sz.y + 12.0)
 	_sync_gem_position()
 
 
@@ -243,7 +263,8 @@ func _play_update_animation(mission_changed: bool, just_completed: bool, counter
 	_update_tween = create_tween()
 
 	if mission_changed and slide_container != null:
-		slide_container.position = BASE_ANCHOR_POS + Vector2(-28.0, 0.0)
+		# Subtle vertical entrance — NEVER shifts left of BASE_ANCHOR_POS.x!
+		slide_container.position = BASE_ANCHOR_POS + Vector2(0.0, -10.0)
 		slide_container.modulate = Color(1.30, 1.18, 0.88, 0.85)
 		_update_tween.set_parallel(true)
 		_update_tween.tween_property(slide_container, "position", BASE_ANCHOR_POS, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -278,12 +299,12 @@ func set_hud_visible(vis: bool, instant: bool = false) -> void:
 	if instant:
 		visible = vis
 		slide_container.modulate.a = 1.0 if vis else 0.0
-		slide_container.position = BASE_ANCHOR_POS if vis else (BASE_ANCHOR_POS + Vector2(-24.0, 0.0))
+		slide_container.position = BASE_ANCHOR_POS
 		return
 
 	if vis:
 		visible = true
-		slide_container.position = BASE_ANCHOR_POS + Vector2(-22.0, 0.0)
+		slide_container.position = BASE_ANCHOR_POS + Vector2(0.0, -10.0)
 		slide_container.modulate.a = 0.0
 		_vis_tween = create_tween()
 		_vis_tween.set_parallel(true)
@@ -292,7 +313,7 @@ func set_hud_visible(vis: bool, instant: bool = false) -> void:
 	else:
 		_vis_tween = create_tween()
 		_vis_tween.set_parallel(true)
-		_vis_tween.tween_property(slide_container, "position", BASE_ANCHOR_POS + Vector2(-22.0, 0.0), 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_vis_tween.tween_property(slide_container, "position", BASE_ANCHOR_POS + Vector2(0.0, -10.0), 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_vis_tween.tween_property(slide_container, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_vis_tween.chain().tween_callback(func() -> void:
 			if not _hud_visible:

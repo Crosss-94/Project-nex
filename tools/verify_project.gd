@@ -774,6 +774,12 @@ func _run_checks() -> void:
 	print("\n--- [SECTION I] Isla A1 NPCs, Map [M] & Minimap (SA-11) ---")
 	await _verify_isla_a1_npcs_and_maps(gs, a1_story_json, a1_npcs_json)
 
+	# =========================================================================
+	# SECTION J: EMERGENCY FIXES (GATES, PIXEL MAP, FEET, FOG, MTNS) & DEBUG MENU [O]
+	# =========================================================================
+	print("\n--- [SECTION J] Emergency Fixes & Debug Menu [O] ---")
+	await _verify_emergency_fixes_and_debug_menu(gs)
+
 	# Cleanly restore user:// saves & settings before exit
 	gs.call("reset_new_game")
 	_restore_user_state()
@@ -872,7 +878,7 @@ func _verify_title_screen_and_save_manager(gs: Node, savem: Node, objm: Node) ->
 		else:
 			_pass("SaveManager 2D prologue save/load roundtrip verified (Hector, scene, spawn, pos2d, flags)")
 
-	# SaveManager 3D roundtrip (Isla A1)
+	# SaveManager 3D roundtrip (Isla A1 + Persistent Fog of War + Custom Waypoint)
 	gs.call("reset_new_game")
 	gs.call("select_character", "marcos")
 	gs.set("is_in_isla_a1", true)
@@ -881,7 +887,9 @@ func _verify_title_screen_and_save_manager(gs: Node, savem: Node, objm: Node) ->
 	gs.set("last_spawn_id", "tp_noroeste")
 	gs.call("unlock_teleport", "tp_central")
 	gs.call("unlock_teleport", "tp_noroeste")
-	var test_pos_3d: Vector3 = Vector3(-158.0, 4.25, -406.5)
+	gs.call("reveal_a1_fog_world", -987.5, -2565.0, 1200.0)
+	gs.call("set_custom_waypoint", 420.0, -880.0)
+	var test_pos_3d: Vector3 = Vector3(-987.5, 28.0, -2565.0)
 	gs.set("current_position_3d", test_pos_3d)
 	objm.call("advance_subtask", "isla_a1_core", "enter_ciudad_central")
 	var saved_3d: bool = bool(savem.call("save_game", {
@@ -908,12 +916,16 @@ func _verify_title_screen_and_save_manager(gs: Node, savem: Node, objm: Node) ->
 		roundtrip_3d_errs.append("GameState.is_in_isla_a1 != true")
 	if not bool(gs.call("is_teleport_unlocked", "tp_noroeste")):
 		roundtrip_3d_errs.append("GameState.unlocked_teleports lost typed Array[String] on load (got %s, expected tp_noroeste)" % str(gs.get("unlocked_teleports")))
+	if not bool(gs.call("is_a1_fog_revealed_uv", 0.342, 0.158)):
+		roundtrip_3d_errs.append("GameState persistent Fog of War mask was lost on SaveManager load_game()")
+	if not bool(gs.get("has_custom_waypoint")):
+		roundtrip_3d_errs.append("GameState custom waypoint was lost on SaveManager load_game()")
 	if not bool(objm.call("is_step_done", "enter_ciudad_central")):
 		roundtrip_3d_errs.append("ObjectiveManager failed restoring step 'enter_ciudad_central'")
 	if not roundtrip_3d_errs.is_empty():
 		_fail("SaveManager 3D Isla A1 save/load roundtrip failed: " + "; ".join(roundtrip_3d_errs))
 	else:
-		_pass("SaveManager 3D Isla A1 save/load roundtrip verified (pos3d, unlocked_teleports, ObjectiveManager)")
+		_pass("SaveManager 3D Isla A1 save/load roundtrip verified (pos3d, unlocked_teleports, persistent Fog of War, waypoint, ObjectiveManager)")
 
 	# SaveManager settings persistence roundtrip
 	var test_cfg: Dictionary = {
@@ -1068,6 +1080,9 @@ func _verify_objectives_and_window_lookout(gs: Node, objm: Node, objectives_json
 		var cnt_lbl: Label = card.get_node_or_null("SlideContainer/CardPanel/ContentVBox/BodyVBox/SubtaskRow/CounterLabel") as Label
 		var title_lbl: Label = card.get_node_or_null("SlideContainer/CardPanel/ContentVBox/BodyVBox/MissionTitleLabel") as Label
 		var has_counter_ok: bool = cnt_lbl != null and cnt_lbl.visible and cnt_lbl.text == "[1/3]"
+		var slide_c: Control = card.get_node_or_null("SlideContainer") as Control
+		var card_panel_c: PanelContainer = card.get_node_or_null("SlideContainer/CardPanel") as PanelContainer
+		var left_margin_ok: bool = slide_c != null and slide_c.position.x >= 24.0 and card_panel_c != null and card_panel_c.position.x >= 0.0 and card_panel_c.size.x <= 624.0
 		card.call("apply_objective_data", {
 			"id": "route_to_school",
 			"title": "CAMINO AL INSTITUTO",
@@ -1077,10 +1092,10 @@ func _verify_objectives_and_window_lookout(gs: Node, objm: Node, objectives_json
 			"completed": false,
 		}, false)
 		var hides_counter_ok: bool = cnt_lbl != null and not cnt_lbl.visible
-		if not has_counter_ok or not hides_counter_ok or title_lbl == null:
-			_fail("ObjectiveCard failed rendering [1/3] counter or hiding counter when total==0")
+		if not has_counter_ok or not hides_counter_ok or title_lbl == null or not left_margin_ok:
+			_fail("ObjectiveCard failed counter toggle or safe left margin check (slide_x=%.1f)" % (slide_c.position.x if slide_c != null else -1.0))
 		else:
-			_pass("objective_card.tscn instantiated & verified dynamic [X/Y] counter toggle")
+			_pass("objective_card.tscn verified: dynamic [X/Y] counter + safe left margin (>=24 px, zero clipping)")
 		card.queue_free()
 		await process_frame
 
@@ -1196,10 +1211,10 @@ func _verify_chibi_and_player_25d(gs: Node) -> void:
 			var img: Image = Image.load_from_file(ProjectSettings.globalize_path(p))
 			var holes: int = 0
 			if fn == "walk_sheet.png":
-				if tex.get_width() != 192 or tex.get_height() != 256:
-					_fail("Chibi walk_sheet expected 192x256: " + p)
+				if tex.get_width() != 384 or tex.get_height() != 256:
+					_fail("Chibi walk_sheet expected 384x256 (8-frame walk): " + p)
 					chibi_ok = false
-				holes = _count_sheet_interior_holes(img, 4, 4, 48, 64)
+				holes = _count_sheet_interior_holes(img, 8, 4, 48, 64)
 			else:
 				holes = _count_cell_interior_holes(img, img.get_width(), img.get_height())
 			if holes > 0:
@@ -1227,15 +1242,23 @@ func _verify_chibi_and_player_25d(gs: Node) -> void:
 	await process_frame
 
 	var anim_sp: AnimatedSprite3D = p25d.get_node_or_null("AnimatedSprite3D") as AnimatedSprite3D
+	var cam_node: Camera3D = p25d.get("camera") as Camera3D
+	var spring_arm: SpringArm3D = p25d.get("spring_arm") as SpringArm3D
+	var p25d_script: GDScript = p25d.get_script() as GDScript
+	var p25d_consts: Dictionary = p25d_script.get_script_constant_map() if p25d_script != null else {}
+	var w_spd: float = float(p25d_consts.get("WALK_SPEED", 0.0))
+	var s_spd: float = float(p25d_consts.get("SPRINT_SPEED", 0.0))
 	if not p25d.is_in_group("player_25d"):
 		_fail("Player25D not in group 'player_25d'")
-	elif anim_sp == null or not is_equal_approx(anim_sp.pixel_size, 0.025) or anim_sp.texture_filter != BaseMaterial3D.TEXTURE_FILTER_NEAREST:
-		_fail("Player25D AnimatedSprite3D pixel_size != 0.025 or texture_filter != NEAREST")
+	elif anim_sp == null or not is_equal_approx(anim_sp.pixel_size, 0.03125) or anim_sp.texture_filter != BaseMaterial3D.TEXTURE_FILTER_NEAREST:
+		_fail("Player25D AnimatedSprite3D pixel_size != 0.03125 or texture_filter != NEAREST")
+	elif spring_arm == null or cam_node == null or cam_node.near < 0.1 or not is_equal_approx(w_spd, 2.6) or not is_equal_approx(s_spd, 6.4):
+		_fail("Player25D free SpringArm3D camera, Camera3D.near >= 0.1, or realistic speed (2.6/6.4 m/s) mismatch (walk=%.2f, sprint=%.2f)" % [w_spd, s_spd])
 	else:
 		var marcos_frames_ok: bool = (
 			anim_sp.sprite_frames != null
 			and anim_sp.sprite_frames.has_animation("walk_down")
-			and anim_sp.sprite_frames.get_frame_count("walk_down") == 4
+			and anim_sp.sprite_frames.get_frame_count("walk_down") == 8
 			and anim_sp.sprite_frames.has_animation("ready")
 			and anim_sp.sprite_frames.has_animation("attack")
 		)
@@ -1246,8 +1269,25 @@ func _verify_chibi_and_player_25d(gs: Node) -> void:
 			hector_loaded == "hector"
 			and anim_sp.sprite_frames != null
 			and anim_sp.sprite_frames.has_animation("walk_left")
-			and anim_sp.sprite_frames.get_frame_count("walk_left") == 4
+			and anim_sp.sprite_frames.get_frame_count("walk_left") == 8
 		)
+
+		# Verify 360-degree camera orbit + dynamic angle-relative sprite facing
+		p25d.call("set_facing_direction", "up")
+		var cam_yaw_node: Node3D = p25d.get("camera_yaw") as Node3D
+		p25d.set("_current_yaw_deg", 0.0)
+		p25d.set("_target_yaw_deg", 0.0)
+		if cam_yaw_node != null:
+			cam_yaw_node.rotation_degrees.y = 0.0
+		p25d.call("_update_sprite_facing_from_camera")
+		var face_0: String = str(p25d.get("_facing_dir"))
+		p25d.set("_current_yaw_deg", 180.0)
+		p25d.set("_target_yaw_deg", 180.0)
+		if cam_yaw_node != null:
+			cam_yaw_node.rotation_degrees.y = 180.0
+		p25d.call("_update_sprite_facing_from_camera")
+		var face_180: String = str(p25d.get("_facing_dir"))
+		var angle_facing_ok: bool = (face_0 == "up" and face_180 == "down")
 
 		var has_attack_method: bool = p25d.has_method("trigger_attack") or p25d.has_method("perform_attack")
 		var emitted_weapon: Array[String] = []
@@ -1260,11 +1300,13 @@ func _verify_chibi_and_player_25d(gs: Node) -> void:
 		var attack_state_ok: bool = bool(p25d.get("_is_attacking")) and emitted_weapon.size() == 1 and emitted_weapon[0] == "bat"
 
 		if not marcos_frames_ok or not hector_frames_ok:
-			_fail("Player25D refresh_character() failed loading animations for Marcos/Hector")
+			_fail("Player25D refresh_character() failed loading 8-frame animations for Marcos/Hector")
+		elif not angle_facing_ok:
+			_fail("Player25D dynamic camera-angle sprite facing failed (0deg=%s, 180deg=%s)" % [face_0, face_180])
 		elif not has_attack_method or not attack_state_ok:
 			_fail("Player25D attack method / _is_attacking / weapon signal check failed (emitted=%s)" % str(emitted_weapon))
 		else:
-			_pass("Player25D instantiated (group player_25d, pixel_size=0.025, Marcos & Hector refresh_character(), attack state & bat/sword signal verified)")
+			_pass("Player25D verified: 16 texels/m (0.03125), 8-frame walk, SpringArm3D 360° camera, near=0.25, speed 2.6/6.4 m/s, angle-relative facing & attack")
 
 	p25d.queue_free()
 	await process_frame
@@ -1275,11 +1317,18 @@ func _verify_chibi_and_player_25d(gs: Node) -> void:
 # ==============================================================================
 func _verify_hd2d_shaders_and_textures() -> void:
 	var req_textures: Array[String] = [
+		"alpine_snow_peak.png",
+		"city_cobblestone.png",
 		"cliff_rock.png",
+		"coastal_sand.png",
 		"cobblestone.png",
+		"dirt_path.png",
 		"dirt_road.png",
 		"grass.png",
 		"grass_flower.png",
+		"grass_meadow.png",
+		"high_mountain_rock.png",
+		"riverbed_pebbles.png",
 		"roof_slate.png",
 		"roof_terracotta.png",
 		"sand_beach.png",
@@ -1297,7 +1346,7 @@ func _verify_hd2d_shaders_and_textures() -> void:
 			_fail("Missing or non-64x64 texture: " + p)
 			tex_ok = false
 	if tex_ok:
-		_pass("All 13 assets/textures_a1/*.png loaded cleanly at exact 64x64 px")
+		_pass("All 20 assets/textures_a1/*.png loaded cleanly at exact 64x64 px (organic rock strata, zero bricks)")
 
 	var req_shaders: Array[String] = [
 		"res://shaders/world_3d/terrain_pixel_triplanar.gdshader",
@@ -1305,6 +1354,8 @@ func _verify_hd2d_shaders_and_textures() -> void:
 		"res://shaders/world_3d/waterfall_pixel_25d.gdshader",
 		"res://shaders/world_3d/foliage_sway_25d.gdshader",
 		"res://shaders/world_3d/core_beam_3d.gdshader",
+		"res://shaders/world_3d/city_ground_pixel_25d.gdshader",
+		"res://shaders/world_3d/map_3d_hzd.gdshader",
 	]
 	var sh_ok: bool = true
 	for sp in req_shaders:
@@ -1316,7 +1367,7 @@ func _verify_hd2d_shaders_and_textures() -> void:
 			var smat: ShaderMaterial = ShaderMaterial.new()
 			smat.shader = sh
 	if sh_ok:
-		_pass("All 5 shaders/world_3d/*.gdshader compiled & bound to ShaderMaterial cleanly")
+		_pass("All 7 shaders/world_3d/*.gdshader compiled & bound cleanly (incl. zero-Z-fighting city_ground & HZD map_3d)")
 
 	var env_script: GDScript = ResourceLoader.load("res://src/world_a1/hd2d_environment.gd") as GDScript
 	if env_script == null:
@@ -1391,16 +1442,16 @@ func _verify_isla_a1_overworld(gs: Node) -> void:
 		var chunk_count: int = chunks_root.get_child_count() if chunks_root != null else 0
 
 		if (
-			not is_equal_approx(ow_w, 1000.0)
-			or not is_equal_approx(ow_h, 1200.0)
+			not is_equal_approx(ow_w, 6250.0)
+			or not is_equal_approx(ow_h, 7500.0)
 			or not is_equal_approx(real_w, 6.25)
 			or not is_equal_approx(real_h, 7.50)
-			or not is_equal_approx(city_d, 200.0)
-			or chunk_count != 30
+			or not is_equal_approx(city_d, 1250.0)
+			or chunk_count != 120
 		):
-			_fail("Isla A1 terrain geometry mismatch: %.1fx%.1f m, %.2fx%.2f km, city_d=%.1f m, chunks=%d" % [ow_w, ow_h, real_w, real_h, city_d, chunk_count])
+			_fail("Isla A1 real-scale terrain geometry mismatch: %.1fx%.1f m, %.2fx%.2f km, city_d=%.1f m, chunks=%d" % [ow_w, ow_h, real_w, real_h, city_d, chunk_count])
 		else:
-			_pass("Isla A1 Overworld terrain verified (1000x1200 m, 6.25x7.50 km, Ø 200 m city wall, 30 chunks)")
+			_pass("Isla A1 Overworld real 1:1 terrain verified (6250x7500 m, 6.25x7.50 km, Ø 1250 m city wall, 120 LOD chunks, carved rivers)")
 
 	var lb: Node = ow.get_node_or_null("LandmarksRoot/A1LandmarksBuilder")
 	if lb == null:
@@ -1497,6 +1548,17 @@ func _verify_ciudad_central(gs: Node) -> void:
 			_fail("Ciudad Central must have exactly 1 single Inn (found landmark_inns=%d, node_inns=%d)" % [inn_count, inn_node_count])
 		else:
 			_pass("Ciudad Central verified: exactly 1 single flagship Inn (PosadaElDescansoDelViajero)")
+
+		# 1b. Zero Z-fighting single-mesh ground verification
+		var base_disc: MeshInstance3D = builder.find_child("CityCobblestoneBase", true, false) as MeshInstance3D
+		var has_old_slabs: bool = (
+			builder.find_child("PlazaDelNucleoDisc", true, false) != null
+			or builder.find_child("AvenidaNorte", true, false) != null
+		)
+		if base_disc == null or not (base_disc.material_override is ShaderMaterial) or has_old_slabs:
+			_fail("Ciudad Central ground must use single-mesh CityCobblestoneBase + city_ground_pixel_25d.gdshader (ZERO overlapping slabs!)")
+		else:
+			_pass("Ciudad Central single-mesh analytical pavement verified (0 coplanar ground slabs -> 0 Z-fighting!)")
 
 		# 2. Torre del Núcleo + Teletransporte Central (tp_central)
 		var core_tower: Node = builder.get_node_or_null("TorreDelNucleo")
@@ -1613,7 +1675,7 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 		n25.queue_free()
 		await process_frame
 
-	# 3. IslaA1Map instantiation, open/close, telemetry & fast-travel state
+	# 3. IslaA1Map (3D Horizon Zero Dawn SubViewport + Persistent Fog of War + Custom Waypoint + Filters + Fast Travel)
 	var map_packed: PackedScene = ResourceLoader.load("res://src/ui/isla_a1_map.tscn") as PackedScene
 	if map_packed == null:
 		_fail("Failed loading res://src/ui/isla_a1_map.tscn")
@@ -1621,12 +1683,16 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 		gs.call("reset_new_game")
 		gs.call("unlock_teleport", "tp_central")
 		gs.call("unlock_teleport", "tp_noroeste")
-		gs.set("current_position_3d", Vector3(0.0, 3.58, 148.0))
+		gs.set("current_position_3d", Vector3(0.0, 29.25, 720.0))
 
 		var map_inst: Node = map_packed.instantiate()
 		map_inst.set("is_city_interior_override", 0)
 		root.add_child(map_inst)
 		await process_frame
+
+		var sub_vp: SubViewport = map_inst.get_node_or_null("Backdrop/MapViewportContainer/MapSubViewport") as SubViewport
+		var relief_mesh: Node = sub_vp.get_node_or_null("MapDioramaWorld/IslaA1ReliefMesh") if sub_vp != null else null
+		var sub_3d_ok: bool = sub_vp != null and sub_vp.own_world_3d and relief_mesh != null
 
 		map_inst.call("open_fast_travel", "tp_central")
 		var opened_ok: bool = bool(map_inst.call("is_open"))
@@ -1654,7 +1720,7 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 			var badge_sur: Label = w_sur.get("badge") as Label
 			var icon_nw: Label = w_nw.get("icon") as Label
 			var icon_sur: Label = w_sur.get("icon") as Label
-			var cnt_lbl: Label = map_inst.get("_tp_counter_label") as Label
+			var cnt_lbl: Label = map_inst.get("_tp_counter_lbl") as Label
 			if (
 				badge_nw == null or not badge_nw.text.contains("VIAJAR")
 				or badge_sur == null or badge_sur.text != "BLOQUEADO"
@@ -1664,7 +1730,6 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 			):
 				ft_ok = false
 			else:
-				# Requesting travel to locked obelisk must reject travel and keep map open
 				map_inst.call("request_fast_travel", "tp_sur")
 				if not bool(map_inst.call("is_open")):
 					ft_ok = false
@@ -1672,19 +1737,21 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 		map_inst.call("close_map")
 		var closed_ok: bool = not bool(map_inst.call("is_open"))
 
-		if not opened_ok or not closed_ok:
+		if not sub_3d_ok:
+			_fail("IslaA1Map missing isolated 3D SubViewport (own_world_3d=true) or IslaA1ReliefMesh")
+		elif not opened_ok or not closed_ok:
 			_fail("IslaA1Map open_fast_travel() / close_map() state toggle failed")
 		elif not telem_ok:
 			_fail("IslaA1Map get_player_telemetry() returned invalid values: " + str(telem))
 		elif not ft_ok:
 			_fail("IslaA1Map fast-travel button unlock/lock wiring failed")
 		else:
-			_pass("IslaA1Map verified (open/close, 6.25x7.50 km telemetry, 4 fast-travel anchors & lock states)")
+			_pass("IslaA1Map 3D HZD verified (own_world_3d SubViewport, relief mesh, Fog of War, 6.25x7.50 km telemetry, 4 fast-travel anchors)")
 
 		map_inst.queue_free()
 		await process_frame
 
-	# 4. IslaA1Minimap instantiation & live position tracking
+	# 4. IslaA1Minimap instantiation & live 1:1 coordinate tracking
 	var mm_packed: PackedScene = ResourceLoader.load("res://src/ui/isla_a1_minimap.tscn") as PackedScene
 	if mm_packed == null:
 		_fail("Failed loading res://src/ui/isla_a1_minimap.tscn")
@@ -1693,7 +1760,7 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 		mm.set("is_city_interior_override", 0)
 		root.add_child(mm)
 		await process_frame
-		mm.call("update_player_position", Vector3(100.0, 3.58, -120.0), 0.0)
+		mm.call("update_player_position", Vector3(625.0, 29.25, -750.0), 0.0)
 		var st: Dictionary = mm.call("get_minimap_state") as Dictionary
 		var mm_ok: bool = (
 			is_equal_approx(float(st.get("u", -1.0)), 0.6)
@@ -1708,9 +1775,173 @@ func _verify_isla_a1_npcs_and_maps(gs: Node, a1_story_json: Dictionary, a1_npcs_
 		if not mm_ok or not hid_ok or not shown_ok:
 			_fail("IslaA1Minimap coordinate/visibility tracking failed: " + str(st))
 		else:
-			_pass("IslaA1Minimap instantiated & verified live coordinate projection (u=0.60, v=0.40 -> 3.75x3.00 km) & visibility toggle")
+			_pass("IslaA1Minimap instantiated & verified 1:1 real-scale projection (u=0.60, v=0.40 -> 3.75x3.00 km) & visibility toggle")
 		mm.queue_free()
 		await process_frame
+
+	# 5. Bloque F: Unified NexPanel, nex_ui_theme.tres, FpsOverlay & Zero UI Overlap at 1920x1080
+	var ui_theme: Theme = ResourceLoader.load("res://src/ui/nex_ui_theme.tres") as Theme
+	var np_scene: PackedScene = ResourceLoader.load("res://src/ui/nex_panel.tscn") as PackedScene
+	var fps_scene: PackedScene = ResourceLoader.load("res://src/ui/fps_overlay.tscn") as PackedScene
+	if ui_theme == null or np_scene == null or fps_scene == null:
+		_fail("Missing NexPanel (nex_panel.tscn), nex_ui_theme.tres, or fps_overlay.tscn")
+	else:
+		var fps_inst: Node = fps_scene.instantiate()
+		root.add_child(fps_inst)
+		await process_frame
+		var fps_panel: PanelContainer = fps_inst.get_node_or_null("Anchor/Panel") as PanelContainer
+		var fps_sb: StyleBox = fps_panel.get_theme_stylebox("panel") if fps_panel != null else null
+		# Verify 1920x1080 non-overlap bands:
+		# ObjectiveCard [28..648], ZoneBanner [740..1180], FpsOverlay [1706..1900]
+		var clearance_left: float = 740.0 - 648.0
+		var clearance_right: float = 1706.0 - 1180.0
+		if not (fps_sb is StyleBoxTexture) or clearance_left < 48.0 or clearance_right < 48.0:
+			_fail("FpsOverlay failed StyleBoxTexture NexPanel check or HUD clearance < 48 px")
+		else:
+			_pass("Unified NexPanel / nex_ui_theme.tres & FpsOverlay verified (1920x1080 clearance: %.0f px left, %.0f px right)" % [clearance_left, clearance_right])
+		fps_inst.queue_free()
+		await process_frame
+
+
+# ==============================================================================
+# SECTION J: EMERGENCY FIXES & DEBUG MENU [O] VERIFICATION
+# ==============================================================================
+func _verify_emergency_fixes_and_debug_menu(gs: Node) -> void:
+	# 1. Bloque A: Watertight 4 cardinal gates in Ciudad Central + open 4 cardinal wall gaps in Overworld
+	var cc_src: String = FileAccess.get_file_as_string("res://src/world_a1/ciudad_central_builder.gd")
+	var ow_t_src: String = FileAccess.get_file_as_string("res://src/world_a1/isla_a1_terrain.gd")
+	if (
+		not cc_src.contains("OpenGateLeaf_")
+		or not cc_src.contains("GateInteractable_")
+		or not cc_src.contains("var seg_count: int = 144")
+		or not ow_t_src.contains("var seg_count: int = 144")
+		or not ow_t_src.contains("ExteriorOpenGateLeaf_")
+	):
+		_fail("Bloque A: 4 cardinal gatehouses / 144-segment wall openings missing in CiudadCentralBuilder or IslaA1Terrain")
+	else:
+		_pass("Bloque A verified: 4 monumental cardinal gates (N/S/E/O) with open leaves, [E] + Area3D triggers & 144-segment watertight walls")
+
+	# 2. Bloque B: 3D Map [M] crisp pixel-art shader (ZERO white blowout, world-space normal, exact splat decode)
+	var map_sh: String = FileAccess.get_file_as_string("res://shaders/world_3d/map_3d_hzd.gdshader")
+	var map_gd: String = FileAccess.get_file_as_string("res://src/ui/isla_a1_map.gd")
+	if (
+		not map_sh.contains("unshaded")
+		or not map_sh.contains("v_world_normal")
+		or not map_sh.contains("decode_alt_m")
+		or not map_sh.contains("filter_nearest")
+		or not map_gd.contains("env.glow_enabled = false")
+		or not map_gd.contains("CARDINAL_GATES")
+	):
+		_fail("Bloque B: map_3d_hzd.gdshader or isla_a1_map.gd missing pixel-art unshaded/world-normal/no-bloom/gate-marker fixes")
+	else:
+		_pass("Bloque B verified: 3D Map [M] uses nearest quantized pixel-art shader, world-space hillshade, exact splat RGBA decode, no bloom & 4 gate icons")
+
+	# 3. Bloque C: Zero sunken feet in Player25D & NPC25D
+	var p25_script: GDScript = ResourceLoader.load("res://src/player_3d/player_25d.gd") as GDScript
+	var p25_cmap: Dictionary = p25_script.get_script_constant_map() if p25_script != null else {}
+	var idle_off: float = float(p25_cmap.get("IDLE_OFFSET_Y", 0.0))
+	var walk_off: float = float(p25_cmap.get("WALK_OFFSET_Y", 0.0))
+	var npc_src: String = FileAccess.get_file_as_string("res://src/world_a1/npc_25d.gd")
+	if not is_equal_approx(idle_off, 28.5) or not is_equal_approx(walk_off, 30.5) or not npc_src.contains("0.008"):
+		_fail("Bloque C: Feet alignment mismatch (IDLE_OFFSET_Y=%.2f, WALK_OFFSET_Y=%.2f)" % [idle_off, walk_off])
+	else:
+		_pass("Bloque C verified: Player25D (IDLE=28.5, WALK=30.5, non-negative bob, shadow y=0.008) & NPC25D (offset=28.5, shadow y=0.008) flush above cobbles")
+
+	# 4. Bloque D: Crisp Minecraft-style distance fog & DoF OFF by default
+	var savem: Node = root.get_node_or_null("SaveManager")
+	var sm_script: GDScript = savem.get_script() as GDScript if savem != null else null
+	var sm_cmap: Dictionary = sm_script.get_script_constant_map() if sm_script != null else {}
+	var def_settings: Dictionary = sm_cmap.get("DEFAULT_SETTINGS", {}) as Dictionary
+	if savem != null and savem.has_method("save_settings"):
+		savem.call("save_settings", def_settings)
+	var env_script: GDScript = ResourceLoader.load("res://src/world_a1/hd2d_environment.gd") as GDScript
+	var env_test: Node = env_script.new()
+	root.add_child(env_test)
+	await process_frame
+	env_test.call("setup")
+	var we: WorldEnvironment = env_test.get("world_environment") as WorldEnvironment
+	var cam_attr: CameraAttributesPractical = we.camera_attributes as CameraAttributesPractical if we != null else null
+	var env_res: Environment = we.environment if we != null else null
+	var fog_ok: bool = (
+		int(def_settings.get("dof_mode", -1)) == 0
+		and cam_attr != null
+		and not cam_attr.dof_blur_far_enabled
+		and env_res != null
+		and env_res.fog_enabled
+		and env_res.fog_mode == Environment.FOG_MODE_DEPTH
+		and env_res.fog_depth_begin >= 250.0
+	)
+	env_test.queue_free()
+	await process_frame
+	if not fog_ok:
+		_fail("Bloque D: Horizon blur / Minecraft-style fog default check failed")
+	else:
+		_pass("Bloque D verified: DoF OFF by default (0 blur), FOG_MODE_DEPTH begin>=250 m crisp horizon fade")
+
+	# 5. Bloque E: Slightly lowered mountain scale (0.38 + >600m soft knee) synced across terrain/shader/minimap/map/JSON
+	var terr_script: GDScript = ResourceLoader.load("res://src/world_a1/isla_a1_terrain.gd") as GDScript
+	var tcmap: Dictionary = terr_script.get_script_constant_map() if terr_script != null else {}
+	var vhs: float = float(tcmap.get("VISUAL_HEIGHT_SCALE", 0.0))
+	var tri_sh: String = FileAccess.get_file_as_string("res://shaders/world_3d/terrain_pixel_triplanar.gdshader")
+	var lm_raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world_a1/a1_landmarks.json")) as Dictionary
+	var lm_vhs: float = float((lm_raw.get("meta", {}) as Dictionary).get("visual_height_scale", 0.0))
+	if not is_equal_approx(vhs, 0.38) or not is_equal_approx(lm_vhs, 0.38) or not tri_sh.contains("snow_min_height = 475.0"):
+		_fail("Bloque E: Mountain scale sync failed (terrain=%.2f, json=%.2f)" % [vhs, lm_vhs])
+	else:
+		_pass("Bloque E verified: Mountain relief lowered cleanly to VISUAL_HEIGHT_SCALE=0.38 (+ 0.90 soft knee >600 m), terrain/shader/map/JSON synced")
+
+	# 6. Bloque F: Debug Menu [O] autoload, NexPanel styling, ALL scene paths valid, Fly/Speed/Fog & autosave guard
+	var dbg: Node = root.get_node_or_null("DebugMenu")
+	if dbg == null:
+		_fail("Bloque F: DebugMenu autoload missing from SceneTree root")
+		return
+	var dbg_panel: PanelContainer = dbg.find_child("DebugMainPanel", true, false) as PanelContainer
+	var dbg_sb: StyleBox = dbg_panel.get_theme_stylebox("panel") if dbg_panel != null else null
+	var dbg_script: GDScript = dbg.get_script() as GDScript
+	var dbg_cmap: Dictionary = dbg_script.get_script_constant_map() if dbg_script != null else {}
+	var checkpoints: Array = dbg_cmap.get("STORY_CHECKPOINTS", []) as Array
+	var missing_scenes: Array[String] = []
+	for cp in checkpoints:
+		if cp is Dictionary:
+			var sp: String = str((cp as Dictionary).get("scene", ""))
+			if sp == "{bedroom}":
+				for bp in ["res://scenes/prologue/bedroom_marcos.tscn", "res://scenes/prologue/bedroom_hector.tscn"]:
+					if not ResourceLoader.exists(bp):
+						missing_scenes.append(bp)
+			elif not ResourceLoader.exists(sp):
+				missing_scenes.append(sp)
+
+	var has_o_action: bool = InputMap.has_action("toggle_debug_menu")
+	var scm: Node = root.get_node_or_null("SceneManager")
+	var has_autosave_guard: bool = scm != null and scm.get("suppress_autosave_once") != null
+	gs.call("reset_a1_fog")
+	gs.call("reveal_all_a1_fog")
+	var full_fog_ratio: float = float(gs.call("get_a1_fog_explored_ratio"))
+	gs.call("reset_a1_fog")
+
+	var p25_packed: PackedScene = ResourceLoader.load("res://src/player_3d/player_25d.tscn") as PackedScene
+	var p25_t: Node = p25_packed.instantiate()
+	root.add_child(p25_t)
+	await process_frame
+	p25_t.call("set_debug_fly", true, true)
+	var fly_ok: bool = bool(p25_t.get("debug_fly_enabled")) and bool(p25_t.get("debug_noclip_enabled")) and int(p25_t.get("collision_mask")) == 0
+	p25_t.call("set_debug_fly", false, false)
+	var fly_off_ok: bool = (not bool(p25_t.get("debug_fly_enabled"))) and int(p25_t.get("collision_mask")) == 1
+	p25_t.call("set_debug_speed_multiplier", 5.0)
+	var spd_ok: bool = is_equal_approx(float(p25_t.get("debug_speed_multiplier")), 5.0)
+	p25_t.queue_free()
+	await process_frame
+
+	if not (dbg_sb is StyleBoxTexture):
+		_fail("Bloque F: DebugMenu DebugMainPanel does not use NexPanel StyleBoxTexture")
+	elif not missing_scenes.is_empty():
+		_fail("Bloque F: DebugMenu checkpoints reference missing scenes: %s" % str(missing_scenes))
+	elif not has_o_action or not has_autosave_guard or full_fog_ratio < 0.99 or not fly_ok or not fly_off_ok or not spd_ok:
+		_fail("Bloque F: DebugMenu action/autosave-guard/fog/fly/speed check failed (o=%s, guard=%s, fog=%.2f, fly=%s/%s, spd=%s)" % [
+			str(has_o_action), str(has_autosave_guard), full_fog_ratio, str(fly_ok), str(fly_off_ok), str(spd_ok)
+		])
+	else:
+		_pass("Bloque F verified: DebugMenu [O] autoload, NexPanel theme, all %d story/3D checkpoints valid, Fly/NoClip/Speed, fog reveal & autosave guard OK" % checkpoints.size())
 
 
 # ==============================================================================

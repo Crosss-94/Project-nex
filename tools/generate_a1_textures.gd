@@ -27,14 +27,30 @@ func _init() -> void:
 	var abs_dir: String = ProjectSettings.globalize_path(OUT_DIR)
 	DirAccess.make_dir_recursive_absolute(abs_dir)
 
+	var grass_img: Image = _gen_grass(false)
+	var dirt_img: Image = _gen_dirt_road()
+	var sand_img: Image = _gen_sand_beach()
+	var cliff_img: Image = _gen_cliff_rock()
+	var high_mtn_img: Image = _gen_high_mountain_rock()
+	var snow_img: Image = _gen_snow_peak()
+	var river_peb_img: Image = _gen_riverbed_pebbles()
+	var cobble_img: Image = _gen_cobblestone()
+
 	var generated: Dictionary = {
-		"grass.png": _gen_grass(false),
+		"grass.png": grass_img,
+		"grass_meadow.png": grass_img,
 		"grass_flower.png": _gen_grass(true),
-		"dirt_road.png": _gen_dirt_road(),
-		"cliff_rock.png": _gen_cliff_rock(),
-		"sand_beach.png": _gen_sand_beach(),
-		"snow_peak.png": _gen_snow_peak(),
-		"cobblestone.png": _gen_cobblestone(),
+		"dirt_road.png": dirt_img,
+		"dirt_path.png": dirt_img,
+		"cliff_rock.png": cliff_img,
+		"high_mountain_rock.png": high_mtn_img,
+		"sand_beach.png": sand_img,
+		"coastal_sand.png": sand_img,
+		"snow_peak.png": snow_img,
+		"alpine_snow_peak.png": snow_img,
+		"riverbed_pebbles.png": river_peb_img,
+		"cobblestone.png": cobble_img,
+		"city_cobblestone.png": cobble_img,
 		"stone_wall.png": _gen_stone_wall(),
 		"timber_wall.png": _gen_timber_wall(),
 		"roof_terracotta.png": _gen_roof_shingles(true),
@@ -322,88 +338,158 @@ func _gen_dirt_road() -> Image:
 
 
 # ==============================================================================
-# 4. CLIFF ROCK (Ref #2 iconic stepped vertical basalt/slate strata!)
+# 4. CLIFF ROCK (Organic jagged stratified hillside/cliff rock — ZERO bricks!)
 # ==============================================================================
 func _gen_cliff_rock() -> Image:
 	var img: Image = _new_img()
 	var ramp: Array[Color] = [
-		Color("#1d2331"), # deep crevice indigo-slate
-		Color("#303a4c"), # shadow basalt
-		Color("#485569"), # mid cliff slate
-		Color("#647387"), # weathered mineral grey
-		Color("#8595a6"), # sunlit facet
-		Color("#aebdca"), # crisp top-ledge rim
+		Color("#252328"), # deep organic fissure shadow
+		Color("#3d3b42"), # shaded rock face
+		Color("#58555c"), # warm-grey mid granite
+		Color("#747074"), # weathered mineral rock
+		Color("#928d8c"), # sunlit jagged ridge
+		Color("#b5afa7"), # crisp sunlit mineral crest
 	]
-	var moss_dark: Color = Color("#295738")
-	var moss_lit: Color = Color("#4a8a4b")
+	var warm_ochre: Color = Color("#7d6b58")
+	var lichen_dark: Color = Color("#345238")
+	var lichen_lit: Color = Color("#597d4b")
 
-	# 8 vertical faceted basalt columns summing cleanly to 64px width
-	var col_starts: Array[int] = [0, 8, 17, 25, 32, 41, 49, 57, 64]
-	var col_shade_bias: Array[float] = [0.06, -0.05, 0.10, -0.08, 0.04, 0.12, -0.06, 0.02]
-	# Horizontal strata fracture Y per column (2 fractures per column for stepped ledges)
-	var col_splits_a: Array[int] = [14, 24, 10, 28, 18, 8, 22, 16]
-	var col_splits_b: Array[int] = [44, 52, 38, 56, 48, 36, 54, 46]
+	# Multi-octave organic domain-warped ridge & strata noise (completely natural crags, NO blocks!)
+	var hfield: PackedFloat32Array = PackedFloat32Array()
+	hfield.resize(SIZE * SIZE)
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var wx: float = float(x) + (_tile_fbm(float(x), float(y), 4, 4, 311) - 0.5) * 14.0
+			var wy: float = float(y) + (_tile_fbm(float(x), float(y), 4, 4, 337) - 0.5) * 10.0
+			# Diagonal geological strata folds + sharp ridgelines
+			var strata: float = absf(sin((wy * 2.0 + wx * 1.0) * TAU / float(SIZE) + _tile_fbm(wx, wy, 4, 4, 353) * 3.6))
+			var crag: float = 1.0 - absf(_tile_fbm(wx, wy, 6, 6, 379) * 2.0 - 1.0)
+			var grit: float = _tile_noise(float(x), float(y), 24, 24, 397)
+			hfield[y * SIZE + x] = clampf(crag * 0.54 + strata * 0.30 + grit * 0.16, 0.0, 1.0)
 
-	for ci in range(col_starts.size() - 1):
-		var x0: int = col_starts[ci]
-		var x1: int = col_starts[ci + 1]
-		var w: int = x1 - x0
-		var bias: float = col_shade_bias[ci]
-		var sa: int = col_splits_a[ci]
-		var sb: int = col_splits_b[ci]
+	# Directional sunlight slope shading across organic rock crags
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var hc: float = hfield[y * SIZE + x]
+			var hl: float = hfield[y * SIZE + _wrap(x - 1)]
+			var hr: float = hfield[y * SIZE + _wrap(x + 1)]
+			var hu: float = hfield[_wrap(y - 1) * SIZE + x]
+			var hd: float = hfield[_wrap(y + 1) * SIZE + x]
+			# Top-left directional relief highlights & bottom-right fissure shadows
+			var dx: float = (hl - hr)
+			var dy: float = (hu - hd)
+			var shade: float = hc * 0.62 + 0.24 + (dx * 0.55 + dy * 0.85) * 1.45
+			# Carve crisp dark geological cracks along deep troughs
+			if hc < 0.22:
+				shade *= 0.45
+			var col: Color = _pick_dithered(ramp, clampf(shade, 0.0, 1.0), x, y, 0.78)
+			# Subtle earthy ochre mineral veins
+			var ochre_n: float = _tile_fbm(float(x), float(y), 4, 4, 409)
+			if ochre_n > 0.60 and hc > 0.30:
+				col = col.lerp(warm_ochre, (ochre_n - 0.60) * 0.85)
+			# Rare organic cliff lichen specks on sunlit shelves
+			var lich_n: float = _tile_noise(float(x), float(y), 8, 8, 421)
+			if lich_n > 0.82 and dy < -0.04 and hc > 0.48:
+				col = lichen_lit if ((x + y) & 1) == 0 else lichen_dark
+			_px(img, x, y, col)
 
-		for y in range(SIZE):
-			# Slight organic vertical wobble along pillar edge (wraps seamlessly!)
-			var wobble: int = int(round(sin(float(y) * TAU / float(SIZE) * 2.0 + float(ci) * 1.7) * 0.7))
-			for lx in range(w):
-				var wx: int = x0 + lx + wobble
-				var n: float = _tile_fbm(float(wx), float(y), 8, 8, 307 + ci * 13)
+	return img
 
-				# Facet shading: left side sunlit, middle flat, right side in shadow
-				var facet: float = 0.0
-				if lx == 0:
-					# Deep vertical crevice between basalt columns
-					_px(img, wx, y, ramp[0])
+
+# ==============================================================================
+# 4B. HIGH MOUNTAIN ROCK (Cold dark alpine granite / volcanic scree 1000-1500m)
+# ==============================================================================
+func _gen_high_mountain_rock() -> Image:
+	var img: Image = _new_img()
+	var ramp: Array[Color] = [
+		Color("#191e29"), # deep obsidian crevice
+		Color("#2a3242"), # cold basalt shadow
+		Color("#3f4b5e"), # dark alpine granite
+		Color("#58667a"), # cool slate mid
+		Color("#77879c"), # wind-scoured granite facet
+		Color("#9fb0c4"), # frost-dusted ridge highlight
+	]
+
+	var hfield: PackedFloat32Array = PackedFloat32Array()
+	hfield.resize(SIZE * SIZE)
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var wx: float = float(x) + (_tile_fbm(float(x), float(y), 4, 4, 443) - 0.5) * 12.0
+			var wy: float = float(y) + (_tile_fbm(float(x), float(y), 4, 4, 461) - 0.5) * 12.0
+			# Sharp alpine ridge fractures & scree facets
+			var ridge1: float = 1.0 - absf(_tile_fbm(wx, wy, 5, 5, 479) * 2.0 - 1.0)
+			var ridge2: float = 1.0 - absf(_tile_noise(wx, wy, 12, 12, 491) * 2.0 - 1.0)
+			var scree: float = _tile_noise(float(x), float(y), 32, 32, 503)
+			hfield[y * SIZE + x] = clampf(ridge1 * 0.55 + ridge2 * 0.28 + scree * 0.17, 0.0, 1.0)
+
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var hc: float = hfield[y * SIZE + x]
+			var hl: float = hfield[y * SIZE + _wrap(x - 1)]
+			var hr: float = hfield[y * SIZE + _wrap(x + 1)]
+			var hu: float = hfield[_wrap(y - 1) * SIZE + x]
+			var hd: float = hfield[_wrap(y + 1) * SIZE + x]
+			var relief: float = (hl - hr) * 0.65 + (hu - hd) * 0.85
+			var val: float = clampf(hc * 0.60 + 0.20 + relief * 1.65, 0.0, 1.0)
+			if hc < 0.20:
+				val *= 0.40
+			_px(img, x, y, _pick_dithered(ramp, val, x, y, 0.76))
+
+	return img
+
+
+# ==============================================================================
+# 4C. RIVERBED PEBBLES (Wet dark river stones & damp gravel under rivers/banks)
+# ==============================================================================
+func _gen_riverbed_pebbles() -> Image:
+	var img: Image = _new_img()
+	var silt_dark: Color = Color("#1d2b30")
+	var silt_mid: Color = Color("#2a3e44")
+	var wet_moss: Color = Color("#2b4f3e")
+
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var n: float = _tile_fbm(float(x), float(y), 8, 8, 563)
+			_px(img, x, y, silt_dark if n < 0.52 else silt_mid)
+
+	var stone_pals: Array[Array] = [
+		[Color("#24333a"), Color("#3c5059"), Color("#5a717a"), Color("#869ea6")],
+		[Color("#2c2f36"), Color("#474d57"), Color("#67707c"), Color("#949fab")],
+		[Color("#332f2b"), Color("#524a42"), Color("#756b5e"), Color("#a19585")],
+	]
+
+	# Place 42 smooth rounded river stones wrapping toroidally across 64x64
+	for si in range(42):
+		var cx: int = int(floor(_hash2i(si, 1, 577) * float(SIZE)))
+		var cy: int = int(floor(_hash2i(si, 2, 577) * float(SIZE)))
+		var rx: float = 2.2 + _hash2i(si, 3, 577) * 3.0
+		var ry: float = 1.8 + _hash2i(si, 4, 577) * 2.4
+		var pal_raw: Array = stone_pals[si % stone_pals.size()]
+		var pal: Array[Color] = []
+		for c: Color in pal_raw:
+			pal.append(c)
+
+		var irx: int = int(ceil(rx)) + 1
+		var iry: int = int(ceil(ry)) + 1
+		for dy in range(-iry, iry + 1):
+			for dx in range(-irx, irx + 1):
+				var nx: float = float(dx) / rx
+				var ny: float = float(dy) / ry
+				var d2: float = nx * nx + ny * ny
+				if d2 > 1.0:
 					continue
-				elif lx == 1:
-					facet = 0.24
-				elif lx == w - 1:
-					facet = -0.22
-				elif lx == w - 2:
-					facet = -0.10
-
-				# Stepped horizontal ledge fractures
-				var dist_a: int = abs(((y - sa + 32) % SIZE) - 32)
-				var dist_b: int = abs(((y - sb + 32) % SIZE) - 32)
-				var near_crack_y: int = y - sa if dist_a <= dist_b else y - sb
-				if near_crack_y > 32:
-					near_crack_y -= SIZE
-				elif near_crack_y < -32:
-					near_crack_y += SIZE
-
-				if near_crack_y == 0:
-					_px(img, wx, y, ramp[0])
-					continue
-				elif near_crack_y == -1:
-					# Dark undercut above fracture shadow
-					_px(img, wx, y, ramp[1])
-					continue
-				elif near_crack_y == 1:
-					# Crisp sunlit stepped rock ledge below fracture!
-					_px(img, wx, y, ramp[5] if lx <= w / 2 else ramp[4])
-					continue
-				elif near_crack_y == 2:
-					facet += 0.14
-
-				var val: float = clampf(0.45 + bias + facet + (n - 0.5) * 0.36, 0.08, 0.94)
-				_px(img, wx, y, _pick_dithered(ramp, val, wx, y, 0.75))
-
-		# Tiny tufts of cliff moss hugging selected horizontal ledges (Ref #2 detail)
-		if ci % 2 == 0:
-			var my: int = sa + 1 if (ci % 4 == 0) else sb + 1
-			for mx in range(x0 + 2, mini(x1 - 1, x0 + 6)):
-				_px(img, mx, my, moss_lit if (mx == x0 + 2 or mx == x0 + 4) else moss_dark)
-				_px(img, mx, my + 1, moss_dark)
+				var col: Color
+				if d2 > 0.78 and (dx > 0 or dy > 0):
+					col = pal[0]
+				elif dx <= 0 and dy <= 0 and d2 < 0.42:
+					col = pal[3]
+				elif dy <= 0:
+					col = pal[2]
+				else:
+					col = pal[1]
+				_px(img, cx + dx, cy + dy, col)
+		if si % 5 == 0:
+			_px(img, cx - irx + 1, cy, wet_moss)
 
 	return img
 

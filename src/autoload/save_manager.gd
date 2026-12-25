@@ -16,10 +16,14 @@ const DEFAULT_SETTINGS: Dictionary = {
 	"sfx_volume": 0.9,
 	"music_volume": 0.8,
 	"fullscreen": false,
-	"dof_mode": 1, # 0 = Desactivada, 1 = Sutil (default), 2 = Activada
-	"volumetric_fog": true,
+	"dof_mode": 0, # 0 = Desactivada (default nitidez total), 1 = Sutil, 2 = Activada
+	"volumetric_fog": false,
 	"text_speed": "normal", # "normal" | "fast"
 	"show_fps": false,
+	"camera_sensitivity": 0.35,
+	"camera_invert_y": false,
+	"camera_rmb_only": false,
+	"show_minimap": true,
 }
 
 const KNOWN_GAMESTATE_PROPS: Array[String] = [
@@ -52,6 +56,9 @@ const KNOWN_GAMESTATE_PROPS: Array[String] = [
 	"last_facing",
 	"discovered_teleports",
 	"unlocked_teleports",
+	"a1_fog_rle",
+	"has_custom_waypoint",
+	"custom_waypoint_world",
 	"discovered_landmarks",
 	"visited_landmarks",
 	"story_flags",
@@ -131,6 +138,8 @@ func save_game(extra_meta: Dictionary = {}) -> bool:
 	var facing: String = "down"
 
 	if gs != null:
+		if gs.has_method("encode_a1_fog_rle"):
+			gs.call("encode_a1_fog_rle")
 		var prop_set: Dictionary = _get_script_property_set(gs)
 		# Capture known properties safely via .get()
 		for prop_name in KNOWN_GAMESTATE_PROPS:
@@ -336,6 +345,9 @@ func load_game() -> Dictionary:
 			else:
 				scene_path = "res://scenes/prologue/bedroom_marcos.tscn"
 
+		if gs.has_method("decode_a1_fog_rle") and gs_data.has("a1_fog_rle"):
+			gs.call("decode_a1_fog_rle", str(gs_data["a1_fog_rle"]))
+
 		if gs.has_method("emit_state_changed"):
 			gs.call("emit_state_changed")
 
@@ -390,13 +402,28 @@ func load_settings() -> Dictionary:
 	var err: Error = cfg_file.load(SETTINGS_PATH)
 	if err == OK:
 		result["master_volume"] = cfg_file.get_value("audio", "master_volume", result["master_volume"])
+		var schema_ver: int = int(cfg_file.get_value("meta", "schema_version", 1))
 		result["sfx_volume"] = cfg_file.get_value("audio", "sfx_volume", result["sfx_volume"])
 		result["music_volume"] = cfg_file.get_value("audio", "music_volume", result["music_volume"])
 		result["fullscreen"] = cfg_file.get_value("video", "fullscreen", result["fullscreen"])
-		result["dof_mode"] = cfg_file.get_value("video", "dof_mode", result["dof_mode"])
-		result["volumetric_fog"] = cfg_file.get_value("video", "volumetric_fog", result["volumetric_fog"])
+		if schema_ver < 2:
+			# One-time migration from legacy blurry default (dof_mode=1, volumetric_fog=true) to crisp horizon default
+			result["dof_mode"] = 0
+			result["volumetric_fog"] = false
+		else:
+			result["dof_mode"] = cfg_file.get_value("video", "dof_mode", result["dof_mode"])
+			result["volumetric_fog"] = cfg_file.get_value("video", "volumetric_fog", result["volumetric_fog"])
 		result["show_fps"] = cfg_file.get_value("video", "show_fps", result["show_fps"])
 		result["text_speed"] = cfg_file.get_value("gameplay", "text_speed", result["text_speed"])
+		result["camera_sensitivity"] = cfg_file.get_value("camera", "sensitivity", result["camera_sensitivity"])
+		result["camera_invert_y"] = cfg_file.get_value("camera", "invert_y", result["camera_invert_y"])
+		result["camera_rmb_only"] = cfg_file.get_value("camera", "rmb_only", result["camera_rmb_only"])
+		result["show_minimap"] = cfg_file.get_value("hud", "show_minimap", result["show_minimap"])
+		if schema_ver < 2:
+			cfg_file.set_value("meta", "schema_version", 2)
+			cfg_file.set_value("video", "dof_mode", 0)
+			cfg_file.set_value("video", "volumetric_fog", false)
+			cfg_file.save(SETTINGS_PATH)
 	result = _sanitize_settings(result)
 	current_settings = result.duplicate(true)
 	return result
@@ -405,6 +432,7 @@ func load_settings() -> Dictionary:
 func save_settings(cfg: Dictionary) -> void:
 	var clean: Dictionary = _sanitize_settings(cfg)
 	var cfg_file: ConfigFile = ConfigFile.new()
+	cfg_file.set_value("meta", "schema_version", 2)
 	cfg_file.set_value("audio", "master_volume", clean["master_volume"])
 	cfg_file.set_value("audio", "sfx_volume", clean["sfx_volume"])
 	cfg_file.set_value("audio", "music_volume", clean["music_volume"])
@@ -413,6 +441,10 @@ func save_settings(cfg: Dictionary) -> void:
 	cfg_file.set_value("video", "volumetric_fog", clean["volumetric_fog"])
 	cfg_file.set_value("video", "show_fps", clean["show_fps"])
 	cfg_file.set_value("gameplay", "text_speed", clean["text_speed"])
+	cfg_file.set_value("camera", "sensitivity", clean["camera_sensitivity"])
+	cfg_file.set_value("camera", "invert_y", clean["camera_invert_y"])
+	cfg_file.set_value("camera", "rmb_only", clean["camera_rmb_only"])
+	cfg_file.set_value("hud", "show_minimap", clean["show_minimap"])
 
 	var err: Error = cfg_file.save(SETTINGS_PATH)
 	if err != OK:
@@ -493,6 +525,10 @@ func _sanitize_settings(raw: Dictionary) -> Dictionary:
 	var speed_str: String = str(raw.get("text_speed", out["text_speed"])).to_lower()
 	out["text_speed"] = "fast" if speed_str == "fast" else "normal"
 	out["show_fps"] = bool(raw.get("show_fps", out["show_fps"]))
+	out["camera_sensitivity"] = clampf(float(raw.get("camera_sensitivity", out["camera_sensitivity"])), 0.10, 1.50)
+	out["camera_invert_y"] = bool(raw.get("camera_invert_y", out["camera_invert_y"]))
+	out["camera_rmb_only"] = bool(raw.get("camera_rmb_only", out["camera_rmb_only"]))
+	out["show_minimap"] = bool(raw.get("show_minimap", out["show_minimap"]))
 	return out
 
 

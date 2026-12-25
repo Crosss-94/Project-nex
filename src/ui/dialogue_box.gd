@@ -2,7 +2,8 @@ extends Control
 
 signal advance_requested
 
-const NORMAL_FRAME_TEX: Texture2D = preload("res://assets/sprites/ui/dialogue_frame.png")
+const NORMAL_FRAME_TEX: Texture2D = preload("res://assets/sprites/ui/nex_panel_frame.png")
+const SPEAKER_FRAME_TEX: Texture2D = preload("res://assets/sprites/ui/nex_panel_compact.png")
 const SHOUT_FRAME_TEX: Texture2D = preload("res://assets/sprites/ui/shout_dialogue_frame.png")
 
 @onready var box_root: Control = $CenterContainer/BoxRoot
@@ -32,6 +33,18 @@ func _ready() -> void:
 	_rng.randomize()
 	_arrow_base_y = continue_arrow.position.y
 	continue_arrow.visible = false
+	if body_frame != null:
+		body_frame.texture = NORMAL_FRAME_TEX
+		body_frame.patch_margin_left = 22
+		body_frame.patch_margin_top = 22
+		body_frame.patch_margin_right = 22
+		body_frame.patch_margin_bottom = 22
+	if speaker_panel != null:
+		speaker_panel.texture = SPEAKER_FRAME_TEX
+		speaker_panel.patch_margin_left = 12
+		speaker_panel.patch_margin_top = 12
+		speaker_panel.patch_margin_right = 12
+		speaker_panel.patch_margin_bottom = 12
 
 
 func show_line(speaker: String, body_text: String, voice_type: String = "player", style: String = "normal") -> void:
@@ -62,14 +75,14 @@ func show_line(speaker: String, body_text: String, voice_type: String = "player"
 		tw.tween_property(box_root, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		body_frame.texture = NORMAL_FRAME_TEX
-		body_frame.patch_margin_left = 18
-		body_frame.patch_margin_top = 18
-		body_frame.patch_margin_right = 18
-		body_frame.patch_margin_bottom = 18
+		body_frame.patch_margin_left = 22
+		body_frame.patch_margin_top = 22
+		body_frame.patch_margin_right = 22
+		body_frame.patch_margin_bottom = 22
 		body_frame.modulate = Color.WHITE
 		speaker_panel.modulate = Color.WHITE
 		text_label.add_theme_font_size_override("normal_font_size", 32)
-		text_label.add_theme_color_override("default_color", Color(0.95, 0.97, 1.0, 1.0))
+		text_label.add_theme_color_override("default_color", Color(0.945, 0.961, 0.980, 1.0))
 		_shake_timer = 0.0
 		box_root.scale = Vector2.ONE
 		body_frame.position.x = 0.0

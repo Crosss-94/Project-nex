@@ -18,11 +18,11 @@ const LANDMARKS_JSON_PATH: String = "res://data/world_a1/a1_landmarks.json"
 const Interactable3DClass = preload("res://src/world_a1/interactable_3d.gd")
 const TeleportObeliskClass = preload("res://src/world_a1/teleport_obelisk.gd")
 const OVERWORLD_SCENE_PATH: String = "res://scenes/world_a1/isla_a1_overworld.tscn"
-const OVERWORLD_WIDTH_M: float = 1000.0
-const OVERWORLD_HEIGHT_M: float = 1200.0
+const OVERWORLD_WIDTH_M: float = 6250.0
+const OVERWORLD_HEIGHT_M: float = 7500.0
 const DEFAULT_WATER_LEVEL_Y: float = 0.0
-const WORLD_UV_SCALE_64: float = 20.0 / 64.0
-const WORLD_UV_SCALE_32: float = 20.0 / 32.0
+const WORLD_UV_SCALE_64: float = 16.0 / 64.0
+const WORLD_UV_SCALE_32: float = 16.0 / 32.0
 const WORLD_COLLISION_LAYER: int = 1
 
 const PROP_SAILBOAT_PATH: String = "res://assets/sprites/props_a1/prop_sailboat.png"
@@ -64,6 +64,8 @@ var landmark_positions: Dictionary = {}
 var spawn_points: Dictionary = {}
 
 var _water_level_y: float = DEFAULT_WATER_LEVEL_Y
+var _overworld_w: float = OVERWORLD_WIDTH_M
+var _overworld_h: float = OVERWORLD_HEIGHT_M
 var _map_ui_ref: Node = null
 var _materials: Dictionary = {}
 var _bobbing_boats: Array[Dictionary] = []
@@ -77,6 +79,11 @@ func build_all_landmarks(terrain: Node, map_ui: Node = null) -> void:
 	_clear_existing_landmarks()
 	_map_ui_ref = map_ui
 	_water_level_y = _resolve_water_level(terrain)
+	if terrain != null and terrain.has_method("get_overworld_size"):
+		var sz: Vector2 = terrain.call("get_overworld_size") as Vector2
+		if sz.x > 100.0 and sz.y > 100.0:
+			_overworld_w = sz.x
+			_overworld_h = sz.y
 	_ensure_shared_materials()
 
 	var catalog: Dictionary = _load_landmarks_catalog()
@@ -321,8 +328,8 @@ func _extract_facing_dir(catalog: Dictionary, landmark_id: String, fallback_dir:
 
 func _uv_to_world_xz(u: float, v: float) -> Vector2:
 	return Vector2(
-		u * OVERWORLD_WIDTH_M - OVERWORLD_WIDTH_M * 0.5,
-		v * OVERWORLD_HEIGHT_M - OVERWORLD_HEIGHT_M * 0.5
+		u * _overworld_w - _overworld_w * 0.5,
+		v * _overworld_h - _overworld_h * 0.5
 	)
 
 
@@ -631,7 +638,7 @@ func _build_moored_sailboat(parent: Node3D, boat_name: String, local_pos: Vector
 			spr.name = "SailboatBillboard"
 			spr.texture = tex
 			var tex_h: float = maxf(float(tex.get_height()), 1.0)
-			var px_size: float = 0.025
+			var px_size: float = 0.03125
 			var world_h: float = tex_h * px_size
 			if world_h < 2.2 or world_h > 4.8:
 				px_size = 3.4 / tex_h
@@ -737,14 +744,14 @@ func _build_port_sailor_npc(parent: Node3D, port_id: String, port_name: String, 
 				var spr: Sprite3D = Sprite3D.new()
 				spr.name = "SailorBillboard"
 				spr.texture = tex
-				spr.pixel_size = 0.025
+				spr.pixel_size = 0.03125
 				spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 				spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 				spr.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 				spr.alpha_scissor_threshold = 0.5
 				spr.shaded = true
 				spr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				spr.position = Vector3(0.0, (float(tex.get_height()) * 0.025) * 0.5 - 0.10, 0.0)
+				spr.position = Vector3(0.0, (float(tex.get_height()) * 0.03125) * 0.5 - 0.10, 0.0)
 				fallback_npc.add_child(spr)
 				break
 	fallback_npc.fallback_dialogue_lines = [
@@ -1395,9 +1402,9 @@ func _build_lantern_post(
 			spr.name = "LanternBillboard"
 			spr.texture = tex
 			var tex_h: float = maxf(float(tex.get_height()), 1.0)
-			var px_size: float = 0.025
-			if tex_h * px_size < 1.8 or tex_h * px_size > 3.6:
-				px_size = 2.65 / tex_h
+			var px_size: float = 0.03125
+			if tex_h * px_size < 1.8 or tex_h * px_size > 4.2:
+				px_size = 2.95 / tex_h
 			spr.pixel_size = px_size
 			spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -1451,9 +1458,9 @@ func _build_wooden_signpost_mesh(parent: Node3D, plaque_caption: String) -> void
 			spr.name = "SignpostBillboard"
 			spr.texture = tex
 			var tex_h: float = maxf(float(tex.get_height()), 1.0)
-			var px_size: float = 0.025
-			if tex_h * px_size < 1.3 or tex_h * px_size > 2.4:
-				px_size = 1.75 / tex_h
+			var px_size: float = 0.03125
+			if tex_h * px_size < 1.3 or tex_h * px_size > 2.6:
+				px_size = 1.95 / tex_h
 			spr.pixel_size = px_size
 			spr.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			spr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -1500,7 +1507,7 @@ func _add_prop_billboard(
 	var spr: Sprite3D = Sprite3D.new()
 	spr.name = prop_name
 	spr.texture = tex
-	const UNIFIED_PIXEL_SIZE: float = 0.025
+	const UNIFIED_PIXEL_SIZE: float = 0.03125
 	var tex_h: float = maxf(float(tex.get_height()), 1.0)
 	spr.pixel_size = UNIFIED_PIXEL_SIZE
 	spr.centered = true

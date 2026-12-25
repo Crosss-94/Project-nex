@@ -125,17 +125,18 @@ func _setup_button_styles() -> void:
 	_style_btn_idle.content_margin_bottom = 4.0
 
 	_style_btn_active = StyleBoxFlat.new()
-	_style_btn_active.bg_color = Color(0.22, 0.66, 0.92, 0.17)
-	_style_btn_active.border_width_left = 2
-	_style_btn_active.border_color = Color(0.45, 0.92, 1.0, 0.85)
-	_style_btn_active.corner_radius_top_left = 2
-	_style_btn_active.corner_radius_top_right = 2
-	_style_btn_active.corner_radius_bottom_left = 2
-	_style_btn_active.corner_radius_bottom_right = 2
+	_style_btn_active.bg_color = Color(0.16, 0.28, 0.38, 0.42)
+	_style_btn_active.border_width_left = 3
+	_style_btn_active.border_color = NexPanel.COLOR_GOLD
+	_style_btn_active.set_corner_radius_all(0)
 	_style_btn_active.content_margin_left = 44.0
 	_style_btn_active.content_margin_right = 18.0
 	_style_btn_active.content_margin_top = 4.0
 	_style_btn_active.content_margin_bottom = 4.0
+	if banner_panel != null:
+		NexPanel.apply_to_panel(banner_panel, true, 24.0, 8.0, false)
+	if menu_outer != null:
+		NexPanel.apply_to_panel(menu_outer, false, 14.0, 12.0, true)
 
 
 func _wire_signals() -> void:

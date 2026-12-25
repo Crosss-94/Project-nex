@@ -15,6 +15,7 @@ extends CharacterBody2D
 @onready var interact_area: Area2D = $InteractArea
 
 var controls_locked: bool = false
+var debug_speed_multiplier: float = 1.0
 var _walk_timer: float = 0.0
 var _idle_timer: float = 0.0
 var _walk_phase: int = -1
@@ -57,7 +58,9 @@ func set_facing_direction(dir_name: String) -> void:
 
 
 func is_input_blocked() -> bool:
-	return controls_locked or DialogueManager.is_active or SceneManager.is_transitioning
+	var dbg: Node = get_node_or_null("/root/DebugMenu")
+	var debug_open: bool = dbg != null and bool(dbg.get("is_open"))
+	return controls_locked or DialogueManager.is_active or SceneManager.is_transitioning or debug_open
 
 
 func _physics_process(delta: float) -> void:
@@ -72,7 +75,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var is_sprinting: bool = Input.is_action_pressed("sprint")
-	var speed: float = walk_speed * (sprint_multiplier if is_sprinting else 1.0)
+	var speed: float = walk_speed * (sprint_multiplier if is_sprinting else 1.0) * clampf(debug_speed_multiplier, 0.5, 15.0)
 
 	var depth_factor: float = clampf(scale.x / 1.85, 0.55, 1.55)
 	velocity = input_vec * speed * depth_factor

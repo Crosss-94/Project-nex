@@ -18,6 +18,7 @@ const ROOM_SHADER: Shader = preload("res://shaders/room_transition.gdshader")
 const ARCANE_SHADER: Shader = preload("res://shaders/arcane_transition.gdshader")
 
 var is_transitioning: bool = false
+var suppress_autosave_once: bool = false
 var pending_spawn_id: String = "default"
 var pending_facing: String = ""
 var pending_position_3d: Vector3 = Vector3.ZERO
@@ -106,6 +107,8 @@ func change_scene_3d(
 
 
 func _commit_scene_metadata(scene_path: String, spawn_id: String) -> void:
+	var skip_save: bool = suppress_autosave_once
+	suppress_autosave_once = false
 	if scene_path.begins_with("res://scenes/prologue/") or scene_path.begins_with("res://scenes/world_a1/"):
 		GameState.current_scene_path = scene_path
 		GameState.last_spawn_id = spawn_id
@@ -113,7 +116,8 @@ func _commit_scene_metadata(scene_path: String, spawn_id: String) -> void:
 		if use_pending_position_3d:
 			GameState.current_position_3d = pending_position_3d
 		GameState.emit_state_changed()
-		GameState.save_game()
+		if not skip_save:
+			GameState.save_game()
 
 
 func _transition_arcane(scene_path: String, spawn_id: String, is_teleport: bool = false) -> void:

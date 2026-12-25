@@ -919,19 +919,7 @@ func _build_banner_showcase_overlay() -> CanvasLayer:
 	var bezel: PanelContainer = PanelContainer.new()
 	bezel.name = "MonitorBezel"
 	bezel.pivot_offset = Vector2(215.0, 275.0)
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.05, 0.10, 0.96)
-	style.border_width_left = 4
-	style.border_width_top = 4
-	style.border_width_right = 4
-	style.border_width_bottom = 4
-	style.border_color = Color(0.32, 0.90, 1.0, 0.96)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 18.0
-	style.content_margin_top = 18.0
-	style.content_margin_right = 18.0
-	style.content_margin_bottom = 18.0
-	bezel.add_theme_stylebox_override("panel", style)
+	NexPanel.apply_to_panel(bezel, false, 18.0, 18.0, true)
 	center.add_child(bezel)
 
 	var tex_rect: TextureRect = TextureRect.new()
